@@ -49,10 +49,9 @@ object AirNowApi {
         if (records.length() == 0) throw IOException("AirNow returned no forecast records for this location")
         // Name the fields and the date format AirNow used, so a mismatch with the parser shows on the phone.
         val first = records.getJSONObject(0)
-        val names = first.keys().asSequence().toList().joinToString(",")
         throw IOException(
             "AirNow returned ${records.length()} records but none usable for today ($today); " +
-                "first date ${first.firstString("dateValid", "DateForecast")}; fields $names",
+                "first record: ${first.toString().take(300)}",
         )
     }
 

@@ -117,5 +117,5 @@ class WeatherRepository(private val airNowKey: String) {
      * API key removed in case it ever appears in an exception message.
      */
     private fun reasonFor(e: Throwable, key: String): String =
-        (e.message ?: e::class.java.simpleName).replace(key, "…").take(160)
+        (e.message ?: e::class.java.simpleName).replace(key, "…").take(400)
 }
