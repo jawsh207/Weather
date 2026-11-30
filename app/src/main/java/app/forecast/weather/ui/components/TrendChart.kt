@@ -20,9 +20,11 @@ import kotlin.math.max
 
 /**
  * A line chart with a labelled scale, so its numbers can be read off it. The left edge shows the
- * top value and zero, and the bottom names some of the points (an empty label names none). The
- * dot marks the latest reading. [values] may contain nulls, which are skipped along the line.
- * [axisLabel] writes a value in the page's units, for the scale.
+ * highest and lowest values on the scale, and the bottom names some of the points (an empty label
+ * names none). The dot marks the latest reading. [values] may contain nulls, which are skipped along
+ * the line. With [fromZero] the scale starts at zero, which suits amounts such as visibility; without
+ * it the scale fits the readings, which suits values that barely change, such as pressure. [axisLabel]
+ * writes a value in the page's units.
  */
 @Composable
 fun TrendChart(
@@ -30,6 +32,7 @@ fun TrendChart(
     labels: List<String>,
     modifier: Modifier = Modifier,
     emptyText: String = "No forecast for these hours.",
+    fromZero: Boolean = true,
     axisLabel: (Float) -> String = { it.toInt().toString() },
 ) {
     val known = values.filterNotNull()
@@ -37,28 +40,50 @@ fun TrendChart(
         Text(emptyText, style = MaterialTheme.typography.bodyMedium)
         return
     }
-    val top = known.max().coerceAtLeast(0.001f)
+    val highest = if (fromZero) known.max().coerceAtLeast(0.001f) else known.max()
+    val lowest = if (fromZero) 0f else known.min()
+    // A little room above and below the readings, so the line doesn't touch the rules.
+    val pad = when {
+        fromZero -> 0f
+        highest - lowest < 0.000001f -> 0.5f
+        else -> (highest - lowest) * 0.15f
+    }
+    val drawLow = lowest - pad
+    val drawHigh = highest + pad
+    val span = (drawHigh - drawLow).coerceAtLeast(0.001f)
     val colours = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = colours.onSurfaceVariant)
     val lastIndex = values.indexOfLast { it != null }
     Canvas(modifier.fillMaxWidth().height(200.dp)) {
-        val topLabel = measurer.measure(axisLabel(top), labelStyle)
-        val zeroLabel = measurer.measure(axisLabel(0f), labelStyle)
-        val gutter = max(topLabel.size.width, zeroLabel.size.width) + 10.dp.toPx()
+        val highLabel = measurer.measure(axisLabel(highest), labelStyle)
+        val lowLabel = measurer.measure(axisLabel(lowest), labelStyle)
+        val gutter = max(highLabel.size.width, lowLabel.size.width) + 10.dp.toPx()
         val footer = 28.dp.toPx()
         val chartWidth = size.width - gutter
         val chartHeight = size.height - footer
         val step = chartWidth / (values.size - 1).coerceAtLeast(1)
         fun xAt(i: Int) = gutter + i * step
-        fun yAt(v: Float) = chartHeight - (v / top) * chartHeight
+        fun yAt(v: Float) = chartHeight - ((v - drawLow) / span) * chartHeight
 
-        // The scale: a rule and a label at the top value and at zero.
+        // The scale: a rule and a label at the highest and lowest values.
         val rule = 1.dp.toPx()
-        drawLine(colours.outlineVariant, Offset(gutter, 0f), Offset(size.width, 0f), strokeWidth = rule)
-        drawLine(colours.outlineVariant, Offset(gutter, chartHeight), Offset(size.width, chartHeight), strokeWidth = rule)
-        drawText(topLabel, topLeft = Offset(gutter - topLabel.size.width - 6.dp.toPx(), 0f))
-        drawText(zeroLabel, topLeft = Offset(gutter - zeroLabel.size.width - 6.dp.toPx(), chartHeight - zeroLabel.size.height))
+        val highY = yAt(highest)
+        val lowY = yAt(lowest)
+        drawLine(colours.outlineVariant, Offset(gutter, highY), Offset(size.width, highY), strokeWidth = rule)
+        drawLine(colours.outlineVariant, Offset(gutter, lowY), Offset(size.width, lowY), strokeWidth = rule)
+        val gap = 6.dp.toPx()
+        drawText(
+            highLabel,
+            topLeft = Offset(gutter - highLabel.size.width - gap, (highY - highLabel.size.height / 2f).coerceAtLeast(0f)),
+        )
+        drawText(
+            lowLabel,
+            topLeft = Offset(
+                gutter - lowLabel.size.width - gap,
+                (lowY - lowLabel.size.height / 2f).coerceIn(0f, chartHeight - lowLabel.size.height),
+            ),
+        )
 
         val points = values.mapIndexedNotNull { i, v -> v?.let { Offset(xAt(i), yAt(it)) } }
         val line = Path().apply {

@@ -39,6 +39,7 @@ import app.forecast.weather.ui.components.ScaleRow
 import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.TrendChart
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -123,6 +124,7 @@ private fun ChartCard(
     labels: List<String>,
     axisLabel: (Float) -> String,
     emptyText: String = "No readings for these hours.",
+    fromZero: Boolean = true,
 ) {
     GroupedCard {
         SectionLabel(title)
@@ -132,6 +134,7 @@ private fun ChartCard(
             labels = labels,
             modifier = Modifier.padding(top = 8.dp),
             emptyText = emptyText,
+            fromZero = fromZero,
             axisLabel = axisLabel,
         )
         val known = values.filterNotNull()
@@ -145,9 +148,18 @@ private fun ChartCard(
     }
 }
 
-/** Labels for a chart's points: the hour for every sixth point, blank for the rest. */
-private fun hourLabels(times: List<LocalDateTime>): List<String> =
-    times.mapIndexed { i, t -> if (i % 6 == 0) t.format(HOUR_FORMAT) else "" }
+/**
+ * Labels for a chart's points: the hour at each six-hour mark (12 AM, 6 AM, 12 PM, 6 PM), named once
+ * at the first point in that hour. Readings can come every few minutes, so labelling every point
+ * would crowd the axis.
+ */
+private fun hourLabels(times: List<LocalDateTime>): List<String> {
+    val named = mutableSetOf<LocalDateTime>()
+    return times.map { t ->
+        val hour = t.truncatedTo(ChronoUnit.HOURS)
+        if (t.hour % 6 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
+    }
+}
 
 /** The wind now, and the next 24 hours of wind speed, with the Beaufort scale. */
 @Composable
@@ -238,6 +250,7 @@ private fun ColumnScope.HumidityBody(forecast: Forecast) {
         values = readings.map { it.humidity?.toFloat() },
         labels = hourLabels(readings.map { it.time }),
         axisLabel = { "${it.roundToInt()}%" },
+        fromZero = false,
     )
     Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature.")
 }
@@ -253,6 +266,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
         values = readings.map { it.pressureInHg?.toFloat() },
         labels = hourLabels(readings.map { it.time }),
         axisLabel = { formatPressure(units, it.toDouble()) },
+        fromZero = false,
     )
     Explanation("Air pressure at the nearest weather station. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies.")
 }
