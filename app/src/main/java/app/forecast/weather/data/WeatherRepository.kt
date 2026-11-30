@@ -29,7 +29,7 @@ class WeatherRepository(private val airNowKey: String) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
         }
         val history = async(Dispatchers.IO) {
-            grid.stationsUrl?.let { runCatching { NwsApi.stationHistory(it, Instant.now()) }.getOrNull() } ?: emptyList()
+            grid.stationsUrl?.let { runCatching { NwsApi.stationHistory(it, Instant.now()) } }
         }
         val alerts = async(Dispatchers.IO) { runCatching { NwsApi.alerts(lat, lon) } }
         val uv = async(Dispatchers.IO) {
@@ -65,6 +65,12 @@ class WeatherRepository(private val airNowKey: String) {
         val precip = precipitation.await()
         if (precip == null) notes += "Precipitation couldn't be loaded."
 
+        val historyResult = history.await()
+        val stationHistory = historyResult?.getOrElse {
+            notes += "Station history couldn't be loaded: ${reasonFor(it, airNowKey)}"
+            emptyList()
+        } ?: emptyList()
+
         val airResult = air.await()
         val airQuality = when {
             airNowKey.isBlank() -> { notes += "Add an AirNow key to see air quality."; null }
@@ -87,7 +93,7 @@ class WeatherRepository(private val airNowKey: String) {
             notes = notes,
             fetchedAt = Instant.now(),
             precipitation = precip,
-            stationHistory = history.await(),
+            stationHistory = stationHistory,
         )
     }
 
@@ -121,5 +127,5 @@ class WeatherRepository(private val airNowKey: String) {
      * API key removed in case it ever appears in an exception message.
      */
     private fun reasonFor(e: Throwable, key: String): String =
-        (e.message ?: e::class.java.simpleName).replace(key, "…").take(400)
+        (e.message ?: e::class.java.simpleName).let { if (key.isBlank()) it else it.replace(key, "…") }.take(400)
 }
