@@ -1,0 +1,19 @@
+Weather
+
+Copyright 2026 jawsh207
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes:
+
+- Google Sans Flex, unmodified, from https://github.com/google/fonts/tree/main/ofl/googlesansflex,
+  under the SIL Open Font License 1.1 (app/src/main/assets/licenses/google_sans_flex_OFL.txt).
+  Google Sans Flex is a trademark of Google LLC; this project is not affiliated with Google.
+
+- The theme, cards and layout conventions shared with Calendar
+  (https://github.com/jawsh207/Calendar), same owner, Apache License 2.0.
+
+Weather data comes from public services, each used under its own terms:
+
+- National Weather Service (api.weather.gov), forecasts, observations and alerts.
+- U.S. Environmental Protection Agency, UV index (Envirofacts) and AirNow air quality.
+- U.S. Census Bureau geocoder, county names.

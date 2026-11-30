@@ -1,0 +1,22 @@
+# Changelog
+
+What's new in each release of Weather. The newest is at the top.
+
+## 0.1.0
+
+The first release.
+
+Forecast
+- The forecast for where your phone is: the temperature now, its sky, and today's high and low.
+- The next 24 hours in a row you can scroll sideways.
+- A 10-day forecast, with each day's range on a shared bar.
+- Active National Weather Service alerts, shown at the top when there are any.
+
+Details
+- Today's UV index peak, from the EPA.
+- Current air quality from AirNow, once a key is added.
+- Wind, humidity, visibility and pressure from the nearest weather station.
+
+Look
+- Google Sans Flex and wallpaper colours in Material 3 Expressive, with rounded cards like the
+  stock Pixel weather app.

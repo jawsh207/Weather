@@ -1,0 +1,345 @@
+package app.forecast.weather.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.forecast.weather.data.Alert
+import app.forecast.weather.data.Day
+import app.forecast.weather.data.Forecast
+import app.forecast.weather.data.Hour
+import app.forecast.weather.data.aqiCategory
+import app.forecast.weather.data.uvCategory
+import app.forecast.weather.ui.components.DetailTile
+import app.forecast.weather.ui.components.GroupedCard
+import app.forecast.weather.ui.components.SectionLabel
+import app.forecast.weather.ui.components.icon
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+/**
+ * The forecast screen, laid out like the stock Pixel weather page: the place and its update time
+ * at the top, the temperature large, then alerts, the next 24 hours, the 10-day range list and
+ * the detail cards. [onRefresh] reloads the forecast; [onGrant] asks for the location permission.
+ */
+@Composable
+fun WeatherScreen(state: UiState, onRefresh: () -> Unit, onGrant: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.systemBars)
+    ) {
+        when (state) {
+            UiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            UiState.NeedsPermission -> Message(
+                "Weather needs your location to find the forecast where you are.",
+                "Allow location",
+                onGrant,
+            )
+            is UiState.Failed -> Message(state.message, "Try again", onRefresh)
+            is UiState.Ready -> ForecastContent(state.forecast, onRefresh)
+        }
+    }
+}
+
+/** The scrolling forecast for a loaded [Forecast]. */
+@Composable
+private fun ForecastContent(forecast: Forecast, onRefresh: () -> Unit) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Header(forecast, onRefresh) }
+        item { Hero(forecast) }
+        items(forecast.alerts) { alert -> AlertCard(alert) }
+        item { HourlyCard(forecast.hourly) }
+        item { DailyCard(forecast.daily) }
+        item { DetailGrid(forecast) }
+        if (forecast.notes.isNotEmpty()) {
+            item { NotesCard(forecast.notes) }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+/** The place name, when the forecast was last updated, and the refresh button. */
+@Composable
+private fun Header(forecast: Forecast, onRefresh: () -> Unit) {
+    val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+        .format(forecast.fetchedAt.atZone(ZoneId.systemDefault()))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(forecast.place.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+            Text(
+                "Updated $time",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onRefresh) {
+            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
+        }
+    }
+}
+
+/** The big temperature, the sky, and today's high and low. */
+@Composable
+private fun Hero(forecast: Forecast) {
+    val c = forecast.current
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            c.tempF?.let { "$it°" } ?: "--",
+            style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, fontWeight = FontWeight.Light),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(c.kind.icon(), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(c.condition, style = MaterialTheme.typography.titleMedium)
+        }
+        val range = listOfNotNull(c.highF?.let { "H:$it°" }, c.lowF?.let { "L:$it°" }).joinToString("   ")
+        if (range.isNotEmpty()) {
+            Text(range, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One active alert from the National Weather Service, in the error colours so it stands out. */
+@Composable
+private fun AlertCard(alert: Alert) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    alert.event,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+            alert.headline?.let { headline ->
+                Spacer(Modifier.height(4.dp))
+                Text(headline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
+    }
+}
+
+/** The next 24 hours in a row you can scroll sideways. */
+@Composable
+private fun HourlyCard(hours: List<Hour>) {
+    GroupedCard {
+        SectionLabel("Next 24 hours")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            itemsIndexed(hours) { index, hour -> HourItem(hour, isNow = index == 0) }
+        }
+    }
+}
+
+/** One hour: its time, the sky, the temperature and the chance of rain when there is one. */
+@Composable
+private fun HourItem(hour: Hour, isNow: Boolean) {
+    val format = DateTimeFormatter.ofPattern("h a", Locale.getDefault())
+    Column(
+        Modifier.width(56.dp).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            if (isNow) "Now" else hour.time.format(format),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(8.dp))
+        Icon(hour.kind.icon(), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(8.dp))
+        Text("${hour.tempF}°", style = MaterialTheme.typography.titleMedium)
+        Text(
+            hour.precipChance?.takeIf { it > 0 }?.let { "$it%" } ?: " ",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** The 10-day list: each day's sky, chance of rain, and its low and high on a shared range bar. */
+@Composable
+private fun DailyCard(days: List<Day>) {
+    val low = days.mapNotNull { it.low }.minOrNull() ?: 0
+    val high = days.mapNotNull { it.high }.maxOrNull() ?: low
+    val span = (high - low).coerceAtLeast(1)
+    GroupedCard {
+        SectionLabel("10-day forecast")
+        days.forEachIndexed { index, day ->
+            val label = if (index == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+            DayRow(day, label, low, span)
+        }
+    }
+}
+
+/** One row of the 10-day list. */
+@Composable
+private fun DayRow(day: Day, label: String, low: Int, span: Int) {
+    val dayLow = day.low ?: low
+    val dayHigh = day.high ?: dayLow
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
+        Icon(day.kind.icon(), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(
+            day.precipChance?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.width(44.dp),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            day.low?.let { "$it°" } ?: "",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(40.dp),
+            textAlign = TextAlign.End,
+        )
+        RangeBar(
+            start = (dayLow - low).toFloat() / span,
+            end = (dayHigh - low).toFloat() / span,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
+        Text(
+            day.high?.let { "$it°" } ?: "",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.width(40.dp),
+        )
+    }
+}
+
+/**
+ * A thin bar from [start] to [end] (each 0 to 1 across the week's range), drawn as two spacers
+ * around a filled piece, so the day's range sits where it falls in the week.
+ */
+@Composable
+private fun RangeBar(start: Float, end: Float, modifier: Modifier = Modifier) {
+    val s = start.coerceIn(0f, 0.98f)
+    val e = end.coerceIn(s + 0.02f, 1f)
+    Row(
+        modifier
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    ) {
+        if (s > 0f) Spacer(Modifier.weight(s))
+        Box(
+            Modifier
+                .weight(e - s)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+        )
+        if (e < 1f) Spacer(Modifier.weight(1f - e))
+    }
+}
+
+/** A value shown in a detail card, with the caption under it. */
+private class Tile(val title: String, val value: String, val caption: String?)
+
+/** The UV, air quality, wind, humidity, visibility and pressure cards, two to a row. */
+@Composable
+private fun DetailGrid(forecast: Forecast) {
+    val c = forecast.current
+    val air = forecast.airQuality
+    val tiles = listOf(
+        Tile(
+            "UV index",
+            forecast.uvToday?.toString() ?: "--",
+            forecast.uvToday?.let { uvCategory(it) } ?: "Today's peak",
+        ),
+        Tile(
+            "Air quality",
+            air?.aqi?.toString() ?: "--",
+            air?.let { (it.pollutant?.let { p -> "$p · " } ?: "") + aqiCategory(it.aqi) } ?: "Not available",
+        ),
+        Tile("Wind", c.windMph?.let { "$it mph" } ?: "--", c.windDirection?.let { "From $it" }),
+        Tile("Humidity", c.humidity?.let { "$it%" } ?: "--", null),
+        Tile("Visibility", c.visibilityMiles?.let { String.format(Locale.getDefault(), "%.1f mi", it) } ?: "--", null),
+        Tile("Pressure", c.pressureInHg?.let { String.format(Locale.getDefault(), "%.2f in", it) } ?: "--", null),
+    )
+    tiles.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pair.forEach { tile ->
+                DetailTile(tile.title, tile.value, tile.caption, Modifier.weight(1f))
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Anything that couldn't be loaded, in plain words, so an empty card is explained. */
+@Composable
+private fun NotesCard(notes: List<String>) {
+    GroupedCard {
+        SectionLabel("Notes")
+        notes.forEach { note ->
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A centred message with one button, for loading, permission and error states. */
+@Composable
+private fun Message(text: String, action: String, onAction: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onAction) { Text(action) }
+    }
+}

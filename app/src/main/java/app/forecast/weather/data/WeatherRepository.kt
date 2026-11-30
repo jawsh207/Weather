@@ -1,0 +1,102 @@
+package app.forecast.weather.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import java.time.Instant
+
+/**
+ * Builds one [Forecast] for a coordinate by asking every service. The National Weather Service
+ * comes first, since its answer gives the city and the grid the other lookups need; the rest then
+ * run side by side. A failure in a supporting service (alerts, UV, air quality, county name) only
+ * adds a note; a failure to get the basic forecast fails the whole load.
+ */
+class WeatherRepository(private val airNowKey: String) {
+
+    /** Loads the forecast for ([lat], [lon]). Throws when the National Weather Service can't be reached. */
+    suspend fun forecastFor(lat: Double, lon: Double): Forecast = coroutineScope {
+        val notes = mutableListOf<String>()
+        val grid = withContext(Dispatchers.IO) { NwsApi.grid(lat, lon) }
+
+        val daily = async(Dispatchers.IO) { NwsApi.parseDaily(NwsApi.periods(grid.forecastUrl)) }
+        val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS) }
+        val observation = async(Dispatchers.IO) {
+            grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
+        }
+        val alerts = async(Dispatchers.IO) { runCatching { NwsApi.alerts(lat, lon) } }
+        val uv = async(Dispatchers.IO) {
+            val city = grid.city
+            val state = grid.state
+            if (city == null || state == null) Result.success(null)
+            else runCatching { EpaUvApi.todayPeak(city, state) }
+        }
+        val air = async(Dispatchers.IO) {
+            if (airNowKey.isBlank()) Result.success(null)
+            else runCatching { AirNowApi.current(airNowKey, lat, lon) }
+        }
+        val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
+
+        val daysList = daily.await()
+        val hoursList = hourly.await()
+        val today = daysList.firstOrNull()
+        val observed = observation.await()
+        val current = (observed ?: fallbackCurrent(hoursList, today))
+            .copy(highF = today?.high, lowF = today?.low)
+
+        val alertResult = alerts.await()
+        val alertList = alertResult.getOrElse { notes += "Alerts couldn't be loaded."; emptyList() }
+
+        val uvResult = uv.await()
+        val uvToday = uvResult.getOrElse { notes += "UV index couldn't be loaded."; null }
+        if (grid.city == null) notes += "The weather service didn't name a city here, so UV is unavailable."
+
+        val airResult = air.await()
+        val airQuality = when {
+            airNowKey.isBlank() -> { notes += "Add an AirNow key to see air quality."; null }
+            else -> airResult.getOrElse { notes += "Air quality couldn't be loaded."; null }
+        }
+
+        val placeName = when {
+            grid.city != null && grid.state != null -> "${grid.city}, ${grid.state}"
+            else -> county.await() ?: "Current location"
+        }
+
+        Forecast(
+            place = Place(lat, lon, placeName),
+            current = current,
+            hourly = hoursList,
+            daily = daysList,
+            alerts = alertList,
+            uvToday = uvToday,
+            airQuality = airQuality,
+            notes = notes,
+            fetchedAt = Instant.now(),
+        )
+    }
+
+    /**
+     * The conditions to show when the nearest station has no reading: the first forecast hour
+     * stands in for "now", and the wording comes from its kind.
+     */
+    private fun fallbackCurrent(hours: List<Hour>, today: Day?): Current {
+        val first = hours.firstOrNull()
+        return Current(
+            tempF = first?.tempF,
+            condition = first?.kind?.label() ?: "Unavailable",
+            kind = first?.kind ?: today?.kind ?: WeatherKind.Sunny,
+            humidity = null,
+            windMph = first?.windMph,
+            windDirection = null,
+            pressureInHg = null,
+            visibilityMiles = null,
+            highF = today?.high,
+            lowF = today?.low,
+        )
+    }
+
+    private companion object {
+        /** How many hours the hourly strip shows. */
+        const val HOURS = 24
+    }
+}

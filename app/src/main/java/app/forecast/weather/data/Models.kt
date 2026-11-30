@@ -1,0 +1,71 @@
+package app.forecast.weather.data
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * The plain data the screens show: one [Forecast] holds everything for one place, built from
+ * the weather services. Units are the ones shown to people: °F, mph, inches of mercury, miles.
+ */
+
+/** Where the forecast is for: the coordinates the phone reported, and the name shown on screen. */
+data class Place(val lat: Double, val lon: Double, val name: String)
+
+/** The kind of sky, used to pick the icon. Derived from the forecast's wording. */
+enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, Cloudy, Rain, Storm, Snow, Fog }
+
+/** One hour of the forecast. [precipChance] is a percentage, or null when the service gave none. */
+data class Hour(
+    val time: LocalDateTime,
+    val tempF: Int,
+    val precipChance: Int?,
+    val kind: WeatherKind,
+    val windMph: Int?,
+)
+
+/** One day of the forecast. [high] is null for a day that starts at night (a low only). */
+data class Day(
+    val date: LocalDate,
+    val high: Int?,
+    val low: Int?,
+    val precipChance: Int?,
+    val kind: WeatherKind,
+)
+
+/** The conditions now. Values that a station didn't report are null. */
+data class Current(
+    val tempF: Int?,
+    val condition: String,
+    val kind: WeatherKind,
+    val humidity: Int?,
+    val windMph: Int?,
+    val windDirection: String?,
+    val pressureInHg: Double?,
+    val visibilityMiles: Double?,
+    val highF: Int?,
+    val lowF: Int?,
+)
+
+/** A warning or watch issued by the National Weather Service for this place. */
+data class Alert(val event: String, val headline: String?, val severity: String?, val description: String?)
+
+/** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
+data class AirQuality(val aqi: Int, val category: String, val pollutant: String?, val reportingArea: String?)
+
+/**
+ * Everything the screens show for one place. [notes] lists anything that couldn't be loaded
+ * (for example the air-quality service being unreachable), so the screens can say so instead of
+ * showing an empty card.
+ */
+data class Forecast(
+    val place: Place,
+    val current: Current,
+    val hourly: List<Hour>,
+    val daily: List<Day>,
+    val alerts: List<Alert>,
+    val uvToday: Int?,
+    val airQuality: AirQuality?,
+    val notes: List<String>,
+    val fetchedAt: Instant,
+)

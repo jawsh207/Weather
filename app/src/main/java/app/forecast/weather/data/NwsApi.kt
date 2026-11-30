@@ -1,0 +1,175 @@
+package app.forecast.weather.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDateTime
+import java.util.Locale
+
+/**
+ * The National Weather Service's public API (api.weather.gov): the forecast for a point, the
+ * current conditions at the nearest station, and active alerts. It needs no key; the User-Agent
+ * from [Http] is all it asks for. Times in its answers are already in the place's own time zone,
+ * so the first 19 characters of each timestamp are read as a local time with no offset.
+ */
+object NwsApi {
+    private const val BASE = "https://api.weather.gov"
+    private const val GEO_JSON = "application/geo+json"
+
+    /**
+     * Where the NWS forecasts a point: the URLs for its daily and hourly forecasts, the station
+     * list for current conditions, and the city and state the NWS names for it.
+     */
+    class Grid(
+        val forecastUrl: String,
+        val hourlyUrl: String,
+        val stationsUrl: String?,
+        val city: String?,
+        val state: String?,
+    )
+
+    /** Looks up the NWS grid for a coordinate. Call once per place and keep the result. */
+    fun grid(lat: Double, lon: Double): Grid {
+        val props = JSONObject(Http.get("$BASE/points/${coord(lat)},${coord(lon)}", GEO_JSON))
+            .getJSONObject("properties")
+        val rel = props.optJSONObject("relativeLocation")?.optJSONObject("properties")
+        return Grid(
+            forecastUrl = props.getString("forecast"),
+            hourlyUrl = props.getString("forecastHourly"),
+            stationsUrl = props.optString("observationStations").ifEmpty { null },
+            city = rel?.optString("city")?.ifEmpty { null },
+            state = rel?.optString("state")?.ifEmpty { null },
+        )
+    }
+
+    /**
+     * Current conditions at the station nearest the point (the first one the NWS lists). Returns
+     * null when there's no station or it has no recent reading; the caller then uses the first
+     * hour of the forecast instead.
+     */
+    fun currentObservation(stationsUrl: String): Current? {
+        val stations = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations")
+        if (stations == null || stations.length() == 0) return null
+        val props = JSONObject(Http.get(stations.getString(0) + "/observations/latest", GEO_JSON))
+            .getJSONObject("properties")
+        val tempC = number(props, "temperature")
+        val text = props.optString("textDescription")
+        // The reading's own time decides day or night, since the observation has no flag for it.
+        val hour = localTime(props.getString("timestamp")).hour
+        return Current(
+            tempF = tempC?.let { celsiusToF(it) },
+            condition = text.ifEmpty { "Unavailable" },
+            kind = kindOf(text, isDaytime = hour in 6..19),
+            humidity = number(props, "relativeHumidity")?.let { Math.round(it).toInt() },
+            windMph = number(props, "windSpeed")?.let { kmhToMph(it) },
+            windDirection = number(props, "windDirection")?.let { compassPoint(it) },
+            pressureInHg = number(props, "barometricPressure")?.let { pascalToInHg(it) },
+            visibilityMiles = number(props, "visibility")?.let { metersToMiles(it) },
+            highF = null,
+            lowF = null,
+        )
+    }
+
+    /** Active alerts (warnings, watches and advisories) for a point. */
+    fun alerts(lat: Double, lon: Double): List<Alert> {
+        val features = JSONObject(Http.get("$BASE/alerts/active?point=${coord(lat)},${coord(lon)}", GEO_JSON))
+            .optJSONArray("features") ?: return emptyList()
+        return (0 until features.length()).map { i ->
+            val p = features.getJSONObject(i).getJSONObject("properties")
+            Alert(
+                event = p.optString("event", "Weather alert"),
+                headline = p.optString("headline").ifEmpty { null },
+                severity = p.optString("severity").ifEmpty { null },
+                description = p.optString("description").ifEmpty { null },
+            )
+        }
+    }
+
+    /**
+     * Turns the NWS day and night periods into one [Day] per day. The NWS lists a day period and
+     * then its night period; a list that starts at night gives the first day a low only.
+     */
+    fun parseDaily(periods: JSONArray): List<Day> {
+        val days = mutableListOf<Day>()
+        var i = 0
+        while (i < periods.length()) {
+            val p = periods.getJSONObject(i)
+            val start = localTime(p.getString("startTime"))
+            if (p.getBoolean("isDaytime")) {
+                val night = periods.optJSONObject(i + 1)?.takeIf { !it.getBoolean("isDaytime") }
+                days += Day(
+                    date = start.toLocalDate(),
+                    high = tempF(p),
+                    low = night?.let { tempF(it) },
+                    precipChance = precipChance(p) ?: night?.let { precipChance(it) },
+                    kind = kindOf(p.getString("shortForecast"), isDaytime = true),
+                )
+                i += if (night != null) 2 else 1
+            } else {
+                days += Day(
+                    date = start.toLocalDate(),
+                    high = null,
+                    low = tempF(p),
+                    precipChance = precipChance(p),
+                    kind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                )
+                i += 1
+            }
+        }
+        return days
+    }
+
+    /** The first [limit] hours of the hourly forecast. */
+    fun parseHourly(periods: JSONArray, limit: Int): List<Hour> {
+        val count = minOf(limit, periods.length())
+        return (0 until count).map { i ->
+            val p = periods.getJSONObject(i)
+            Hour(
+                time = localTime(p.getString("startTime")),
+                tempF = tempF(p),
+                precipChance = precipChance(p),
+                kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime")),
+                windMph = windFromText(p.optString("windSpeed")),
+            )
+        }
+    }
+
+    /**
+     * The periods of a forecast at [url]: the daily URL gives day and night periods (see
+     * [parseDaily]), the hourly URL gives one period per hour (see [parseHourly]).
+     */
+    fun periods(url: String): JSONArray =
+        JSONObject(Http.get(url, GEO_JSON)).getJSONObject("properties").getJSONArray("periods")
+
+    /** A period's temperature in °F, converting when the service gives °C. */
+    private fun tempF(p: JSONObject): Int {
+        val t = p.getInt("temperature")
+        return if (p.optString("temperatureUnit") == "C") celsiusToF(t.toDouble()) else t
+    }
+
+    /** A period's chance of rain as a percentage, or null when the service gives none. */
+    private fun precipChance(p: JSONObject): Int? {
+        val prob = p.optJSONObject("probabilityOfPrecipitation") ?: return null
+        return if (prob.isNull("value")) null else prob.getInt("value")
+    }
+
+    /** The highest mph figure in a wind phrase such as "5 to 10 mph". */
+    private fun windFromText(text: String): Int? =
+        Regex("""\d+""").findAll(text).map { it.value.toInt() }.maxOrNull()
+
+    /** A numeric field inside an observation's `{ "value": … }` object, or null when it's empty. */
+    private fun number(props: JSONObject, key: String): Double? {
+        val obj = props.optJSONObject(key) ?: return null
+        return if (obj.isNull("value")) null else obj.getDouble("value")
+    }
+
+    /** Reads an NWS timestamp as the local time at the place, ignoring its offset. */
+    private fun localTime(stamp: String): LocalDateTime = LocalDateTime.parse(stamp.substring(0, 19))
+
+    /** Coordinates as the NWS wants them: at most four decimal places. */
+    private fun coord(v: Double): String = String.format(Locale.US, "%.4f", v)
+
+    private fun celsiusToF(c: Double): Int = Math.round(c * 9 / 5 + 32).toInt()
+    private fun kmhToMph(kmh: Double): Int = Math.round(kmh * 0.621371).toInt()
+    private fun pascalToInHg(pa: Double): Double = Math.round(pa * 0.0002953 * 100) / 100.0
+    private fun metersToMiles(m: Double): Double = Math.round(m * 0.000621371 * 10) / 10.0
+}
