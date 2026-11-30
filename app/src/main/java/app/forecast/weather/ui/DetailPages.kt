@@ -149,15 +149,15 @@ private fun ChartCard(
 }
 
 /**
- * Labels for a chart's points: the hour at each six-hour mark (12 AM, 6 AM, 12 PM, 6 PM), named once
- * at the first point in that hour. Readings can come every few minutes, so labelling every point
+ * Labels for a chart's points: the hour at each three-hour mark (12 AM, 3 AM, 6 AM and so on), named
+ * once at the first point in that hour. Readings can come every few minutes, so labelling every point
  * would crowd the axis.
  */
 private fun hourLabels(times: List<LocalDateTime>): List<String> {
     val named = mutableSetOf<LocalDateTime>()
     return times.map { t ->
         val hour = t.truncatedTo(ChronoUnit.HOURS)
-        if (t.hour % 6 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
+        if (t.hour % 3 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
     }
 }
 
