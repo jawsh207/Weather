@@ -81,7 +81,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             if (here == null) {
                 _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
             } else {
-                prefs.lastDeviceLocation = roundToKm(here.latitude) to roundToKm(here.longitude)
+                prefs.lastDeviceLocation = here.latitude to here.longitude
                 load(here.latitude, here.longitude, null)
             }
         }
@@ -152,9 +152,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 }
-
-/** Rounds a coordinate to two decimal places, about 1 km, which is as close as the saved location is kept. */
-private fun roundToKm(coordinate: Double): Double = Math.round(coordinate * 100) / 100.0
 
 /** What the forecast screen can show: loading, a request for location, an error, or the forecast. */
 sealed interface UiState {

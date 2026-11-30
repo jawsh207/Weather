@@ -5,9 +5,8 @@ import android.content.SharedPreferences
 
 /**
  * The app's settings, kept in its own private preferences file on the phone: the units, the place
- * the user searched for, how often the forecast refreshes in the background, and the last phone
- * location rounded to about 1 km, which the background refresh uses. Nothing here is sent to any
- * service.
+ * the user searched for, how often the forecast refreshes in the background, and the phone's last
+ * known location, which the background refresh falls back to. Nothing here is sent to any service.
  */
 class Prefs(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -46,21 +45,19 @@ class Prefs(context: Context) {
             prefs.edit().putInt(KEY_REFRESH, value).apply()
         }
 
-    /**
-     * The phone's last known location, rounded to two decimal places (about 1 km), or null before
-     * the app has had location permission. Only the background refresh reads it.
-     */
+    /** The phone's position as it was last read, or null before the app has had location permission. */
     var lastDeviceLocation: Pair<Double, Double>?
         get() {
-            if (!prefs.contains(KEY_DEVICE_LAT) || !prefs.contains(KEY_DEVICE_LON)) return null
-            return prefs.getFloat(KEY_DEVICE_LAT, 0f).toDouble() to prefs.getFloat(KEY_DEVICE_LON, 0f).toDouble()
+            val lat = prefs.getString(KEY_DEVICE_LAT, null)?.toDoubleOrNull() ?: return null
+            val lon = prefs.getString(KEY_DEVICE_LON, null)?.toDoubleOrNull() ?: return null
+            return lat to lon
         }
         set(value) {
             val edit = prefs.edit()
             if (value == null) {
                 edit.remove(KEY_DEVICE_LAT).remove(KEY_DEVICE_LON)
             } else {
-                edit.putFloat(KEY_DEVICE_LAT, value.first.toFloat()).putFloat(KEY_DEVICE_LON, value.second.toFloat())
+                edit.putString(KEY_DEVICE_LAT, value.first.toString()).putString(KEY_DEVICE_LON, value.second.toString())
             }
             edit.apply()
         }

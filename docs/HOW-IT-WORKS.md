@@ -14,11 +14,11 @@ Census Bureau when no city is given. The results are combined into one forecast 
 The app keeps its settings, the place you searched for, and the last forecast it loaded on the phone.
 The forecast is saved to a file in the app's private storage, so the app shows it straight away when
 it opens, and a background refresh replaces it. The background refresh runs through WorkManager
-about once an hour (Settings can change this). It uses the searched place, or the last phone location
-saved in the app's preferences, rounded to two decimal places (about 1 km). The app never asks for
-location in the background, so that last location is the one from when the app last had permission.
-When you search for a place, the forecast follows that place rather than your location until you
-choose your own location again in Settings.
+about once an hour (Settings can change this). It uses the searched place. Without one, it reads the
+phone's current location each time and saves it; if the location can't be read in the background (the
+app doesn't request background location), it uses the last saved location. When you search for a
+place, the forecast follows that place rather than your location until you choose your own location
+again in Settings.
 
 ## Screens and their files
 
@@ -69,7 +69,7 @@ wind direction.
 | Internet | Fetching the forecasts |
 | Coarse and fine location | Finding the phone's position for the forecast |
 
-The position is used to ask for the forecast. The app keeps only the last phone location, rounded to about 1 km, for the background refresh.
+The position is used to ask for the forecast. The app keeps the phone's last known location for the background refresh, at full precision.
 
 ## Settings
 

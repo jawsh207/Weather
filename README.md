@@ -11,7 +11,7 @@ a 10-day range list, and cards for UV, air quality, wind, humidity, visibility a
   computer or in CI.
 - **Stored on the phone.** The app keeps your units, any place you searched for, how often to
   refresh, and the forecast it last loaded, in its private storage. It also keeps your last
-  location rounded to about 1 km, so the background refresh knows where to look. Nothing is sent
+  location, so the background refresh can fall back to it when it can't read your position. Nothing is sent
   to any service except the forecast requests themselves.
 - **Modern look.** Jetpack Compose and Material 3 Expressive, wallpaper colours and Google Sans
   Flex, shared with [Calendar](https://github.com/jawsh207/Calendar).
@@ -34,7 +34,7 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   pressure.
 - **Background refresh:** the forecast is refreshed about once an hour while the phone has a
   connection. Settings lets you choose every 30 minutes, every hour, or every 2, 3 or 6 hours.
-  Android can run it later than planned to save battery.
+  Each refresh checks where you are first. Android can run it later than planned to save battery.
 - **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
   your own location after searching for a place. The screen also lists the data sources and
   whether an AirNow key is set in this build.
