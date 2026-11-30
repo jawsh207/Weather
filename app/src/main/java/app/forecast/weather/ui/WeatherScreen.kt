@@ -89,7 +89,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
-import app.forecast.weather.ui.components.LocalCardColor
 import app.forecast.weather.ui.components.WeatherBackdrop
 
 /**
@@ -154,9 +153,7 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            CompositionLocalProvider(LocalCardColor provides MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.72f)) {
-                                ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
-                            }
+                            ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }

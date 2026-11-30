@@ -36,8 +36,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.forecast.weather.data.WeatherKind
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.graphics.Color
 
 /**
  * A rounded card on surfaceBright, the way the stock weather app groups each block of
@@ -48,7 +46,7 @@ fun GroupedCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, co
     Surface(
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = RoundedCornerShape(28.dp),
-        color = LocalCardColor.current ?: MaterialTheme.colorScheme.surfaceBright,
+        color = MaterialTheme.colorScheme.surfaceBright,
     ) {
         Column(Modifier.padding(16.dp)) { content() }
     }
@@ -82,7 +80,7 @@ fun DetailTile(
     Surface(
         modifier = modifier.height(136.dp).clip(RoundedCornerShape(28.dp)).clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = RoundedCornerShape(28.dp),
-        color = LocalCardColor.current ?: MaterialTheme.colorScheme.surfaceBright,
+        color = MaterialTheme.colorScheme.surfaceBright,
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -149,9 +147,3 @@ fun WeatherKind.icon(): ImageVector = when (this) {
     WeatherKind.Snow -> Icons.Rounded.AcUnit
     WeatherKind.Fog -> Icons.Rounded.Air
 }
-
-/**
- * The fill of the grouped cards and detail tiles. Null means the normal surface colour; the forecast
- * screen sets a see-through colour so the sky shows behind its cards.
- */
-val LocalCardColor = compositionLocalOf<Color?> { null }
