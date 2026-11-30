@@ -12,6 +12,7 @@ Detail pages
 - Optional background location in Settings, so the background refresh can use where you are while the app is closed.
 - Rain and snow totals read the weather service's units, and show in inches.
 - Charts show a scale with the top value and zero, a sentence saying what they show, and the highest and lowest values.
+- Drag along a chart, or tap it, to read the value and time at that point.
 
 Icons
 - Colour weather icons, in the style of the stock Pixel weather app, drawn for this app. Settings can switch to monochrome.

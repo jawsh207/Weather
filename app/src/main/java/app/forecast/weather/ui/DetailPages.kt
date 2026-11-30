@@ -114,14 +114,15 @@ private fun Explanation(text: String) {
 
 /**
  * A chart in its own card: the title, a sentence saying what it shows, the chart with its scale,
- * and the highest and lowest values in words. [values] are in the units [axisLabel] writes.
+ * and the highest and lowest values in words. [values] are one per time in [times], in the units
+ * [axisLabel] writes; dragging along the chart reads the time as well.
  */
 @Composable
 private fun ChartCard(
     title: String,
     description: String,
     values: List<Float?>,
-    labels: List<String>,
+    times: List<LocalDateTime>,
     axisLabel: (Float) -> String,
     emptyText: String = "No readings for these hours.",
     fromZero: Boolean = true,
@@ -131,7 +132,8 @@ private fun ChartCard(
         Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TrendChart(
             values = values,
-            labels = labels,
+            labels = hourLabels(times),
+            readouts = times.map { it.format(CLOCK_FORMAT) },
             modifier = Modifier.padding(top = 8.dp),
             emptyText = emptyText,
             fromZero = fromZero,
@@ -149,15 +151,15 @@ private fun ChartCard(
 }
 
 /**
- * Labels for a chart's points: the hour at each three-hour mark (12 AM, 3 AM, 6 AM and so on), named
- * once at the first point in that hour. Readings can come every few minutes, so labelling every point
+ * Labels for a chart's points: the hour at each six-hour mark (12 AM, 6 AM, 12 PM, 6 PM), named once
+ * at the first point in that hour. Readings can come every few minutes, so labelling every point
  * would crowd the axis.
  */
 private fun hourLabels(times: List<LocalDateTime>): List<String> {
     val named = mutableSetOf<LocalDateTime>()
     return times.map { t ->
         val hour = t.truncatedTo(ChronoUnit.HOURS)
-        if (t.hour % 3 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
+        if (t.hour % 6 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
     }
 }
 
@@ -171,7 +173,7 @@ private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
         title = "Wind speed, next 24 hours",
         description = "The forecast wind speed for each hour.",
         values = hours.map { it.windMph?.toFloat() },
-        labels = hourLabels(hours.map { it.time }),
+        times = hours.map { it.time },
         axisLabel = { formatWind(units, it.roundToInt()) },
         emptyText = "No forecast for these hours.",
     )
@@ -212,7 +214,7 @@ private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
         title = "Visibility, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
         values = readings.map { it.visibilityMiles?.toFloat() },
-        labels = hourLabels(readings.map { it.time }),
+        times = readings.map { it.time },
         axisLabel = { formatVisibility(units, it.toDouble()) },
     )
     GroupedCard {
@@ -248,7 +250,7 @@ private fun ColumnScope.HumidityBody(forecast: Forecast) {
         title = "Humidity, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
         values = readings.map { it.humidity?.toFloat() },
-        labels = hourLabels(readings.map { it.time }),
+        times = readings.map { it.time },
         axisLabel = { "${it.roundToInt()}%" },
         fromZero = false,
     )
@@ -264,7 +266,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
         title = "Pressure, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
         values = readings.map { it.pressureInHg?.toFloat() },
-        labels = hourLabels(readings.map { it.time }),
+        times = readings.map { it.time },
         axisLabel = { formatPressure(units, it.toDouble()) },
         fromZero = false,
     )
@@ -286,7 +288,7 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         title = "Chance of precipitation, next 24 hours",
         description = "The forecast chance of precipitation for each hour.",
         values = hours.map { it.precipChance?.toFloat() },
-        labels = hourLabels(hours.map { it.time }),
+        times = hours.map { it.time },
         axisLabel = { "${it.roundToInt()}%" },
         emptyText = "No forecast for these hours.",
     )
@@ -366,6 +368,9 @@ private fun uvAdvice(category: String): String = when (category) {
 
 /** The hour format used under the charts, such as "6 AM". */
 private val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h a", Locale.getDefault())
+
+/** The time format for a reading picked on a chart, such as "6:52 AM". */
+private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
 private fun clock(instant: Instant): String =
