@@ -51,7 +51,8 @@ data class Current(
 data class Alert(val event: String, val headline: String?, val severity: String?, val description: String?)
 
 /** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
-data class AirQuality(val aqi: Int, val category: String, val pollutant: String?, val reportingArea: String?)
+/** Today's air quality for the area. [aqi] is null when AirNow gives only a category. */
+data class AirQuality(val aqi: Int?, val category: String, val pollutant: String?, val reportingArea: String?)
 
 /** Rain and snow expected over [hours] hours, in inches. A null amount means the service gave no figure. */
 data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)

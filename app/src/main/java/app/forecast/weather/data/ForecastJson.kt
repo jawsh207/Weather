@@ -37,7 +37,7 @@ object ForecastJson {
         }))
         put("uvToday", f.uvToday.orNull())
         put("airQuality", f.airQuality?.let { a ->
-            JSONObject().put("aqi", a.aqi).put("category", a.category)
+            JSONObject().put("aqi", a.aqi.orNull()).put("category", a.category)
                 .put("pollutant", a.pollutant.orNull()).put("reportingArea", a.reportingArea.orNull())
         }.orNull())
         put("notes", JSONArray(f.notes))
@@ -96,7 +96,7 @@ object ForecastJson {
             uvToday = o.intOrNull("uvToday"),
             airQuality = o.optJSONObject("airQuality")?.let { a ->
                 AirQuality(
-                    aqi = a.getInt("aqi"),
+                    aqi = a.intOrNull("aqi"),
                     category = a.getString("category"),
                     pollutant = a.stringOrNull("pollutant"),
                     reportingArea = a.stringOrNull("reportingArea"),

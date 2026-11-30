@@ -64,7 +64,6 @@ import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Hour
 import app.forecast.weather.data.Units
-import app.forecast.weather.data.aqiCategory
 import app.forecast.weather.data.formatPrecip
 import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
@@ -467,8 +466,8 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         ),
         Tile(
             "Air quality",
-            air?.aqi?.toString() ?: "--",
-            air?.let { (it.pollutant?.let { p -> "$p · " } ?: "") + aqiCategory(it.aqi) } ?: "Not available",
+            air?.let { it.aqi?.toString() ?: it.category } ?: "--",
+            air?.let { listOfNotNull(it.pollutant, it.category).joinToString(" · ") } ?: "Not available",
             Icons.Rounded.Eco,
             Detail(
                 "Air quality",
