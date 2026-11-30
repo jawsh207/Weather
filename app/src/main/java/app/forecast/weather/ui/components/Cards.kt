@@ -1,10 +1,15 @@
 package app.forecast.weather.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
@@ -15,11 +20,17 @@ import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,18 +64,26 @@ fun SectionLabel(text: String) {
 }
 
 /**
- * One of the square detail cards (UV, air quality, wind and so on): a small title, the value
- * large, and a line of caption under it.
+ * One of the square detail cards (UV, air quality, wind and so on): a small title with an icon
+ * badge beside it, the value large, and a line of caption under it.
  */
 @Composable
-fun DetailTile(title: String, value: String, caption: String?, modifier: Modifier = Modifier) {
+fun DetailTile(title: String, value: String, caption: String?, icon: ImageVector, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.height(136.dp),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                DetailBadge(title, icon)
+            }
             Spacer(Modifier.height(4.dp))
             Text(value, style = MaterialTheme.typography.headlineMedium)
             if (caption != null) {
@@ -72,6 +91,39 @@ fun DetailTile(title: String, value: String, caption: String?, modifier: Modifie
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** The Material Expressive shapes a detail card's badge can be cut into. */
+private val BADGE_SHAPES = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Cookie12Sided,
+    MaterialShapes.Sunny,
+    MaterialShapes.Pill,
+    MaterialShapes.Clover4Leaf,
+    MaterialShapes.Flower,
+    MaterialShapes.Burst,
+    MaterialShapes.Gem,
+    MaterialShapes.Pentagon,
+    MaterialShapes.Oval,
+    MaterialShapes.Ghostish,
+)
+
+/**
+ * The icon badge on a detail card, cut into a shape picked at random. The shape is chosen once
+ * per card ([key] is the card's title), so it doesn't change when the screen redraws.
+ */
+@Composable
+private fun DetailBadge(key: String, icon: ImageVector) {
+    val shape = remember(key) { BADGE_SHAPES.random().toShape() }
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 

@@ -24,7 +24,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
@@ -40,6 +46,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -324,8 +331,8 @@ private fun RangeBar(start: Float, end: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** A value shown in a detail card, with the caption under it. */
-private class Tile(val title: String, val value: String, val caption: String?)
+/** A value shown in a detail card, with its caption and the icon for its badge. */
+private class Tile(val title: String, val value: String, val caption: String?, val icon: ImageVector)
 
 /** The UV, air quality, wind, humidity, visibility and pressure cards, two to a row. */
 @Composable
@@ -337,22 +344,24 @@ private fun DetailGrid(forecast: Forecast, units: Units) {
             "UV index",
             forecast.uvToday?.toString() ?: "--",
             forecast.uvToday?.let { uvCategory(it) } ?: "Today's peak",
+            Icons.Rounded.WbSunny,
         ),
         Tile(
             "Air quality",
             air?.aqi?.toString() ?: "--",
             air?.let { (it.pollutant?.let { p -> "$p · " } ?: "") + aqiCategory(it.aqi) } ?: "Not available",
+            Icons.Rounded.Eco,
         ),
-        Tile("Wind", formatWind(units, c.windMph), c.windDirection?.let { "From $it" }),
-        Tile("Humidity", c.humidity?.let { "$it%" } ?: "--", null),
-        Tile("Visibility", formatVisibility(units, c.visibilityMiles), null),
-        Tile("Pressure", formatPressure(units, c.pressureInHg), null),
+        Tile("Wind", formatWind(units, c.windMph), c.windDirection?.let { "From $it" }, Icons.Rounded.Air),
+        Tile("Humidity", c.humidity?.let { "$it%" } ?: "--", null, Icons.Rounded.WaterDrop),
+        Tile("Visibility", formatVisibility(units, c.visibilityMiles), null, Icons.Rounded.Visibility),
+        Tile("Pressure", formatPressure(units, c.pressureInHg), null, Icons.Rounded.Speed),
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { tile ->
-                    DetailTile(tile.title, tile.value, tile.caption, Modifier.weight(1f))
+                    DetailTile(tile.title, tile.value, tile.caption, tile.icon, Modifier.weight(1f))
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
