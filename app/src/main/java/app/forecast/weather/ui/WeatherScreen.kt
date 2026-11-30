@@ -478,7 +478,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                     "Main pollutant" to (air?.pollutant ?: "--"),
                     "Reporting area" to (air?.reportingArea ?: "--"),
                 ),
-                "The worst current reading from AirNow stations near you. The index runs from 0 to 500, and under 50 is good.",
+                "AirNow's forecast for today, for the area around this place, not a reading from a monitor. The index runs from 0 to 500, and under 50 is good.",
             ),
         ),
         Tile(

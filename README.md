@@ -55,7 +55,7 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
 | --- | --- | --- |
 | National Weather Service (api.weather.gov) | Forecasts, current conditions, alerts, city and state name | None; the app identifies itself with a User-Agent header |
 | EPA Envirofacts (data.epa.gov) | Today's UV index peak, by city and state | None |
-| EPA AirNow (airnowapi.org) | Current air quality | Required; see below |
+| EPA AirNow (airnowapi.org) | Today's air quality forecast for the area | Required; see below |
 | U.S. Census Bureau geocoder | County name when no city is given | None |
 
 The app uses only the current conditions and stores none of the data it receives.

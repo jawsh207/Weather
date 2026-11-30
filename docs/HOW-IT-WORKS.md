@@ -47,7 +47,7 @@ again in Settings.
 | Current temperature, humidity, wind, pressure and visibility | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
-| Current air quality | EPA AirNow (needs a key) | `data/AirNowApi.kt` |
+| Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |
 | County name and address search | U.S. Census Bureau geocoder | `data/CensusApi.kt` |
 | The phone's position | The phone's own location manager | `data/DeviceLocation.kt` |
 
