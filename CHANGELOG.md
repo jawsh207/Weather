@@ -4,6 +4,10 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Sky
+- An animated sky behind the forecast screen, matching the weather and whether the sun is up. Cards are see-through over it.
+- A live wallpaper of the current sky, still and repainted every ten minutes. Set it from Settings.
+
 Detail pages
 - Tapping the wind, air quality, visibility, sunrise or moon card opens a full page with a summary, a chart or scale, and a short explanation.
 - The sun and moon page lets you pick any of the next five days.

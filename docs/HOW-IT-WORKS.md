@@ -40,6 +40,8 @@ again in Settings.
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
 | Sun and moon | Sunrise, sunset and the moon's phase, worked out on the phone from the place and date | `data/Astronomy.kt` |
 | Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
+| Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night. Cards are see-through over it | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
+| Live wallpaper | A still picture of the saved sky for the home screen, repainted every ten minutes. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |
 
 ## Where the data comes from
 

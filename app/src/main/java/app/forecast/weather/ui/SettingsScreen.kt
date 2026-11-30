@@ -50,6 +50,7 @@ fun SettingsScreen(
     onColourIcons: (Boolean) -> Unit,
     onUseDeviceLocation: () -> Unit,
     foregroundAllowed: Boolean,
+    onLiveWallpaper: () -> Unit,
     backgroundAllowed: Boolean,
     onBackgroundLocation: () -> Unit,
     onBack: () -> Unit,
@@ -77,6 +78,18 @@ fun SettingsScreen(
                 GroupedCard {
                     ChoiceRow("Colour", selected = colourIcons) { onColourIcons(true) }
                     ChoiceRow("Monochrome", selected = !colourIcons) { onColourIcons(false) }
+                }
+            }
+            item {
+                SectionLabel("Live wallpaper")
+                GroupedCard {
+                    Text(
+                        "A still picture of the current sky for your home screen. It changes with the conditions and doesn't animate.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = onLiveWallpaper) { Text("Set as live wallpaper") }
                 }
             }
             item {

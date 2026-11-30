@@ -87,6 +87,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import app.forecast.weather.data.backdropFor
+import app.forecast.weather.data.isDaylight
+import app.forecast.weather.ui.components.LocalCardColor
+import app.forecast.weather.ui.components.WeatherBackdrop
 
 /**
  * The forecast screen, laid out like the stock Pixel weather page. The search bar and the Settings
@@ -113,10 +117,14 @@ fun WeatherScreen(
         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         LocalColourIcons provides colourIcons,
     ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val forecast = (state as? UiState.Ready)?.forecast
+        if (forecast != null && page == null) {
+            WeatherBackdrop(backdropFor(forecast.current.kind, isDaylight(forecast)), Modifier.fillMaxSize())
+        }
         Column(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(horizontal = 16.dp),
         ) {
@@ -146,11 +154,14 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
+                            CompositionLocalProvider(LocalCardColor provides MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.72f)) {
+                                ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
+                            }
                         }
                     }
                 }
             }
+        }
         }
     }
     detail?.let { shown -> DetailSheet(shown) { detail = null } }

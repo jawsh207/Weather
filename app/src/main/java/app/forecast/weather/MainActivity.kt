@@ -26,6 +26,11 @@ import app.forecast.weather.ui.SettingsScreen
 import app.forecast.weather.ui.WeatherScreen
 import app.forecast.weather.ui.WeatherViewModel
 import app.forecast.weather.ui.theme.WeatherTheme
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import app.forecast.weather.wallpaper.ForecastWallpaperService
 
 /**
  * The app's only activity. It asks for location once, when it opens, and switches between the
@@ -118,10 +123,20 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                     screen = Screen.Forecast
                 },
                 foregroundAllowed = DeviceLocation(context).hasPermission(),
+                onLiveWallpaper = { openLiveWallpaper(context) },
                 backgroundAllowed = backgroundAllowed,
                 onBackgroundLocation = { backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) },
                 onBack = { screen = Screen.Forecast },
             )
         }
+    }
+}
+
+/** Opens the system screen for choosing this app's live wallpaper, or the general chooser when that screen isn't there. */
+private fun openLiveWallpaper(context: Context) {
+    val pick = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+        .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, ForecastWallpaperService::class.java))
+    runCatching { context.startActivity(pick) }.onFailure {
+        runCatching { context.startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) }
     }
 }

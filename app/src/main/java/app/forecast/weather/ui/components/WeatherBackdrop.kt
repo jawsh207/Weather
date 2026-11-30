@@ -1,0 +1,169 @@
+package app.forecast.weather.ui.components
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.dp
+import app.forecast.weather.data.Backdrop
+import app.forecast.weather.data.Motif
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * The animated sky behind the forecast: a gradient in the sky's colours with its motif drawn over
+ * it. Clouds, stars and the sun move slowly over a minute; rain, snow and fog use the same minute
+ * but at their own pace. Every motion loops back to where it started, so it never jumps. A dark
+ * scrim keeps the text readable on the lighter skies. [backdrop] comes from backdropFor().
+ */
+@Composable
+fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "sky")
+    val slow by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(60_000, easing = LinearEasing)),
+        label = "slow",
+    )
+    val fast by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3_000, easing = LinearEasing)),
+        label = "fast",
+    )
+    val seeds = remember { SkySeeds() }
+    Canvas(modifier) {
+        drawRect(Brush.verticalGradient(listOf(Color(backdrop.top), Color(backdrop.bottom))))
+        when (backdrop.motif) {
+            Motif.Sun -> drawSun(slow)
+            Motif.Stars -> drawStars(seeds.stars, slow)
+            Motif.Clouds -> drawClouds(seeds.clouds, slow)
+            Motif.Rain -> drawRain(seeds.drops, fast)
+            Motif.Storm -> {
+                drawRain(seeds.drops, fast)
+                drawFlash(slow)
+            }
+            Motif.Snow -> drawSnow(seeds.flakes, slow)
+            Motif.Fog -> drawFog(seeds.bands, slow)
+        }
+        drawRect(Color.Black.copy(alpha = 0.22f))
+    }
+}
+
+/** Fixed random positions for the motifs, so the sky looks the same each time it's drawn. */
+private class SkySeeds {
+    private val random = Random(20261130)
+    private fun points(count: Int) = List(count) { floatArrayOf(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
+    val stars = points(70)
+    val clouds = points(6)
+    val drops = points(90)
+    val flakes = points(60)
+    val bands = points(5)
+}
+
+private val TWO_PI = (2 * PI).toFloat()
+
+/** A soft sun that breathes in and out over a minute, high on the right. */
+private fun DrawScope.drawSun(phase: Float) {
+    val pulse = 1f + 0.04f * sin(phase * TWO_PI)
+    val centre = Offset(size.width * 0.8f, size.height * 0.14f)
+    val radius = size.width * 0.55f * pulse
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFFFFF1B0L), Color(0x00FFF1B0L)),
+            center = centre,
+            radius = radius,
+        ),
+        radius = radius,
+        center = centre,
+    )
+}
+
+/** Stars in the upper part of the sky, each twinkling at its own speed. */
+private fun DrawScope.drawStars(stars: List<FloatArray>, phase: Float) {
+    stars.forEach { s ->
+        val cycles = 1 + (s[2] * 2).toInt()
+        val twinkle = 0.5f + 0.5f * sin(phase * cycles * TWO_PI + s[2] * TWO_PI)
+        drawCircle(
+            color = Color.White.copy(alpha = 0.35f + 0.6f * twinkle),
+            radius = 1.dp.toPx() * (0.8f + s[2]),
+            center = Offset(s[0] * size.width, s[1] * size.height * 0.6f),
+        )
+    }
+}
+
+/** Soft white clouds drifting slowly from left to right and wrapping round. */
+private fun DrawScope.drawClouds(clouds: List<FloatArray>, phase: Float) {
+    clouds.forEach { c ->
+        val x = ((c[0] + phase) % 1f) * (size.width + 240.dp.toPx()) - 120.dp.toPx()
+        val y = c[1] * size.height * 0.55f
+        val w = 150.dp.toPx() + c[2] * 120.dp.toPx()
+        drawOval(Color.White.copy(alpha = 0.22f), topLeft = Offset(x, y), size = Size(w, w * 0.3f))
+    }
+}
+
+/** Falling streaks of rain. Some fall one screen in three seconds, others twice as fast. */
+private fun DrawScope.drawRain(drops: List<FloatArray>, phase: Float) {
+    drops.forEach { d ->
+        val cycles = if (d[2] < 0.5f) 1f else 2f
+        val y = ((d[1] + phase * cycles) % 1f) * size.height
+        val x = d[0] * size.width
+        drawLine(
+            color = Color(0xFFCFE6FFL).copy(alpha = 0.5f),
+            start = Offset(x, y),
+            end = Offset(x - 6.dp.toPx(), y + 16.dp.toPx()),
+            strokeWidth = 1.5f.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** A brief lightning flash, six times a minute. */
+private fun DrawScope.drawFlash(phase: Float) {
+    if ((phase * 6f) % 1f < 0.04f) drawRect(Color.White.copy(alpha = 0.25f))
+}
+
+/** Snow drifting down and swaying gently from side to side. */
+private fun DrawScope.drawSnow(flakes: List<FloatArray>, phase: Float) {
+    flakes.forEach { f ->
+        val y = ((f[1] + phase * 6f) % 1f) * size.height
+        val sway = sin(phase * 2f * TWO_PI + f[2] * TWO_PI) * 12.dp.toPx()
+        val x = f[0] * size.width + sway
+        drawCircle(
+            color = Color.White.copy(alpha = 0.85f),
+            radius = (1.5f + f[2] * 2.5f).dp.toPx(),
+            center = Offset(x, y),
+        )
+    }
+}
+
+/** Soft bands of mist drifting across the sky. */
+private fun DrawScope.drawFog(bands: List<FloatArray>, phase: Float) {
+    val band = size.width * 0.8f
+    bands.forEach { b ->
+        val y = (0.15f + b[1] * 0.7f) * size.height
+        val x = ((b[0] + phase) % 1f) * (size.width + band) - band
+        drawRect(
+            brush = Brush.horizontalGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent),
+                startX = x,
+                endX = x + band,
+            ),
+            topLeft = Offset(x, y),
+            size = Size(band, 60.dp.toPx()),
+        )
+    }
+}
