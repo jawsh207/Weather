@@ -1,6 +1,7 @@
 package app.forecast.weather.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +42,9 @@ import app.forecast.weather.data.WeatherKind
  * information. [content] is laid out in a column with the card's inner padding.
  */
 @Composable
-fun GroupedCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun GroupedCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
@@ -68,9 +69,16 @@ fun SectionLabel(text: String) {
  * badge beside it, the value large, and a line of caption under it.
  */
 @Composable
-fun DetailTile(title: String, value: String, caption: String?, icon: ImageVector, modifier: Modifier = Modifier) {
+fun DetailTile(
+    title: String,
+    value: String,
+    caption: String?,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     Surface(
-        modifier = modifier.height(136.dp),
+        modifier = modifier.height(136.dp).clip(RoundedCornerShape(28.dp)).clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {

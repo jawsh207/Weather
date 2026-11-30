@@ -1,6 +1,7 @@
 package app.forecast.weather.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,23 +29,27 @@ import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,12 +70,16 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.label
 import app.forecast.weather.data.uvCategory
+import app.forecast.weather.ui.components.Detail
+import app.forecast.weather.ui.components.DetailSheet
 import app.forecast.weather.ui.components.DetailTile
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.SearchPill
 import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.icon
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -81,9 +90,10 @@ import java.util.Locale
 /**
  * The forecast screen, laid out like the stock Pixel weather page. The search bar and the Settings
  * button sit at the top, as in Calendar. Below them: the place and its update time, the
- * temperature large, alerts, the next 24 hours, the 10-day range list and the detail cards.
- * [onSearch] opens the search screen, [onSettings] opens settings, [onRefresh] reloads the
- * forecast and [onGrant] asks for the location permission.
+ * temperature large, alerts, the next 24 hours, precipitation, the 10-day range list and the detail
+ * cards. Tapping a card or row opens a sheet with more about it. [onSearch] opens the search
+ * screen, [onSettings] opens settings, [onRefresh] reloads the forecast and [onGrant] asks for the
+ * location permission.
  */
 @Composable
 fun WeatherScreen(
@@ -94,56 +104,63 @@ fun WeatherScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    var detail by remember { mutableStateOf<Detail?>(null) }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = 16.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchPill(
-                placeholder = "Search for a place",
-                onClick = onSearch,
-                modifier = Modifier.weight(1f),
-                trailing = {
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Rounded.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
-            )
-        }
-        Box(Modifier.fillMaxSize()) {
-            when (state) {
-                UiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                UiState.NeedsPermission -> Message(
-                    "Weather needs your location to find the forecast where you are. You can also search for a place.",
-                    "Allow location",
-                    onGrant,
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.systemBars)
+                .padding(horizontal = 16.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SearchPill(
+                    placeholder = "Search for a place",
+                    onClick = onSearch,
+                    modifier = Modifier.weight(1f),
+                    trailing = {
+                        IconButton(onClick = onSettings) {
+                            Icon(Icons.Rounded.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
                 )
-                is UiState.Failed -> Message(state.message, "Try again", onRefresh)
-                is UiState.Ready -> ForecastContent(state.forecast, units, onRefresh)
+            }
+            Box(Modifier.fillMaxSize()) {
+                when (state) {
+                    UiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    UiState.NeedsPermission -> Message(
+                        "Weather needs your location to find the forecast where you are. You can also search for a place.",
+                        "Allow location",
+                        onGrant,
+                    )
+                    is UiState.Failed -> Message(state.message, "Try again", onRefresh)
+                    is UiState.Ready -> ForecastContent(state.forecast, units, onRefresh) { detail = it }
+                }
             }
         }
     }
-    }
+    detail?.let { shown -> DetailSheet(shown) { detail = null } }
 }
 
-/** The scrolling forecast for a loaded [Forecast]. */
+/** The scrolling forecast for a loaded [Forecast]. [onDetail] opens the sheet for a tapped card. */
 @Composable
-private fun ForecastContent(forecast: Forecast, units: Units, onRefresh: () -> Unit) {
+private fun ForecastContent(
+    forecast: Forecast,
+    units: Units,
+    onRefresh: () -> Unit,
+    onDetail: (Detail) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Header(forecast, onRefresh) }
         item { Hero(forecast, units) }
-        items(forecast.alerts) { alert -> AlertCard(alert) }
-        item { HourlyCard(forecast.hourly, units) }
-        item { PrecipitationCard(forecast, units) }
-        item { DailyCard(forecast.daily, units) }
-        item { DetailGrid(forecast, units) }
+        items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
+        item { HourlyCard(forecast.hourly, units, onDetail) }
+        item { PrecipitationCard(forecast, units, onDetail) }
+        item { DailyCard(forecast.daily, units, onDetail) }
+        item { DetailGrid(forecast, units, onDetail) }
         if (forecast.notes.isNotEmpty()) {
             item { NotesCard(forecast.notes) }
         }
@@ -198,11 +215,22 @@ private fun Hero(forecast: Forecast, units: Units) {
     }
 }
 
-/** One active alert from the National Weather Service, in the error colours so it stands out. */
+/** One active alert from the National Weather Service, in the error colours. Tapping it shows the full text. */
 @Composable
-private fun AlertCard(alert: Alert) {
+private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable {
+                onDetail(
+                    Detail(
+                        title = alert.event,
+                        lines = listOfNotNull(alert.severity?.let { "Severity" to it }),
+                        body = alert.description ?: alert.headline,
+                    ),
+                )
+            },
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.errorContainer,
     ) {
@@ -224,23 +252,41 @@ private fun AlertCard(alert: Alert) {
     }
 }
 
-/** The next 24 hours in a row you can scroll sideways. */
+/** The next 24 hours in a row you can scroll sideways. Tapping an hour shows its details. */
 @Composable
-private fun HourlyCard(hours: List<Hour>, units: Units) {
+private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Unit) {
     GroupedCard {
         SectionLabel("Next 24 hours")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            itemsIndexed(hours) { index, hour -> HourItem(hour, units, isNow = index == 0) }
+            itemsIndexed(hours) { index, hour ->
+                HourItem(hour, units, isNow = index == 0) {
+                    onDetail(
+                        Detail(
+                            title = if (index == 0) "Now" else hour.time.format(DateTimeFormatter.ofPattern("EEE h a", Locale.getDefault())),
+                            lines = listOf(
+                                "Temperature" to formatTemp(units, hour.tempF),
+                                "Sky" to hour.kind.label(),
+                                "Chance of rain" to (hour.precipChance?.let { "$it%" } ?: "--"),
+                                "Wind" to formatWind(units, hour.windMph),
+                            ),
+                        ),
+                    )
+                }
+            }
         }
     }
 }
 
 /** One hour: its time, the sky, the temperature and the chance of rain when there is one. */
 @Composable
-private fun HourItem(hour: Hour, units: Units, isNow: Boolean) {
+private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Unit) {
     val format = DateTimeFormatter.ofPattern("h a", Locale.getDefault())
     Column(
-        Modifier.width(56.dp).padding(vertical = 4.dp),
+        Modifier
+            .width(56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -263,11 +309,24 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean) {
 
 /** Today's chance of rain, and the rain and snow expected over the next 24 hours. */
 @Composable
-private fun PrecipitationCard(forecast: Forecast, units: Units) {
+private fun PrecipitationCard(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit) {
     val p = forecast.precipitation
-    GroupedCard {
+    val todayChance = forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"
+    GroupedCard(onClick = {
+        onDetail(
+            Detail(
+                title = "Precipitation",
+                lines = listOf(
+                    "Chance today" to todayChance,
+                    "Rain, next 24 hours" to formatPrecip(units, p?.liquidInches),
+                    "Snow, next 24 hours" to formatPrecip(units, p?.snowInches),
+                ),
+                body = "Rain and snow totals from the weather service's grid data for the next 24 hours.",
+            ),
+        )
+    }) {
         SectionLabel("Precipitation")
-        PrecipRow("Chance today", forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--")
+        PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
         PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
     }
@@ -284,7 +343,7 @@ private fun PrecipRow(label: String, value: String) {
 
 /** The 10-day list: each day's sky, chance of rain, and its low and high on a shared range bar. */
 @Composable
-private fun DailyCard(days: List<Day>, units: Units) {
+private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit) {
     val low = days.mapNotNull { it.low }.minOrNull() ?: 0
     val high = days.mapNotNull { it.high }.maxOrNull() ?: low
     val span = (high - low).coerceAtLeast(1)
@@ -292,17 +351,32 @@ private fun DailyCard(days: List<Day>, units: Units) {
         SectionLabel("10-day forecast")
         days.forEachIndexed { index, day ->
             val label = if (index == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-            DayRow(day, label, units, low, span)
+            DayRow(day, label, units, low, span) {
+                onDetail(
+                    Detail(
+                        title = day.date.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())),
+                        lines = listOf(
+                            "High" to (day.high?.let { formatTemp(units, it) } ?: "--"),
+                            "Low" to (day.low?.let { formatTemp(units, it) } ?: "--"),
+                            "Sky" to day.kind.label(),
+                            "Chance of rain" to (day.precipChance?.let { "$it%" } ?: "--"),
+                        ),
+                    ),
+                )
+            }
         }
     }
 }
 
-/** One row of the 10-day list. */
+/** One row of the 10-day list. Tapping it shows the day's details. */
 @Composable
-private fun DayRow(day: Day, label: String, units: Units, low: Int, span: Int) {
+private fun DayRow(day: Day, label: String, units: Units, low: Int, span: Int, onClick: () -> Unit) {
     val dayLow = day.low ?: low
     val dayHigh = day.high ?: dayLow
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
         Icon(day.kind.icon(), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
         Text(
@@ -362,52 +436,141 @@ private fun RangeBar(start: Float, end: Float, modifier: Modifier = Modifier) {
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
-/** A value shown in a detail card, with its caption and the icon for its badge. */
-private class Tile(val title: String, val value: String, val caption: String?, val icon: ImageVector)
+/** A value shown in a detail card, with its caption, its icon and what a tap shows. */
+private class Tile(val title: String, val value: String, val caption: String?, val icon: ImageVector, val detail: Detail)
 
-/** The UV, air quality, wind, humidity, visibility and pressure cards, two to a row. */
+/** The UV, air quality, wind, humidity, visibility, pressure, sun and moon cards, two to a row. */
 @Composable
-private fun DetailGrid(forecast: Forecast, units: Units) {
+private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit) {
     val c = forecast.current
     val air = forecast.airQuality
     val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
     val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(forecast.fetchedAt)
+    val uv = forecast.uvToday
     val tiles = listOf(
         Tile(
             "UV index",
-            forecast.uvToday?.toString() ?: "--",
-            forecast.uvToday?.let { uvCategory(it) } ?: "Today's peak",
+            uv?.toString() ?: "--",
+            uv?.let { uvCategory(it) } ?: "Today's peak",
             Icons.Rounded.WbSunny,
+            Detail(
+                "UV index",
+                listOf("Today's peak" to (uv?.toString() ?: "--"), "Level" to (uv?.let { uvCategory(it) } ?: "--")),
+                "The EPA's forecast peak for today. Higher numbers mean more risk of sunburn, so cover up and use sunscreen at 3 and above.",
+            ),
         ),
         Tile(
             "Air quality",
             air?.aqi?.toString() ?: "--",
             air?.let { (it.pollutant?.let { p -> "$p · " } ?: "") + aqiCategory(it.aqi) } ?: "Not available",
             Icons.Rounded.Eco,
+            Detail(
+                "Air quality",
+                listOf(
+                    "AQI" to (air?.aqi?.toString() ?: "--"),
+                    "Category" to (air?.category ?: "--"),
+                    "Main pollutant" to (air?.pollutant ?: "--"),
+                    "Reporting area" to (air?.reportingArea ?: "--"),
+                ),
+                "The worst current reading from AirNow stations near you. The index runs from 0 to 500, and under 50 is good.",
+            ),
         ),
-        Tile("Wind", formatWind(units, c.windMph), c.windDirection?.let { "From $it" }, Icons.Rounded.Air),
-        Tile("Humidity", c.humidity?.let { "$it%" } ?: "--", null, Icons.Rounded.WaterDrop),
-        Tile("Visibility", formatVisibility(units, c.visibilityMiles), null, Icons.Rounded.Visibility),
-        Tile("Pressure", formatPressure(units, c.pressureInHg), null, Icons.Rounded.Speed),
+        Tile(
+            "Wind",
+            formatWind(units, c.windMph),
+            c.windDirection?.let { "From $it" },
+            Icons.Rounded.Air,
+            Detail(
+                "Wind",
+                listOf("Speed" to formatWind(units, c.windMph), "Direction" to (c.windDirection?.let { "From $it" } ?: "--")),
+                "Wind at the nearest weather station, or the forecast when no station is reporting.",
+            ),
+        ),
+        Tile(
+            "Humidity",
+            c.humidity?.let { "$it%" } ?: "--",
+            null,
+            Icons.Rounded.WaterDrop,
+            Detail(
+                "Humidity",
+                listOf("Relative humidity" to (c.humidity?.let { "$it%" } ?: "--")),
+                "How much water vapour the air holds, as a share of the most it could hold at this temperature.",
+            ),
+        ),
+        Tile(
+            "Visibility",
+            formatVisibility(units, c.visibilityMiles),
+            null,
+            Icons.Rounded.Visibility,
+            Detail(
+                "Visibility",
+                listOf("Distance" to formatVisibility(units, c.visibilityMiles)),
+                "How far you can see clearly, as measured at the nearest weather station.",
+            ),
+        ),
+        Tile(
+            "Pressure",
+            formatPressure(units, c.pressureInHg),
+            null,
+            Icons.Rounded.Speed,
+            Detail(
+                "Pressure",
+                listOf("Pressure" to formatPressure(units, c.pressureInHg)),
+                "Air pressure at the nearest weather station. Falling pressure often comes before worse weather.",
+            ),
+        ),
         Tile(
             "Sunrise",
             sun.sunrise?.let { clock(it) } ?: "--",
             sun.sunset?.let { "Sunset ${clock(it)}" } ?: "No sunset today",
             Icons.Rounded.WbTwilight,
+            Detail(
+                "Sunrise and sunset",
+                listOf(
+                    "Sunrise" to (sun.sunrise?.let { clock(it) } ?: "--"),
+                    "Sunset" to (sun.sunset?.let { clock(it) } ?: "--"),
+                    "Day length" to dayLength(sun.sunrise, sun.sunset),
+                ),
+                "Calculated for this place and today, in your time zone.",
+            ),
         ),
-        Tile("Moon", "${moon.illumination}%", moon.name, Icons.Rounded.DarkMode),
+        Tile(
+            "Moon",
+            "${moon.illumination}%",
+            moon.name,
+            Icons.Rounded.DarkMode,
+            Detail(
+                "Moon",
+                listOf("Phase" to moon.name, "Lit" to "${moon.illumination}%"),
+                "Calculated from the average lunar cycle, so it can be off by about a day.",
+            ),
+        ),
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { tile ->
-                    DetailTile(tile.title, tile.value, tile.caption, tile.icon, Modifier.weight(1f))
+                    DetailTile(
+                        title = tile.title,
+                        value = tile.value,
+                        caption = tile.caption,
+                        icon = tile.icon,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onDetail(tile.detail) },
+                    )
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
+}
+
+/** The length of the day from sunrise to sunset, such as "9h 12m", or "--" when either is missing. */
+private fun dayLength(sunrise: Instant?, sunset: Instant?): String {
+    if (sunrise == null || sunset == null) return "--"
+    val minutes = Duration.between(sunrise, sunset).toMinutes()
+    return "${minutes / 60}h ${minutes % 60}m"
 }
 
 /** Anything that couldn't be loaded, in plain words, so an empty card is explained. */

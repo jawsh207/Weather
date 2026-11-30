@@ -1,0 +1,41 @@
+package app.forecast.weather.ui.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+/**
+ * What a detail sheet shows when a card is tapped: a [title], an optional [body] explaining the
+ * number, and labelled [lines] such as "Sunrise" and "6:52 AM".
+ */
+data class Detail(val title: String, val lines: List<Pair<String, String>> = emptyList(), val body: String? = null)
+
+/** The bottom sheet that shows a [Detail]. Dragging it down or tapping outside it calls [onDismiss]. */
+@Composable
+fun DetailSheet(detail: Detail, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+            Text(detail.title, style = MaterialTheme.typography.headlineSmall)
+            detail.body?.let { body ->
+                Spacer(Modifier.height(8.dp))
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (detail.lines.isNotEmpty()) Spacer(Modifier.height(16.dp))
+            detail.lines.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(value, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
