@@ -38,6 +38,13 @@ class Prefs(context: Context) {
             edit.apply()
         }
 
+    /** Whether weather icons are drawn in colour. Defaults to colour. */
+    var colourIcons: Boolean
+        get() = prefs.getBoolean(KEY_COLOUR_ICONS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_COLOUR_ICONS, value).apply()
+        }
+
     /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
     var refreshMinutes: Int
         get() = prefs.getInt(KEY_REFRESH, 60).takeIf { it in ForecastRefresh.OPTIONS } ?: 60
@@ -65,6 +72,7 @@ class Prefs(context: Context) {
     private companion object {
         const val KEY_UNITS = "units"
         const val KEY_REFRESH = "refresh_minutes"
+        const val KEY_COLOUR_ICONS = "colour_icons"
         const val KEY_DEVICE_LAT = "device_lat"
         const val KEY_DEVICE_LON = "device_lon"
         const val KEY_PLACE_NAME = "place_name"

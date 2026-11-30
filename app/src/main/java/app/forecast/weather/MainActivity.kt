@@ -55,6 +55,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
     val refreshMinutes by vm.refreshMinutes.collectAsStateWithLifecycle()
+    val colourIcons by vm.colourIcons.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Forecast) }
@@ -79,6 +80,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
             Screen.Forecast -> WeatherScreen(
                 state = state,
                 units = units,
+            colourIcons = colourIcons,
                 onRefresh = { vm.refresh() },
                 onGrant = { launcher.launch(permissions) },
                 onSearch = { screen = Screen.Search },
@@ -98,12 +100,14 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
             )
             Screen.Settings -> SettingsScreen(
                 units = units,
+                colourIcons = colourIcons,
                 refreshMinutes = refreshMinutes,
                 searchedPlace = vm.searchedPlace,
                 airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
                 versionName = BuildConfig.VERSION_NAME,
                 onUnits = { vm.setUnits(it) },
                 onRefreshMinutes = { vm.setRefreshMinutes(it) },
+                onColourIcons = { vm.setColourIcons(it) },
                 onUseDeviceLocation = {
                     vm.useDeviceLocation()
                     screen = Screen.Forecast

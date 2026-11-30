@@ -40,12 +40,14 @@ import app.forecast.weather.ui.components.SectionLabel
 @Composable
 fun SettingsScreen(
     units: Units,
+    colourIcons: Boolean,
     refreshMinutes: Int,
     searchedPlace: Place?,
     airNowConfigured: Boolean,
     versionName: String,
     onUnits: (Units) -> Unit,
     onRefreshMinutes: (Int) -> Unit,
+    onColourIcons: (Boolean) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -65,6 +67,13 @@ fun SettingsScreen(
                 GroupedCard {
                     ChoiceRow("Fahrenheit, mph, miles", selected = units == Units.Imperial) { onUnits(Units.Imperial) }
                     ChoiceRow("Celsius, km/h, kilometres", selected = units == Units.Metric) { onUnits(Units.Metric) }
+                }
+            }
+            item {
+                SectionLabel("Icons")
+                GroupedCard {
+                    ChoiceRow("Colour", selected = colourIcons) { onColourIcons(true) }
+                    ChoiceRow("Monochrome", selected = !colourIcons) { onColourIcons(false) }
                 }
             }
             item {

@@ -78,7 +78,8 @@ import app.forecast.weather.ui.components.DetailTile
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.SearchPill
 import app.forecast.weather.ui.components.SectionLabel
-import app.forecast.weather.ui.components.icon
+import app.forecast.weather.ui.components.LocalColourIcons
+import app.forecast.weather.ui.components.WeatherIcon
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -99,13 +100,17 @@ import java.util.Locale
 fun WeatherScreen(
     state: UiState,
     units: Units,
+    colourIcons: Boolean,
     onRefresh: () -> Unit,
     onGrant: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+    CompositionLocalProvider(
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+        LocalColourIcons provides colourIcons,
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -201,7 +206,7 @@ private fun Hero(forecast: Forecast, units: Units) {
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, fontWeight = FontWeight.Light),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(c.kind.icon(), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+            WeatherIcon(c.kind, 24.dp)
             Spacer(Modifier.width(8.dp))
             Text(c.condition, style = MaterialTheme.typography.titleMedium)
         }
@@ -296,7 +301,7 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
             maxLines = 1,
         )
         Spacer(Modifier.height(8.dp))
-        Icon(hour.kind.icon(), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        WeatherIcon(hour.kind, 28.dp)
         Spacer(Modifier.height(8.dp))
         Text(formatTemp(units, hour.tempF), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -378,7 +383,7 @@ private fun DayRow(day: Day, label: String, units: Units, low: Int, span: Int, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
-        Icon(day.kind.icon(), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        WeatherIcon(day.kind, 24.dp)
         Text(
             day.precipChance?.takeIf { it > 0 }?.let { "$it%" } ?: "",
             style = MaterialTheme.typography.labelMedium,

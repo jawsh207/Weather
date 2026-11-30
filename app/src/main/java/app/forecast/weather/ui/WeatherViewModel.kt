@@ -43,6 +43,17 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         ForecastRefresh.schedule(application, prefs.refreshMinutes, replace = false)
     }
 
+    private val _colourIcons = MutableStateFlow(prefs.colourIcons)
+
+    /** Whether weather icons are drawn in colour, changed from Settings. */
+    val colourIcons: StateFlow<Boolean> = _colourIcons.asStateFlow()
+
+    /** Changes between colour and monochrome weather icons and saves the choice. */
+    fun setColourIcons(colour: Boolean) {
+        prefs.colourIcons = colour
+        _colourIcons.value = colour
+    }
+
     private val _refreshMinutes = MutableStateFlow(prefs.refreshMinutes)
 
     /** How often the forecast refreshes in the background, in minutes. */
