@@ -18,7 +18,7 @@ object AirNowApi {
     private const val BASE = "https://www.airnowapi.org/aq/observation/current/ziplatlong/"
 
     /** Search radius in miles around the point. */
-    private const val DISTANCE_MILES = 25
+    private const val DISTANCE_MILES = 50
 
     /**
      * The worst current reading near ([lat], [lon]). Throws an exception when the request fails or
