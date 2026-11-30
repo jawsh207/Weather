@@ -22,6 +22,7 @@ object ForecastJson {
             put("humidity", c.humidity.orNull()).put("windMph", c.windMph.orNull())
             put("windDirection", c.windDirection.orNull()).put("pressureInHg", c.pressureInHg.orNull())
             put("visibilityMiles", c.visibilityMiles.orNull()).put("highF", c.highF.orNull()).put("lowF", c.lowF.orNull())
+                .put("feelsLikeF", c.feelsLikeF.orNull())
         })
         put("hourly", JSONArray(f.hourly.map { h ->
             JSONObject().put("time", h.time.toString()).put("tempF", h.tempF)
@@ -70,6 +71,7 @@ object ForecastJson {
                 visibilityMiles = c.doubleOrNull("visibilityMiles"),
                 highF = c.intOrNull("highF"),
                 lowF = c.intOrNull("lowF"),
+                feelsLikeF = c.intOrNull("feelsLikeF"),
             ),
             hourly = o.getJSONArray("hourly").objects { h ->
                 Hour(

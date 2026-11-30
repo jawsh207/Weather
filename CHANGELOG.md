@@ -4,6 +4,9 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Current conditions
+- A "Feels like" temperature under the current temperature, from the station's heat index or wind chill. Shows the air temperature when the station reports neither.
+
 Sky
 - An animated sky behind the forecast screen, matching the weather and whether the sun is up. Cards are see-through over it.
 - A live wallpaper of the current sky, still and repainted every ten minutes. Set it from Settings.

@@ -235,6 +235,14 @@ private fun Hero(forecast: Forecast, units: Units) {
         if (range.isNotEmpty()) {
             Text(range, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        val feels = c.feelsLikeF ?: c.tempF
+        if (feels != null) {
+            Text(
+                "Feels like ${formatTemp(units, feels)}",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

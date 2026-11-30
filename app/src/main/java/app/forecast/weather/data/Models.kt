@@ -45,6 +45,11 @@ data class Current(
     val visibilityMiles: Double?,
     val highF: Int?,
     val lowF: Int?,
+    /**
+     * What the air feels like: the station's heat index or wind chill, in °F. Null when the station
+     * reports neither, and the screen then shows the air temperature.
+     */
+    val feelsLikeF: Int? = null,
 )
 
 /** A warning or watch issued by the National Weather Service for this place. */

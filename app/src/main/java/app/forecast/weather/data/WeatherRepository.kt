@@ -114,6 +114,7 @@ class WeatherRepository(private val airNowKey: String) {
             visibilityMiles = null,
             highF = today?.high,
             lowF = today?.low,
+            feelsLikeF = null,
         )
     }
 

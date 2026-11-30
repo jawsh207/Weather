@@ -13,7 +13,7 @@ class ForecastJsonTest {
         place = Place(44.8, -68.77, "Brewer, ME"),
         current = Current(
             tempF = 44, condition = "Cloudy", kind = WeatherKind.Cloudy, humidity = 89, windMph = 7,
-            windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35,
+            windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35, feelsLikeF = 58,
         ),
         hourly = listOf(
             Hour(LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7),

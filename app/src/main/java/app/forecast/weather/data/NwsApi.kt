@@ -106,6 +106,7 @@ object NwsApi {
             visibilityMiles = number(props, "visibility")?.let { metersToMiles(it) },
             highF = null,
             lowF = null,
+            feelsLikeF = (number(props, "heatIndex") ?: number(props, "windChill"))?.let { celsiusToF(it) },
         )
     }
 
