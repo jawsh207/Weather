@@ -54,6 +54,7 @@ class WeatherRepository(private val airNowKey: String) {
         val uvResult = uv.await()
         val uvToday = uvResult.getOrElse { notes += "UV index couldn't be loaded."; null }
         if (grid.city == null) notes += "The weather service didn't name a city here, so UV is unavailable."
+        else if (uvToday == null && uvResult.isSuccess) notes += "The EPA has no UV index for this city today."
 
         val airResult = air.await()
         val airQuality = when {

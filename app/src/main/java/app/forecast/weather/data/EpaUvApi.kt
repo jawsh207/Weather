@@ -25,12 +25,13 @@ object EpaUvApi {
 
     /**
      * The UV index in one record of the response. Prefers a field named UV_VALUE; otherwise uses
-     * the first numeric field whose name contains "UV".
+     * the first field whose name contains "UV" and holds a number, either as a JSON number or as
+     * numeric text.
      */
     fun uvValue(record: JSONObject): Int? {
         val keys = record.keys().asSequence().toList()
         val key = keys.firstOrNull { it.equals("UV_VALUE", ignoreCase = true) }
-            ?: keys.firstOrNull { it.uppercase().contains("UV") && record.opt(it) is Number }
+            ?: keys.firstOrNull { it.uppercase().contains("UV") && !record.optDouble(it).isNaN() }
             ?: return null
         val value = record.optDouble(key)
         return if (value.isNaN()) null else Math.round(value).toInt()

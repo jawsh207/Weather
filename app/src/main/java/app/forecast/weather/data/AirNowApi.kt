@@ -10,7 +10,11 @@ import java.net.URLEncoder
  * quality is reported.
  */
 object AirNowApi {
-    private const val BASE = "https://www.airnowapi.org/aq/observation/latLong/current/"
+    /**
+     * AirNow's current observations by latitude and longitude. The older latLong/current path
+     * was retired on 30 September 2026, so this is its replacement from AirNow's June 2026 update.
+     */
+    private const val BASE = "https://www.airnowapi.org/aq/observation/current/ziplatlong/"
 
     /** Search radius in miles around the point. */
     private const val DISTANCE_MILES = 25
