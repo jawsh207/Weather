@@ -51,6 +51,14 @@ class DeviceLocation(private val context: Context) {
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /**
+     * True when the app may read the position while it's in the background (Android's "Allow all
+     * the time"). The background refresh uses it; without it the last saved location is used.
+     */
+    fun hasBackgroundPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
     private companion object {
         /** How long to wait for a fresh fix before using the last known position. */
         const val FIX_TIMEOUT_MS = 20_000L

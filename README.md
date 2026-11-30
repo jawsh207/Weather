@@ -44,6 +44,8 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
 - **Background refresh:** the forecast is refreshed about once an hour while the phone has a
   connection. Settings lets you choose every 30 minutes, every hour, or every 2, 3 or 6 hours.
   Each refresh checks where you are first. Android can run it later than planned to save battery.
+  Background location is optional: allow it in Settings to refresh from where you are when the app
+  is closed. Without it, the refresh uses the last place it saw you.
 - **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
   your own location after searching for a place. The screen also lists the data sources and
   whether an AirNow key is set in this build.
@@ -91,6 +93,7 @@ variables → Actions). The build reads it from the environment.
 | --- | --- |
 | Internet | Fetching the forecasts and searching for addresses |
 | Coarse and fine location | Finding the phone's position for the forecast |
+| Background location (optional) | Refreshing the forecast from where you are while the app is closed. Allowed from Settings |
 
 ## Documentation
 

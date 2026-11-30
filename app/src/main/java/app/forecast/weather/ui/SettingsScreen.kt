@@ -49,6 +49,9 @@ fun SettingsScreen(
     onRefreshMinutes: (Int) -> Unit,
     onColourIcons: (Boolean) -> Unit,
     onUseDeviceLocation: () -> Unit,
+    foregroundAllowed: Boolean,
+    backgroundAllowed: Boolean,
+    onBackgroundLocation: () -> Unit,
     onBack: () -> Unit,
 ) {
     Column(
@@ -101,6 +104,22 @@ fun SettingsScreen(
                     if (searchedPlace != null) {
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = onUseDeviceLocation) { Text("Use my location") }
+                    }
+                    if (foregroundAllowed) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            if (backgroundAllowed) {
+                                "Background location is allowed, so the background refresh uses where you are now."
+                            } else {
+                                "Background location is off, so the background refresh uses the last place it saw you. Allow it to refresh from where you are, even when the app is closed."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (!backgroundAllowed) {
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = onBackgroundLocation) { Text("Allow background location") }
+                        }
                     }
                 }
             }

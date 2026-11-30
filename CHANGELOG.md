@@ -9,6 +9,8 @@ Detail pages
 - The sun and moon page lets you pick any of the next five days.
 - The visibility, humidity and pressure pages chart the last 24 hours from the nearest weather station.
 - UV, humidity, pressure and precipitation now open full pages too.
+- Optional background location in Settings, so the background refresh can use where you are while the app is closed.
+- Rain and snow totals read the weather service's units, and show in inches.
 - Charts show a scale with the top value and zero, a sentence saying what they show, and the highest and lowest values.
 
 Icons

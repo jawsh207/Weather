@@ -64,6 +64,11 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
         vm.refresh()
     }
 
+    var backgroundAllowed by rememberSaveable { mutableStateOf(DeviceLocation(context).hasBackgroundPermission()) }
+    val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        backgroundAllowed = DeviceLocation(context).hasBackgroundPermission()
+    }
+
     BackHandler(enabled = screen != Screen.Forecast) {
         vm.clearSearch()
         screen = Screen.Forecast
@@ -112,6 +117,9 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                     vm.useDeviceLocation()
                     screen = Screen.Forecast
                 },
+                foregroundAllowed = DeviceLocation(context).hasPermission(),
+                backgroundAllowed = backgroundAllowed,
+                onBackgroundLocation = { backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) },
                 onBack = { screen = Screen.Forecast },
             )
         }

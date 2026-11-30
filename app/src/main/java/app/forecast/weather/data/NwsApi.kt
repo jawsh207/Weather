@@ -52,21 +52,24 @@ object NwsApi {
 
     /**
      * Adds up the rain and snow layers of grid data that start inside the window from [from] for
-     * [hours] hours. The NWS reports the amounts in millimetres; they're returned in inches. A layer
-     * missing from the data gives null for that amount, and an empty layer gives 0.
+     * [hours] hours, and returns the totals in inches. Each layer names its own unit: millimetres
+     * are converted, inches are used as they are, and millimetres are assumed when no unit is given.
+     * A layer missing from the data gives null for that amount, and an empty layer gives 0.
      */
     fun parsePrecipitation(props: JSONObject, from: Instant, hours: Int): Precipitation {
         val end = from.plusSeconds(hours * 3600L)
         fun totalInches(layerName: String): Double? {
-            val values = props.optJSONObject(layerName)?.optJSONArray("values") ?: return null
-            var mm = 0.0
+            val layer = props.optJSONObject(layerName) ?: return null
+            val values = layer.optJSONArray("values") ?: return null
+            val toInches = if (layer.optString("uom").endsWith("in")) 1.0 else 1.0 / MM_PER_INCH
+            var inches = 0.0
             for (i in 0 until values.length()) {
                 val v = values.getJSONObject(i)
                 if (v.isNull("value")) continue
                 val start = Instant.from(OffsetDateTime.parse(v.getString("validTime").substringBefore('/')))
-                if (start >= from && start < end) mm += v.getDouble("value")
+                if (start >= from && start < end) inches += v.getDouble("value") * toInches
             }
-            return mm / MM_PER_INCH
+            return inches
         }
         return Precipitation(
             liquidInches = totalInches("quantitativePrecipitation"),

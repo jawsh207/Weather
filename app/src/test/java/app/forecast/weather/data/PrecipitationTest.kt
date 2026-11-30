@@ -40,4 +40,13 @@ class PrecipitationTest {
         assertEquals("25.4 mm", formatPrecip(Units.Metric, 1.0))
         assertEquals("--", formatPrecip(Units.Imperial, null))
     }
+
+    @Test
+    fun aLayerGivenInInchesIsNotConverted() {
+        val props = JSONObject(
+            """{"quantitativePrecipitation":{"uom":"wmoUnit:in","values":[
+                {"validTime":"2026-11-30T05:00:00+00:00/PT1H","value":0.25}]}}"""
+        )
+        assertEquals(0.25, NwsApi.parsePrecipitation(props, from, 24).liquidInches!!, 1e-9)
+    }
 }
