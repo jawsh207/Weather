@@ -65,7 +65,7 @@ class WeatherRepository(private val airNowKey: String) {
         val airResult = air.await()
         val airQuality = when {
             airNowKey.isBlank() -> { notes += "Add an AirNow key to see air quality."; null }
-            else -> airResult.getOrElse { notes += "Air quality couldn't be loaded."; null }
+            else -> airResult.getOrElse { notes += "Air quality couldn't be loaded: ${reasonFor(it, airNowKey)}"; null }
         }
 
         val placeName = nameOverride ?: when {
@@ -111,4 +111,11 @@ class WeatherRepository(private val airNowKey: String) {
         /** How many hours the hourly strip shows. */
         const val HOURS = 24
     }
+
+    /**
+     * A short reason for a failed request, such as "HTTP 401 from www.airnowapi.org", with the
+     * API key removed in case it ever appears in an exception message.
+     */
+    private fun reasonFor(e: Throwable, key: String): String =
+        (e.message ?: e::class.java.simpleName).replace(key, "…").take(160)
 }
