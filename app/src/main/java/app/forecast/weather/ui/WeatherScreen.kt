@@ -173,7 +173,7 @@ private fun ForecastContent(
         item { Hero(forecast, units) }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(forecast.hourly, units, onDetail) }
-        item { PrecipitationCard(forecast, units, onDetail) }
+        item { PrecipitationCard(forecast, units, onPage) }
         item { DailyCard(forecast.daily, units, onDetail) }
         item { DetailGrid(forecast, units, onDetail, onPage) }
         if (forecast.notes.isNotEmpty()) {
@@ -324,22 +324,10 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
 
 /** Today's chance of rain, and the rain and snow expected over the next 24 hours. */
 @Composable
-private fun PrecipitationCard(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit) {
+private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailPageKind) -> Unit) {
     val p = forecast.precipitation
     val todayChance = forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"
-    GroupedCard(onClick = {
-        onDetail(
-            Detail(
-                title = "Precipitation",
-                lines = listOf(
-                    "Chance today" to todayChance,
-                    "Rain, next 24 hours" to formatPrecip(units, p?.liquidInches),
-                    "Snow, next 24 hours" to formatPrecip(units, p?.snowInches),
-                ),
-                body = "Rain and snow totals from the weather service's grid data for the next 24 hours.",
-            ),
-        )
-    }) {
+    GroupedCard(onClick = { onPage(DetailPageKind.Precipitation) }) {
         SectionLabel("Precipitation")
         PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
@@ -577,6 +565,9 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                                 "Wind" -> DetailPageKind.Wind
                                 "Air quality" -> DetailPageKind.AirQuality
                                 "Visibility" -> DetailPageKind.Visibility
+                                "UV index" -> DetailPageKind.UvIndex
+                                "Humidity" -> DetailPageKind.Humidity
+                                "Pressure" -> DetailPageKind.Pressure
                                 "Sunrise", "Moon" -> DetailPageKind.SunAndMoon
                                 else -> null
                             }

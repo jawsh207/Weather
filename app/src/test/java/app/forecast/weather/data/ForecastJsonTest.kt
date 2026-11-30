@@ -29,9 +29,9 @@ class ForecastJsonTest {
         notes = listOf("Add an AirNow key to see air quality."),
         fetchedAt = Instant.parse("2026-11-30T10:00:00Z"),
         precipitation = Precipitation(0.12, 1.0, 24),
-        visibilityHistory = listOf(
-            VisibilityReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0),
-            VisibilityReading(LocalDateTime.of(2026, 11, 30, 10, 0), null),
+        stationHistory = listOf(
+            StationReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0, 80, 29.9),
+            StationReading(LocalDateTime.of(2026, 11, 30, 10, 0), null, null, null),
         ),
     )
 

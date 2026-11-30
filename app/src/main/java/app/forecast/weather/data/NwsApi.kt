@@ -107,26 +107,32 @@ object NwsApi {
     }
 
     /**
-     * Visibility readings from the nearest station over the last [hours] hours, oldest first. Null
-     * when there's no station or the request fails; the caller treats that as no history.
+     * Observations from the nearest station over the last [hours] hours, oldest first. Empty when
+     * there's no station. A failed request throws, and the caller decides what to show.
      */
-    fun visibilityHistory(stationsUrl: String, now: Instant, hours: Int = 24): List<VisibilityReading> {
+    fun stationHistory(stationsUrl: String, now: Instant, hours: Int = 24): List<StationReading> {
         val stations = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations")
         if (stations == null || stations.length() == 0) return emptyList()
         val since = now.minusSeconds(hours * 3600L).truncatedTo(ChronoUnit.SECONDS)
         val features = JSONObject(Http.get("${stations.getString(0)}/observations?start=$since", GEO_JSON))
             .optJSONArray("features") ?: return emptyList()
-        return parseVisibility(features)
+        return parseStationHistory(features)
     }
 
     /**
-     * Reads observation features into visibility readings, oldest first. The NWS reports metres,
-     * so they're returned in miles. A reading with no visibility keeps its time and gets a null.
+     * Reads observation features into readings, oldest first. Visibility is converted from metres to
+     * miles and pressure from pascals to inches of mercury, as in [currentObservation]. A value the
+     * station left out stays null.
      */
-    fun parseVisibility(features: JSONArray): List<VisibilityReading> =
+    fun parseStationHistory(features: JSONArray): List<StationReading> =
         (0 until features.length()).map { i ->
             val p = features.getJSONObject(i).getJSONObject("properties")
-            VisibilityReading(localTime(p.getString("timestamp")), number(p, "visibility")?.let { metersToMiles(it) })
+            StationReading(
+                time = localTime(p.getString("timestamp")),
+                visibilityMiles = number(p, "visibility")?.let { metersToMiles(it) },
+                humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
+                pressureInHg = number(p, "barometricPressure")?.let { pascalToInHg(it) },
+            )
         }.sortedBy { it.time }
 
     /** Active alerts (warnings, watches and advisories) for a point. */

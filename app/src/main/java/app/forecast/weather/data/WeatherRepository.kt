@@ -28,8 +28,8 @@ class WeatherRepository(private val airNowKey: String) {
         val observation = async(Dispatchers.IO) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
         }
-        val visibility = async(Dispatchers.IO) {
-            grid.stationsUrl?.let { runCatching { NwsApi.visibilityHistory(it, Instant.now()) }.getOrNull() } ?: emptyList()
+        val history = async(Dispatchers.IO) {
+            grid.stationsUrl?.let { runCatching { NwsApi.stationHistory(it, Instant.now()) }.getOrNull() } ?: emptyList()
         }
         val alerts = async(Dispatchers.IO) { runCatching { NwsApi.alerts(lat, lon) } }
         val uv = async(Dispatchers.IO) {
@@ -87,7 +87,7 @@ class WeatherRepository(private val airNowKey: String) {
             notes = notes,
             fetchedAt = Instant.now(),
             precipitation = precip,
-            visibilityHistory = visibility.await(),
+            stationHistory = history.await(),
         )
     }
 

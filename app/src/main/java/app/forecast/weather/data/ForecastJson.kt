@@ -46,8 +46,9 @@ object ForecastJson {
             JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
                 .put("hours", p.hours)
         }.orNull())
-        put("visibilityHistory", JSONArray(f.visibilityHistory.map { v ->
-            JSONObject().put("time", v.time.toString()).put("miles", v.miles.orNull())
+        put("stationHistory", JSONArray(f.stationHistory.map { r ->
+            JSONObject().put("time", r.time.toString()).put("visibilityMiles", r.visibilityMiles.orNull())
+                .put("humidity", r.humidity.orNull()).put("pressureInHg", r.pressureInHg.orNull())
         }))
     }.toString()
 
@@ -114,8 +115,13 @@ object ForecastJson {
                     hours = p.getInt("hours"),
                 )
             },
-            visibilityHistory = o.optJSONArray("visibilityHistory")?.objects { v ->
-                VisibilityReading(LocalDateTime.parse(v.getString("time")), v.doubleOrNull("miles"))
+            stationHistory = o.optJSONArray("stationHistory")?.objects { r ->
+                StationReading(
+                    time = LocalDateTime.parse(r.getString("time")),
+                    visibilityMiles = r.doubleOrNull("visibilityMiles"),
+                    humidity = r.intOrNull("humidity"),
+                    pressureInHg = r.doubleOrNull("pressureInHg"),
+                )
             } ?: emptyList(),
         )
     }

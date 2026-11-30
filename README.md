@@ -30,9 +30,9 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
 - **Next 24 hours:** each hour's sky, temperature and chance of rain, scrolling sideways.
 - **10-day forecast:** each day's sky, chance of rain, low and high. The bar shows where that
   day's range sits across the week.
-- **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility and
-  pressure. Wind, air quality, visibility, and sunrise or moon open a full page; the others open a
-  sheet.
+- **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility,
+  pressure, precipitation, and sunrise or moon each open a full page with a chart or scale and a
+  short explanation. Alerts, hours and days open a sheet.
 - **Icons:** colour icons in the style of the stock Pixel weather app (the app's own artwork), or
   monochrome. Settings chooses; colour is the default.
 - **Details:** tap an alert, an hour, a day, the precipitation card or any detail card to see

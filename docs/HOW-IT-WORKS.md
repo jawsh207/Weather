@@ -34,9 +34,9 @@ again in Settings.
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
 | Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |
 | Weather icons | Colour icons (the app's own vector drawables in `res/drawable/weather_*.xml`) or monochrome Material icons | `ui/components/WeatherIcon.kt` |
-| Detail sheet | The bottom sheet shown when an alert, hour, day, or the UV, humidity or pressure card is tapped | `ui/components/DetailSheet.kt` |
-| Detail pages | Full-screen pages for wind, air quality, visibility, and sun and moon, opened from their cards | `ui/DetailPages.kt` |
-| Trend chart and scales | The line chart of the next 24 hours and the scale tables on the detail pages | `ui/components/TrendChart.kt` |
+| Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped | `ui/components/DetailSheet.kt` |
+| Detail pages | Full-screen pages for wind, air quality, visibility, sun and moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
+| Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
 | Sun and moon | Sunrise, sunset and the moon's phase, worked out on the phone from the place and date | `data/Astronomy.kt` |
 | Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
@@ -47,7 +47,7 @@ again in Settings.
 | --- | --- | --- |
 | Forecast for the next 10 days, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
 | Current temperature, humidity, wind, pressure and visibility | Nearest National Weather Service station | `data/NwsApi.kt` |
-| Visibility for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
+| Visibility, humidity and pressure for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
 | Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |

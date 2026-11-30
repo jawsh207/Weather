@@ -20,35 +20,38 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.forecast.weather.data.AirQuality
 import app.forecast.weather.data.Astronomy
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Units
+import app.forecast.weather.data.formatPrecip
+import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.uvCategory
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.ScaleRow
 import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.TrendChart
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * The full-screen pages a tapped card can open: wind, air quality, visibility, and sun and moon.
- * They are laid out like the stock Pixel weather detail pages, but they are the app's own: each
- * page shows only what the app already has (today's air quality and visibility, 24 hours of wind,
- * and sun and moon for five days, worked out on the phone).
+ * The full-screen pages a tapped card can open. They are laid out like the stock Pixel weather
+ * detail pages, but they are the app's own: each one shows only what the app already has. Charts
+ * have a labelled scale and say what they show; scales and advice are the app's own wording.
  */
-enum class DetailPageKind { Wind, AirQuality, Visibility, SunAndMoon }
+enum class DetailPageKind { Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
 
 /** The page for [kind], with a back arrow that calls [onBack]. */
 @Composable
@@ -58,6 +61,10 @@ fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBac
         DetailPageKind.AirQuality -> DetailPage("Air quality", onBack) { AirBody(forecast.airQuality) }
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
         DetailPageKind.SunAndMoon -> DetailPage("Sun & moon", onBack) { SunAndMoonBody(forecast) }
+        DetailPageKind.UvIndex -> DetailPage("UV index", onBack) { UvBody(forecast.uvToday) }
+        DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast) }
+        DetailPageKind.Pressure -> DetailPage("Pressure", onBack) { PressureBody(forecast, units) }
+        DetailPageKind.Precipitation -> DetailPage("Precipitation", onBack) { PrecipitationBody(forecast, units) }
     }
 }
 
@@ -104,21 +111,58 @@ private fun Explanation(text: String) {
     )
 }
 
+/**
+ * A chart in its own card: the title, a sentence saying what it shows, the chart with its scale,
+ * and the highest and lowest values in words. [values] are in the units [axisLabel] writes.
+ */
+@Composable
+private fun ChartCard(
+    title: String,
+    description: String,
+    values: List<Float?>,
+    labels: List<String>,
+    axisLabel: (Float) -> String,
+    emptyText: String = "No readings for these hours.",
+) {
+    GroupedCard {
+        SectionLabel(title)
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TrendChart(
+            values = values,
+            labels = labels,
+            modifier = Modifier.padding(top = 8.dp),
+            emptyText = emptyText,
+            axisLabel = axisLabel,
+        )
+        val known = values.filterNotNull()
+        if (known.isNotEmpty()) {
+            Text(
+                "Highest ${axisLabel(known.max())} · Lowest ${axisLabel(known.min())}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Labels for a chart's points: the hour for every sixth point, blank for the rest. */
+private fun hourLabels(times: List<LocalDateTime>): List<String> =
+    times.mapIndexed { i, t -> if (i % 6 == 0) t.format(HOUR_FORMAT) else "" }
+
 /** The wind now, and the next 24 hours of wind speed, with the Beaufort scale. */
 @Composable
 private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
     val c = forecast.current
     PageHeader("Now", formatWind(units, c.windMph), c.windDirection?.let { "From $it" })
     val hours = forecast.hourly.take(24)
-    GroupedCard {
-        SectionLabel("Next 24 hours")
-        TrendChart(
-            values = hours.map { h ->
-                h.windMph?.let { if (units == Units.Metric) it * 1.609f else it.toFloat() }
-            },
-            labels = hours.mapIndexed { i, h -> if (i % 6 == 0) h.time.format(HOUR_FORMAT) else "" },
-        )
-    }
+    ChartCard(
+        title = "Wind speed, next 24 hours",
+        description = "The forecast wind speed for each hour.",
+        values = hours.map { it.windMph?.toFloat() },
+        labels = hourLabels(hours.map { it.time }),
+        axisLabel = { formatWind(units, it.roundToInt()) },
+        emptyText = "No forecast for these hours.",
+    )
     GroupedCard {
         SectionLabel("Beaufort scale (mph)")
         BEAUFORT.forEach { (name, range) -> ScaleRow(name, "$range mph") }
@@ -128,7 +172,7 @@ private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
 
 /** Today's air quality from AirNow, with what it means for health and the AQI scale. */
 @Composable
-private fun ColumnScope.AirBody(air: AirQuality?) {
+private fun ColumnScope.AirBody(air: app.forecast.weather.data.AirQuality?) {
     PageHeader(
         "Forecast for today",
         air?.aqi?.toString() ?: air?.category ?: "--",
@@ -147,21 +191,18 @@ private fun ColumnScope.AirBody(air: AirQuality?) {
     Explanation("This is AirNow's forecast for the area around this place, not a reading from a monitor.")
 }
 
-/** How far the air is clear to see now, with a scale of what each distance means. */
+/** How far the air is clear to see now, the last 24 hours from the station, and a scale. */
 @Composable
 private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
-    val readings = forecast.visibilityHistory
+    val readings = forecast.stationHistory
     PageHeader("Now", formatVisibility(units, forecast.current.visibilityMiles), null)
-    GroupedCard {
-        SectionLabel("Last 24 hours")
-        TrendChart(
-            values = readings.map { r ->
-                r.miles?.let { if (units == Units.Metric) (it * 1.609).toFloat() else it.toFloat() }
-            },
-            labels = readings.mapIndexed { i, r -> if (i % 6 == 0) r.time.format(HOUR_FORMAT) else "" },
-            emptyText = "No readings for the last 24 hours.",
-        )
-    }
+    ChartCard(
+        title = "Visibility, last 24 hours",
+        description = "Each reading from the nearest weather station, from earliest to latest.",
+        values = readings.map { it.visibilityMiles?.toFloat() },
+        labels = hourLabels(readings.map { it.time }),
+        axisLabel = { formatVisibility(units, it.toDouble()) },
+    )
     GroupedCard {
         SectionLabel("Visibility scale (miles)")
         VISIBILITY_SCALE.forEach { (name, range) -> ScaleRow(name, "$range mi") }
@@ -169,7 +210,81 @@ private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
     Explanation("Visibility is how far you can see clearly. Fog, rain, snow and haze reduce it. Readings come from the nearest weather station and can be missing for some hours.")
 }
 
-/** Sunrise, sunset and the moon for today and the next four days, for the place. */
+/** Today's UV peak from the EPA, what to do at that level, and the UV scale. There is no hourly UV data. */
+@Composable
+private fun ColumnScope.UvBody(uv: Int?) {
+    PageHeader("Today's peak", uv?.toString() ?: "--", uv?.let { uvCategory(it) } ?: "Not available")
+    uv?.let {
+        GroupedCard {
+            SectionLabel("What to do")
+            Text(uvAdvice(uvCategory(it)), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    GroupedCard {
+        SectionLabel("UV index scale")
+        UV_SCALE.forEach { (name, range) -> ScaleRow(name, range) }
+    }
+    Explanation("This is the EPA's forecast peak for today for the city, not a reading from a sensor. The index is higher when sunburn is more likely.")
+}
+
+/** Relative humidity at the nearest station over the last 24 hours. */
+@Composable
+private fun ColumnScope.HumidityBody(forecast: Forecast) {
+    val readings = forecast.stationHistory
+    PageHeader("Now", forecast.current.humidity?.let { "$it%" } ?: "--", null)
+    ChartCard(
+        title = "Humidity, last 24 hours",
+        description = "Each reading from the nearest weather station, from earliest to latest.",
+        values = readings.map { it.humidity?.toFloat() },
+        labels = hourLabels(readings.map { it.time }),
+        axisLabel = { "${it.roundToInt()}%" },
+    )
+    Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature.")
+}
+
+/** Air pressure at the nearest station over the last 24 hours. */
+@Composable
+private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
+    val readings = forecast.stationHistory
+    PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), null)
+    ChartCard(
+        title = "Pressure, last 24 hours",
+        description = "Each reading from the nearest weather station, from earliest to latest.",
+        values = readings.map { it.pressureInHg?.toFloat() },
+        labels = hourLabels(readings.map { it.time }),
+        axisLabel = { formatPressure(units, it.toDouble()) },
+    )
+    Explanation("Air pressure at the nearest weather station. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies.")
+}
+
+/** The chance of rain or snow for each of the next 24 hours, and the totals from the grid data. */
+@Composable
+private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
+    val p = forecast.precipitation
+    val todayChance = forecast.daily.firstOrNull()?.precipChance
+    val hours = forecast.hourly.take(24)
+    PageHeader(
+        "Chance today",
+        todayChance?.let { "$it%" } ?: "--",
+        "Rain ${formatPrecip(units, p?.liquidInches)}, next 24 hours",
+    )
+    ChartCard(
+        title = "Chance of precipitation, next 24 hours",
+        description = "The forecast chance of precipitation for each hour.",
+        values = hours.map { it.precipChance?.toFloat() },
+        labels = hourLabels(hours.map { it.time }),
+        axisLabel = { "${it.roundToInt()}%" },
+        emptyText = "No forecast for these hours.",
+    )
+    GroupedCard {
+        SectionLabel("Totals, next 24 hours")
+        ScaleRow("Rain", formatPrecip(units, p?.liquidInches))
+        ScaleRow("Snow", formatPrecip(units, p?.snowInches))
+    }
+    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours.")
+}
+
+/** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
 @Composable
 private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
     val zone = ZoneId.systemDefault()
@@ -226,15 +341,24 @@ private fun healthFor(category: String): String = when (category) {
     else -> "Check the AirNow guidance for your area."
 }
 
-/** The hour format used under the wind chart, such as "6 AM". */
+/** Sun-protection advice for each UV category, in plain words. */
+private fun uvAdvice(category: String): String = when (category) {
+    "Low" -> "Little protection is needed. If you burn easily, wear sunglasses and sunscreen on bright days."
+    "Moderate" -> "Seek shade around midday, and wear sunscreen, a hat and sunglasses."
+    "High" -> "Reduce time in the sun between 10 AM and 4 PM. Cover up and use sunscreen."
+    "Very high" -> "Avoid the sun between 10 AM and 4 PM where you can. Cover up, and use sunscreen and a hat."
+    else -> "Avoid being outside in the middle of the day if you can. Cover up fully when you are out."
+}
+
+/** The hour format used under the charts, such as "6 AM". */
 private val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h a", Locale.getDefault())
 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
-private fun clock(instant: java.time.Instant): String =
+private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
 /** The length of the day between sunrise and sunset, or "--" when either is missing. */
-private fun dayLength(sunrise: java.time.Instant?, sunset: java.time.Instant?): String {
+private fun dayLength(sunrise: Instant?, sunset: Instant?): String {
     if (sunrise == null || sunset == null) return "--"
     val minutes = java.time.Duration.between(sunrise, sunset).toMinutes()
     return "${minutes / 60}h ${minutes % 60}m"
@@ -265,6 +389,15 @@ private val AQI_SCALE = listOf(
     "Unhealthy" to "151–200",
     "Very unhealthy" to "201–300",
     "Hazardous" to "301–500",
+)
+
+/** The EPA's UV index bands, the same ones the app uses to name the level. */
+private val UV_SCALE = listOf(
+    "Low" to "0–2",
+    "Moderate" to "3–5",
+    "High" to "6–7",
+    "Very high" to "8–10",
+    "Extreme" to "11 and up",
 )
 
 /** Visibility bands in miles. These are the app's own rough groups, not an official standard. */
