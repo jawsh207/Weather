@@ -44,6 +44,14 @@ object AirNowApi {
             if (worst == null || aqi > worst.aqi) worst = candidate
         }
         // No forecast is not a failed request, but the app should say why there's nothing to show.
-        return worst ?: throw IOException("AirNow has no forecast for this area today")
+        if (worst != null) return worst
+        if (records.length() == 0) throw IOException("AirNow returned no forecast records for this location")
+        // Name the fields and the date format AirNow used, so a mismatch with the parser shows on the phone.
+        val first = records.getJSONObject(0)
+        val names = first.keys().asSequence().toList().joinToString(",")
+        throw IOException(
+            "AirNow returned ${records.length()} records but none usable for today ($today); " +
+                "first date ${first.optString("DateForecast")}; fields $names",
+        )
     }
 }
