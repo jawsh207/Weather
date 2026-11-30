@@ -11,10 +11,14 @@ forecast grid that the other lookups need. The rest run side by side: alerts, th
 station's current conditions, UV from the EPA, air quality from AirNow, and a county name from the
 Census Bureau when no city is given. The results are combined into one forecast and shown.
 
-The app keeps little on the phone: the units, and the place you searched for. The last forecast
-stays in memory while the app is open, so rotating the phone doesn't reload it. Each refresh asks
-the services again. When you search for a place, the forecast follows that place rather than your
-location until you choose your own location again in Settings.
+The app keeps its settings, the place you searched for, and the last forecast it loaded on the phone.
+The forecast is saved to a file in the app's private storage, so the app shows it straight away when
+it opens, and a background refresh replaces it. The background refresh runs through WorkManager
+about once an hour (Settings can change this). It uses the searched place, or the last phone location
+saved in the app's preferences, rounded to two decimal places (about 1 km). The app never asks for
+location in the background, so that last location is the one from when the app last had permission.
+When you search for a place, the forecast follows that place rather than your location until you
+choose your own location again in Settings.
 
 ## Screens and their files
 
@@ -28,6 +32,8 @@ location until you choose your own location again in Settings.
 | Messages | Loading, the location request, and errors, each with one button | `ui/WeatherScreen.kt` |
 | Cards and icons | The rounded cards, section headings and the icon for each sky | `ui/components/Cards.kt` |
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
+| Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |
+| Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
 
 ## Where the data comes from
 
@@ -63,7 +69,7 @@ wind direction.
 | Internet | Fetching the forecasts |
 | Coarse and fine location | Finding the phone's position for the forecast |
 
-The app doesn't store the position. It is used to ask for the forecast and then dropped.
+The position is used to ask for the forecast. The app keeps only the last phone location, rounded to about 1 km, for the background refresh.
 
 ## Settings
 

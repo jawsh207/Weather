@@ -9,9 +9,10 @@ a 10-day range list, and cards for UV, air quality, wind, humidity, visibility a
   the U.S. Census Bureau.
 - **No accounts.** Nothing to sign up for. Only AirNow needs a key, and that key stays on your own
   computer or in CI.
-- **Little stored.** The app keeps the last forecast in memory while it runs. It saves only your
-  units and any place you searched for, on the phone. Your position is used to ask for the
-  forecast and is never saved.
+- **Stored on the phone.** The app keeps your units, any place you searched for, how often to
+  refresh, and the forecast it last loaded, in its private storage. It also keeps your last
+  location rounded to about 1 km, so the background refresh knows where to look. Nothing is sent
+  to any service except the forecast requests themselves.
 - **Modern look.** Jetpack Compose and Material 3 Expressive, wallpaper colours and Google Sans
   Flex, shared with [Calendar](https://github.com/jawsh207/Calendar).
 
@@ -31,6 +32,9 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   day's range sits across the week.
 - **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility and
   pressure.
+- **Background refresh:** the forecast is refreshed about once an hour while the phone has a
+  connection. Settings lets you choose every 30 minutes, every hour, or every 2, 3 or 6 hours.
+  Android can run it later than planned to save battery.
 - **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
   your own location after searching for a place. The screen also lists the data sources and
   whether an AirNow key is set in this build.

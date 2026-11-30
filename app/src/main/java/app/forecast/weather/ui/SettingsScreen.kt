@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.forecast.weather.data.ForecastRefresh
 import app.forecast.weather.data.Place
 import app.forecast.weather.data.Units
 import app.forecast.weather.ui.components.BackTopBar
@@ -38,10 +40,12 @@ import app.forecast.weather.ui.components.SectionLabel
 @Composable
 fun SettingsScreen(
     units: Units,
+    refreshMinutes: Int,
     searchedPlace: Place?,
     airNowConfigured: Boolean,
     versionName: String,
     onUnits: (Units) -> Unit,
+    onRefreshMinutes: (Int) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -59,8 +63,23 @@ fun SettingsScreen(
             item {
                 SectionLabel("Units")
                 GroupedCard {
-                    UnitRow("Fahrenheit, mph, miles", selected = units == Units.Imperial) { onUnits(Units.Imperial) }
-                    UnitRow("Celsius, km/h, kilometres", selected = units == Units.Metric) { onUnits(Units.Metric) }
+                    ChoiceRow("Fahrenheit, mph, miles", selected = units == Units.Imperial) { onUnits(Units.Imperial) }
+                    ChoiceRow("Celsius, km/h, kilometres", selected = units == Units.Metric) { onUnits(Units.Metric) }
+                }
+            }
+            item {
+                SectionLabel("Refresh")
+                GroupedCard {
+                    ForecastRefresh.OPTIONS.forEach { minutes ->
+                        ChoiceRow(refreshLabel(minutes), selected = refreshMinutes == minutes) { onRefreshMinutes(minutes) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "The forecast is saved on the phone and updated in the background this often. " +
+                            "Android can wait longer to save battery.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             item {
@@ -105,9 +124,16 @@ fun SettingsScreen(
     }
 }
 
-/** One choice in the units card: a radio button and its label, both tapped to choose it. */
+/** The label for a refresh interval of [minutes]: "Every hour", "Every 2 hours" or "Every 30 minutes". */
+private fun refreshLabel(minutes: Int): String = when {
+    minutes < 60 -> "Every $minutes minutes"
+    minutes == 60 -> "Every hour"
+    else -> "Every ${minutes / 60} hours"
+}
+
+/** One choice in a card: a radio button and its label, both tapped to choose it. */
 @Composable
-private fun UnitRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+private fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

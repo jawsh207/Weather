@@ -4,6 +4,11 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Saved forecast and background refresh
+- The last forecast is saved on the phone and shown straight away when the app opens.
+- The forecast refreshes in the background, about once an hour by default. Settings offers every
+  30 minutes, every hour, or every 2, 3 or 6 hours.
+
 Search and settings
 - A search bar at the top of the forecast screen, with a Settings button beside it, as in Calendar.
 - Search for a street address in the United States to forecast for that place.

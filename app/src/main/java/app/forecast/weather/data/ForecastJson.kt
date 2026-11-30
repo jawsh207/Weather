@@ -1,0 +1,120 @@
+package app.forecast.weather.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * Turns a [Forecast] into text and back, so the last forecast can be kept on the phone. Missing
+ * values are written as JSON null and read back as null. Kept apart from the file handling so it
+ * can be tested on the computer.
+ */
+object ForecastJson {
+
+    /** The forecast as one JSON object. */
+    fun encode(f: Forecast): String = JSONObject().apply {
+        put("place", JSONObject().put("lat", f.place.lat).put("lon", f.place.lon).put("name", f.place.name))
+        put("current", JSONObject().apply {
+            val c = f.current
+            put("tempF", c.tempF.orNull()).put("condition", c.condition).put("kind", c.kind.name)
+            put("humidity", c.humidity.orNull()).put("windMph", c.windMph.orNull())
+            put("windDirection", c.windDirection.orNull()).put("pressureInHg", c.pressureInHg.orNull())
+            put("visibilityMiles", c.visibilityMiles.orNull()).put("highF", c.highF.orNull()).put("lowF", c.lowF.orNull())
+        })
+        put("hourly", JSONArray(f.hourly.map { h ->
+            JSONObject().put("time", h.time.toString()).put("tempF", h.tempF)
+                .put("precipChance", h.precipChance.orNull()).put("kind", h.kind.name).put("windMph", h.windMph.orNull())
+        }))
+        put("daily", JSONArray(f.daily.map { d ->
+            JSONObject().put("date", d.date.toString()).put("high", d.high.orNull()).put("low", d.low.orNull())
+                .put("precipChance", d.precipChance.orNull()).put("kind", d.kind.name)
+        }))
+        put("alerts", JSONArray(f.alerts.map { a ->
+            JSONObject().put("event", a.event).put("headline", a.headline.orNull())
+                .put("severity", a.severity.orNull()).put("description", a.description.orNull())
+        }))
+        put("uvToday", f.uvToday.orNull())
+        put("airQuality", f.airQuality?.let { a ->
+            JSONObject().put("aqi", a.aqi).put("category", a.category)
+                .put("pollutant", a.pollutant.orNull()).put("reportingArea", a.reportingArea.orNull())
+        }.orNull())
+        put("notes", JSONArray(f.notes))
+        put("fetchedAt", f.fetchedAt.toString())
+    }.toString()
+
+    /** Reads a forecast written by [encode]. Throws when the text isn't a forecast. */
+    fun decode(text: String): Forecast {
+        val o = JSONObject(text)
+        val p = o.getJSONObject("place")
+        val c = o.getJSONObject("current")
+        return Forecast(
+            place = Place(p.getDouble("lat"), p.getDouble("lon"), p.getString("name")),
+            current = Current(
+                tempF = c.intOrNull("tempF"),
+                condition = c.getString("condition"),
+                kind = WeatherKind.valueOf(c.getString("kind")),
+                humidity = c.intOrNull("humidity"),
+                windMph = c.intOrNull("windMph"),
+                windDirection = c.stringOrNull("windDirection"),
+                pressureInHg = c.doubleOrNull("pressureInHg"),
+                visibilityMiles = c.doubleOrNull("visibilityMiles"),
+                highF = c.intOrNull("highF"),
+                lowF = c.intOrNull("lowF"),
+            ),
+            hourly = o.getJSONArray("hourly").objects { h ->
+                Hour(
+                    time = LocalDateTime.parse(h.getString("time")),
+                    tempF = h.getInt("tempF"),
+                    precipChance = h.intOrNull("precipChance"),
+                    kind = WeatherKind.valueOf(h.getString("kind")),
+                    windMph = h.intOrNull("windMph"),
+                )
+            },
+            daily = o.getJSONArray("daily").objects { d ->
+                Day(
+                    date = LocalDate.parse(d.getString("date")),
+                    high = d.intOrNull("high"),
+                    low = d.intOrNull("low"),
+                    precipChance = d.intOrNull("precipChance"),
+                    kind = WeatherKind.valueOf(d.getString("kind")),
+                )
+            },
+            alerts = o.getJSONArray("alerts").objects { a ->
+                Alert(
+                    event = a.getString("event"),
+                    headline = a.stringOrNull("headline"),
+                    severity = a.stringOrNull("severity"),
+                    description = a.stringOrNull("description"),
+                )
+            },
+            uvToday = o.intOrNull("uvToday"),
+            airQuality = o.optJSONObject("airQuality")?.let { a ->
+                AirQuality(
+                    aqi = a.getInt("aqi"),
+                    category = a.getString("category"),
+                    pollutant = a.stringOrNull("pollutant"),
+                    reportingArea = a.stringOrNull("reportingArea"),
+                )
+            },
+            notes = o.getJSONArray("notes").let { n -> List(n.length()) { n.getString(it) } },
+            fetchedAt = Instant.parse(o.getString("fetchedAt")),
+        )
+    }
+
+    /** JSON null for a missing value, so it's written as null rather than left out. */
+    private fun Any?.orNull(): Any = this ?: JSONObject.NULL
+
+    /** The integer under [key], or null when it's missing or null. */
+    private fun JSONObject.intOrNull(key: String): Int? = if (isNull(key) || !has(key)) null else getInt(key)
+
+    /** The number under [key], or null when it's missing or null. */
+    private fun JSONObject.doubleOrNull(key: String): Double? = if (isNull(key) || !has(key)) null else getDouble(key)
+
+    /** The text under [key], or null when it's missing or null. */
+    private fun JSONObject.stringOrNull(key: String): String? = if (isNull(key) || !has(key)) null else getString(key)
+
+    /** Reads each object in the array with [read]. */
+    private fun <T> JSONArray.objects(read: (JSONObject) -> T): List<T> = List(length()) { read(getJSONObject(it)) }
+}

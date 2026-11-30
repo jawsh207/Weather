@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.forecast.weather.BuildConfig
 import app.forecast.weather.data.CensusApi
 import app.forecast.weather.data.DeviceLocation
+import app.forecast.weather.data.ForecastRefresh
+import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Place
 import app.forecast.weather.data.Prefs
@@ -29,10 +31,22 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private val location = DeviceLocation(application)
     private val repository = WeatherRepository(BuildConfig.AIRNOW_API_KEY)
 
+    private val store = ForecastStore(application)
     private val _state = MutableStateFlow<UiState>(UiState.Loading)
 
     /** The forecast screen's state. */
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        // Show the last saved forecast at once; the refresh below replaces it with a new one.
+        store.load()?.let { _state.value = UiState.Ready(it) }
+        ForecastRefresh.schedule(application, prefs.refreshMinutes, replace = false)
+    }
+
+    private val _refreshMinutes = MutableStateFlow(prefs.refreshMinutes)
+
+    /** How often the forecast refreshes in the background, in minutes. */
+    val refreshMinutes: StateFlow<Int> = _refreshMinutes.asStateFlow()
 
     private val _units = MutableStateFlow(prefs.units)
 
@@ -67,6 +81,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             if (here == null) {
                 _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
             } else {
+                prefs.lastDeviceLocation = roundToKm(here.latitude) to roundToKm(here.longitude)
                 load(here.latitude, here.longitude, null)
             }
         }
@@ -115,11 +130,20 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         _units.value = units
     }
 
+    /** Changes how often the forecast refreshes in the background, and saves the choice. */
+    fun setRefreshMinutes(minutes: Int) {
+        prefs.refreshMinutes = minutes
+        _refreshMinutes.value = prefs.refreshMinutes
+        ForecastRefresh.schedule(getApplication<Application>(), prefs.refreshMinutes, replace = true)
+    }
+
     /** Loads the forecast for one coordinate into [state], keeping the last good one on failure. */
     private suspend fun load(lat: Double, lon: Double, name: String?) {
         if (_state.value !is UiState.Ready) _state.value = UiState.Loading
         try {
-            _state.value = UiState.Ready(repository.forecastFor(lat, lon, name))
+            val forecast = repository.forecastFor(lat, lon, name)
+            runCatching { store.save(forecast) }
+            _state.value = UiState.Ready(forecast)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -128,6 +152,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 }
+
+/** Rounds a coordinate to two decimal places, about 1 km, which is as close as the saved location is kept. */
+private fun roundToKm(coordinate: Double): Double = Math.round(coordinate * 100) / 100.0
 
 /** What the forecast screen can show: loading, a request for location, an error, or the forecast. */
 sealed interface UiState {

@@ -54,6 +54,7 @@ private enum class Screen { Forecast, Search, Settings }
 private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
+    val refreshMinutes by vm.refreshMinutes.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Forecast) }
@@ -97,10 +98,12 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
             )
             Screen.Settings -> SettingsScreen(
                 units = units,
+                refreshMinutes = refreshMinutes,
                 searchedPlace = vm.searchedPlace,
                 airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
                 versionName = BuildConfig.VERSION_NAME,
                 onUnits = { vm.setUnits(it) },
+                onRefreshMinutes = { vm.setRefreshMinutes(it) },
                 onUseDeviceLocation = {
                     vm.useDeviceLocation()
                     screen = Screen.Forecast
