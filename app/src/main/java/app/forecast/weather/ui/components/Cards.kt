@@ -115,7 +115,8 @@ private val BADGE_SHAPES = listOf(
  */
 @Composable
 private fun DetailBadge(key: String, icon: ImageVector) {
-    val shape = remember(key) { BADGE_SHAPES.random().toShape() }
+    val polygon = remember(key) { BADGE_SHAPES.random() }
+    val shape = polygon.toShape()
     Box(
         Modifier
             .size(36.dp)
