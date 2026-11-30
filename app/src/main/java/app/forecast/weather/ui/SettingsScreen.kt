@@ -1,0 +1,118 @@
+package app.forecast.weather.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.forecast.weather.data.Place
+import app.forecast.weather.data.Units
+import app.forecast.weather.ui.components.BackTopBar
+import app.forecast.weather.ui.components.GroupedCard
+import app.forecast.weather.ui.components.SectionLabel
+
+/**
+ * The settings screen, in the same grouped cards as the forecast: the units, which place the
+ * forecast follows (with a way back to the phone's location), where the data comes from, and the
+ * app's version and whether an AirNow key is set. [onUnits] and [onUseDeviceLocation] change the
+ * settings; [onBack] returns to the forecast.
+ */
+@Composable
+fun SettingsScreen(
+    units: Units,
+    searchedPlace: Place?,
+    airNowConfigured: Boolean,
+    versionName: String,
+    onUnits: (Units) -> Unit,
+    onUseDeviceLocation: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.systemBars),
+    ) {
+        BackTopBar(title = "Settings", onBack = onBack)
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                SectionLabel("Units")
+                GroupedCard {
+                    UnitRow("Fahrenheit, mph, miles", selected = units == Units.Imperial) { onUnits(Units.Imperial) }
+                    UnitRow("Celsius, km/h, kilometres", selected = units == Units.Metric) { onUnits(Units.Metric) }
+                }
+            }
+            item {
+                SectionLabel("Location")
+                GroupedCard {
+                    Text(
+                        "Showing the forecast for " + (searchedPlace?.name ?: "your location"),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (searchedPlace != null) {
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onUseDeviceLocation) { Text("Use my location") }
+                    }
+                }
+            }
+            item {
+                SectionLabel("Data")
+                GroupedCard {
+                    Text(
+                        "National Weather Service: forecasts, conditions and alerts.\n" +
+                            "EPA: UV index. EPA AirNow: air quality" +
+                            (if (airNowConfigured) "" else " (no key set in this build)") + ".\n" +
+                            "U.S. Census Bureau: address search and county names.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            item {
+                SectionLabel("About")
+                GroupedCard {
+                    Text("Weather $versionName", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Apache License 2.0. Source: github.com/jawsh207/Weather",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One choice in the units card: a radio button and its label, both tapped to choose it. */
+@Composable
+private fun UnitRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}

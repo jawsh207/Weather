@@ -3,6 +3,7 @@ package app.forecast.weather
 import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,17 +11,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.forecast.weather.data.DeviceLocation
+import app.forecast.weather.ui.SearchScreen
+import app.forecast.weather.ui.SettingsScreen
 import app.forecast.weather.ui.WeatherScreen
 import app.forecast.weather.ui.WeatherViewModel
 import app.forecast.weather.ui.theme.WeatherTheme
 
 /**
- * The app's only screen. It asks for location once, when it opens, then shows the forecast for
- * where the phone is. Everything else lives in [WeatherViewModel] and the data layer.
+ * The app's only activity. It asks for location once, when it opens, and switches between the
+ * three screens: the forecast, search and settings. Everything else lives in [WeatherViewModel]
+ * and the data layer.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,25 +39,67 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** The screens the app can show. The system back button returns from search and settings. */
+private enum class Screen { Forecast, Search, Settings }
+
 /**
- * Connects the screen to the view model. When the location permission is already granted it
+ * Connects the screens to the view model. When the location permission is already granted it
  * loads the forecast straight away; otherwise it asks for the permission first. Either way the
  * answer goes to the view model, which shows a request for location if it's still missing.
  */
 @Composable
 private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val units by vm.units.collectAsStateWithLifecycle()
+    val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var screen by rememberSaveable { mutableStateOf(Screen.Forecast) }
     val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         vm.refresh()
     }
+
+    BackHandler(enabled = screen != Screen.Forecast) {
+        vm.clearSearch()
+        screen = Screen.Forecast
+    }
+
     LaunchedEffect(Unit) {
         if (DeviceLocation(context).hasPermission()) vm.refresh() else launcher.launch(permissions)
     }
-    WeatherScreen(
-        state = state,
-        onRefresh = { vm.refresh() },
-        onGrant = { launcher.launch(permissions) },
-    )
+
+    when (screen) {
+        Screen.Forecast -> WeatherScreen(
+            state = state,
+            units = units,
+            onRefresh = { vm.refresh() },
+            onGrant = { launcher.launch(permissions) },
+            onSearch = { screen = Screen.Search },
+            onSettings = { screen = Screen.Settings },
+        )
+        Screen.Search -> SearchScreen(
+            state = searchState,
+            onSearch = { vm.search(it) },
+            onPick = { place ->
+                vm.choose(place)
+                screen = Screen.Forecast
+            },
+            onBack = {
+                vm.clearSearch()
+                screen = Screen.Forecast
+            },
+        )
+        Screen.Settings -> SettingsScreen(
+            units = units,
+            searchedPlace = vm.searchedPlace,
+            airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
+            versionName = BuildConfig.VERSION_NAME,
+            onUnits = { vm.setUnits(it) },
+            onUseDeviceLocation = {
+                vm.useDeviceLocation()
+                screen = Screen.Forecast
+            },
+            onBack = { screen = Screen.Forecast },
+        )
+    }
 }

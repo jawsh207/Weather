@@ -4,50 +4,127 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.forecast.weather.BuildConfig
+import app.forecast.weather.data.CensusApi
 import app.forecast.weather.data.DeviceLocation
 import app.forecast.weather.data.Forecast
+import app.forecast.weather.data.Place
+import app.forecast.weather.data.Prefs
+import app.forecast.weather.data.Units
 import app.forecast.weather.data.WeatherRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Holds the forecast for the screen and survives rotation. It finds the phone's position, loads
- * the forecast for it, and keeps the last good forecast on screen while a refresh runs, so the
- * screen never blanks out just because a refresh is in progress.
+ * Holds what the screens show and survives rotation: the forecast, the units, the address search
+ * and the searched place. The forecast follows the searched place when there is one and otherwise
+ * the phone's location. The last good forecast stays on screen while a refresh runs.
  */
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = Prefs(application)
     private val location = DeviceLocation(application)
     private val repository = WeatherRepository(BuildConfig.AIRNOW_API_KEY)
+
     private val _state = MutableStateFlow<UiState>(UiState.Loading)
 
-    /** What the screen shows right now. */
+    /** The forecast screen's state. */
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    /** Asks for the forecast again: reads the position, then loads every service. */
+    private val _units = MutableStateFlow(prefs.units)
+
+    /** The units the screens show, changed from Settings. */
+    val units: StateFlow<Units> = _units.asStateFlow()
+
+    private val _searchState = MutableStateFlow<SearchState>(SearchState.Idle)
+
+    /** The search screen's state. */
+    val searchState: StateFlow<SearchState> = _searchState.asStateFlow()
+
+    /** The place picked from search, or null when the forecast follows the phone's location. */
+    val searchedPlace: Place?
+        get() = prefs.searchedPlace
+
+    /**
+     * Loads the forecast for the searched place, or for the phone's location when none is set.
+     * Asks the user for location first when it's needed and missing.
+     */
     fun refresh() {
         viewModelScope.launch {
+            val saved = prefs.searchedPlace
+            if (saved != null) {
+                load(saved.lat, saved.lon, saved.name)
+                return@launch
+            }
             if (!location.hasPermission()) {
                 _state.value = UiState.NeedsPermission
                 return@launch
             }
-            if (_state.value !is UiState.Ready) _state.value = UiState.Loading
-            try {
-                val here = location.current()
-                if (here == null) {
-                    _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
-                    return@launch
-                }
-                _state.value = UiState.Ready(repository.forecastFor(here.latitude, here.longitude))
+            val here = location.current()
+            if (here == null) {
+                _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
+            } else {
+                load(here.latitude, here.longitude, null)
+            }
+        }
+    }
+
+    /** Runs the address search for [query]. An empty query clears the results. */
+    fun search(query: String) {
+        val text = query.trim()
+        if (text.isEmpty()) {
+            _searchState.value = SearchState.Idle
+            return
+        }
+        viewModelScope.launch {
+            _searchState.value = SearchState.Searching
+            _searchState.value = try {
+                SearchState.Results(withContext(Dispatchers.IO) { CensusApi.search(text) })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Keep the last good forecast on screen if there is one; otherwise say what failed.
-                val kept = _state.value as? UiState.Ready
-                _state.value = kept ?: UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
+                SearchState.Failed("Search isn't available right now. Check your connection and try again.")
             }
+        }
+    }
+
+    /** Forgets the search results, for when the search screen closes. */
+    fun clearSearch() {
+        _searchState.value = SearchState.Idle
+    }
+
+    /** Makes [place] the place the forecast follows, and loads it. */
+    fun choose(place: Place) {
+        prefs.searchedPlace = place
+        clearSearch()
+        refresh()
+    }
+
+    /** Stops following a searched place and goes back to the phone's location. */
+    fun useDeviceLocation() {
+        prefs.searchedPlace = null
+        refresh()
+    }
+
+    /** Changes the units and saves the choice. */
+    fun setUnits(units: Units) {
+        prefs.units = units
+        _units.value = units
+    }
+
+    /** Loads the forecast for one coordinate into [state], keeping the last good one on failure. */
+    private suspend fun load(lat: Double, lon: Double, name: String?) {
+        if (_state.value !is UiState.Ready) _state.value = UiState.Loading
+        try {
+            _state.value = UiState.Ready(repository.forecastFor(lat, lon, name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val kept = _state.value as? UiState.Ready
+            _state.value = kept ?: UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
         }
     }
 }
@@ -65,4 +142,19 @@ sealed interface UiState {
 
     /** The forecast is loaded and on screen. */
     data class Ready(val forecast: Forecast) : UiState
+}
+
+/** What the search screen can show: nothing yet, a search in progress, matches, or a failure. */
+sealed interface SearchState {
+    /** Nothing has been searched for yet. */
+    data object Idle : SearchState
+
+    /** A search is running. */
+    data object Searching : SearchState
+
+    /** The places the geocoder matched; empty when nothing matched. */
+    data class Results(val places: List<Place>) : SearchState
+
+    /** The search couldn't run; [message] says why in plain words. */
+    data class Failed(val message: String) : SearchState
 }

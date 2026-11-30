@@ -14,8 +14,12 @@ import java.time.Instant
  */
 class WeatherRepository(private val airNowKey: String) {
 
-    /** Loads the forecast for ([lat], [lon]). Throws when the National Weather Service can't be reached. */
-    suspend fun forecastFor(lat: Double, lon: Double): Forecast = coroutineScope {
+    /**
+     * Loads the forecast for ([lat], [lon]). A searched place passes its own [nameOverride] so
+     * the name the user picked is shown; otherwise the weather service's city is used. Throws
+     * when the National Weather Service can't be reached.
+     */
+    suspend fun forecastFor(lat: Double, lon: Double, nameOverride: String? = null): Forecast = coroutineScope {
         val notes = mutableListOf<String>()
         val grid = withContext(Dispatchers.IO) { NwsApi.grid(lat, lon) }
 
@@ -57,7 +61,7 @@ class WeatherRepository(private val airNowKey: String) {
             else -> airResult.getOrElse { notes += "Air quality couldn't be loaded."; null }
         }
 
-        val placeName = when {
+        val placeName = nameOverride ?: when {
             grid.city != null && grid.state != null -> "${grid.city}, ${grid.state}"
             else -> county.await() ?: "Current location"
         }

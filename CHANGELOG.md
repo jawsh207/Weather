@@ -2,6 +2,14 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## Unreleased
+
+Search and settings
+- A search bar at the top of the forecast screen, with a Settings button beside it, as in Calendar.
+- Search for a street address in the United States to forecast for that place.
+- Settings: Fahrenheit or Celsius (with mph or km/h, miles or kilometres, and inches or hectopascals),
+  a way back to your own location, the data sources, and the app's version.
+
 ## 0.1.0
 
 The first release.

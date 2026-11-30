@@ -9,24 +9,31 @@ a 10-day range list, and cards for UV, air quality, wind, humidity, visibility a
   the U.S. Census Bureau.
 - **No accounts.** Nothing to sign up for. Only AirNow needs a key, and that key stays on your own
   computer or in CI.
-- **Nothing stored.** The app keeps the last forecast in memory while it runs. Your position is
-  used to ask for the forecast and is not saved or sent anywhere else.
+- **Little stored.** The app keeps the last forecast in memory while it runs. It saves only your
+  units and any place you searched for, on the phone. Your position is used to ask for the
+  forecast and is never saved.
 - **Modern look.** Jetpack Compose and Material 3 Expressive, wallpaper colours and Google Sans
   Flex, shared with [Calendar](https://github.com/jawsh207/Calendar).
 
 ## Using it
 
 On first launch the app asks for location. Without it the app can't know where to forecast, so
-it shows a button to allow it. Pull the refresh button at the top to reload the forecast.
+it shows a button to allow it. Use the refresh button to reload the forecast.
 
-- **Top:** the place (city and state from the weather service, or the county if the service
-  doesn't name a city) and when the forecast was last updated.
+- **Top:** a search bar and a Settings button, as in Calendar. Tap the search bar, type a street
+  address in the United States and press search on the keyboard. Tap a match to forecast for that
+  place. The Census geocoder matches street addresses best, so a bare city name may find nothing.
+- **Place:** the city and state from the weather service (or the county if the service doesn't
+  name a city), and when the forecast was last updated.
 - **Alerts:** any active warning or watch for the place, shown in red above the forecast.
 - **Next 24 hours:** each hour's sky, temperature and chance of rain, scrolling sideways.
 - **10-day forecast:** each day's sky, chance of rain, low and high. The bar shows where that
   day's range sits across the week.
 - **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility and
   pressure.
+- **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
+  your own location after searching for a place. The screen also lists the data sources and
+  whether an AirNow key is set in this build.
 - **Notes:** anything that couldn't be loaded, such as air quality without a key, is listed here
   rather than leaving an empty card.
 
@@ -39,7 +46,7 @@ it shows a button to allow it. Pull the refresh button at the top to reload the 
 | EPA AirNow (airnowapi.org) | Current air quality | Required; see below |
 | U.S. Census Bureau geocoder | County name when no city is given | None |
 
-The app uses only the current conditions. It doesn't store the data it receives.
+The app uses only the current conditions and stores none of the data it receives.
 
 ## Building
 
@@ -69,7 +76,7 @@ variables → Actions). The build reads it from the environment.
 
 | Permission | Why |
 | --- | --- |
-| Internet | Fetching the forecasts from the services above |
+| Internet | Fetching the forecasts and searching for addresses |
 | Coarse and fine location | Finding the phone's position for the forecast |
 
 ## Documentation
