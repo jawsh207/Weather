@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -9,7 +11,7 @@ val versionLines = rootProject.file("version.txt").readLines().map { it.trim() }
 // The AirNow key comes from local.properties (airnow.key) on your own computer, or from the
 // AIRNOW_API_KEY environment variable in CI. It's never written into the source. Without it the
 // air-quality card says so and the rest of the app works.
-val localProps = java.util.Properties().apply {
+val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val airNowKey: String = localProps.getProperty("airnow.key")
