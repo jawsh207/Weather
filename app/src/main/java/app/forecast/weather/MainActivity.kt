@@ -8,7 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,38 +71,42 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
         if (DeviceLocation(context).hasPermission()) vm.refresh() else launcher.launch(permissions)
     }
 
-    when (screen) {
-        Screen.Forecast -> WeatherScreen(
-            state = state,
-            units = units,
-            onRefresh = { vm.refresh() },
-            onGrant = { launcher.launch(permissions) },
-            onSearch = { screen = Screen.Search },
-            onSettings = { screen = Screen.Settings },
-        )
-        Screen.Search -> SearchScreen(
-            state = searchState,
-            onSearch = { vm.search(it) },
-            onPick = { place ->
-                vm.choose(place)
-                screen = Screen.Forecast
-            },
-            onBack = {
-                vm.clearSearch()
-                screen = Screen.Forecast
-            },
-        )
-        Screen.Settings -> SettingsScreen(
-            units = units,
-            searchedPlace = vm.searchedPlace,
-            airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
-            versionName = BuildConfig.VERSION_NAME,
-            onUnits = { vm.setUnits(it) },
-            onUseDeviceLocation = {
-                vm.useDeviceLocation()
-                screen = Screen.Forecast
-            },
-            onBack = { screen = Screen.Forecast },
-        )
+    // The text colour of every screen is the theme's on-background colour; without this,
+    // text with no colour set falls back to black on the dark theme.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        when (screen) {
+            Screen.Forecast -> WeatherScreen(
+                state = state,
+                units = units,
+                onRefresh = { vm.refresh() },
+                onGrant = { launcher.launch(permissions) },
+                onSearch = { screen = Screen.Search },
+                onSettings = { screen = Screen.Settings },
+            )
+            Screen.Search -> SearchScreen(
+                state = searchState,
+                onSearch = { vm.search(it) },
+                onPick = { place ->
+                    vm.choose(place)
+                    screen = Screen.Forecast
+                },
+                onBack = {
+                    vm.clearSearch()
+                    screen = Screen.Forecast
+                },
+            )
+            Screen.Settings -> SettingsScreen(
+                units = units,
+                searchedPlace = vm.searchedPlace,
+                airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
+                versionName = BuildConfig.VERSION_NAME,
+                onUnits = { vm.setUnits(it) },
+                onUseDeviceLocation = {
+                    vm.useDeviceLocation()
+                    screen = Screen.Forecast
+                },
+                onBack = { screen = Screen.Forecast },
+            )
+        }
     }
 }
