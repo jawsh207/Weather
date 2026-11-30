@@ -2,7 +2,9 @@ package app.forecast.weather.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.Locale
 
 /**
@@ -25,6 +27,7 @@ object NwsApi {
         val stationsUrl: String?,
         val city: String?,
         val state: String?,
+        val gridDataUrl: String? = null,
     )
 
     /** Looks up the NWS grid for a coordinate. Call once per place and keep the result. */
@@ -38,8 +41,41 @@ object NwsApi {
             stationsUrl = props.optString("observationStations").ifEmpty { null },
             city = rel?.optString("city")?.ifEmpty { null },
             state = rel?.optString("state")?.ifEmpty { null },
+            gridDataUrl = props.optString("forecastGridData").ifEmpty { null },
         )
     }
+
+    /** Rain (as liquid) and snow expected over the next [hours] hours, from the NWS grid data at [gridDataUrl]. */
+    fun precipitation(gridDataUrl: String, now: Instant, hours: Int = 24): Precipitation =
+        parsePrecipitation(JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties"), now, hours)
+
+    /**
+     * Adds up the rain and snow layers of grid data that start inside the window from [from] for
+     * [hours] hours. The NWS reports the amounts in millimetres; they're returned in inches. A layer
+     * missing from the data gives null for that amount, and an empty layer gives 0.
+     */
+    fun parsePrecipitation(props: JSONObject, from: Instant, hours: Int): Precipitation {
+        val end = from.plusSeconds(hours * 3600L)
+        fun totalInches(layerName: String): Double? {
+            val values = props.optJSONObject(layerName)?.optJSONArray("values") ?: return null
+            var mm = 0.0
+            for (i in 0 until values.length()) {
+                val v = values.getJSONObject(i)
+                if (v.isNull("value")) continue
+                val start = Instant.from(OffsetDateTime.parse(v.getString("validTime").substringBefore('/')))
+                if (start >= from && start < end) mm += v.getDouble("value")
+            }
+            return mm / MM_PER_INCH
+        }
+        return Precipitation(
+            liquidInches = totalInches("quantitativePrecipitation"),
+            snowInches = totalInches("snowfallAmount"),
+            hours = hours,
+        )
+    }
+
+    /** Millimetres in one inch. */
+    private const val MM_PER_INCH = 25.4
 
     /**
      * Current conditions at the station nearest the point (the first one the NWS lists). Returns

@@ -60,6 +60,7 @@ import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Hour
 import app.forecast.weather.data.Units
 import app.forecast.weather.data.aqiCategory
+import app.forecast.weather.data.formatPrecip
 import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
@@ -140,6 +141,7 @@ private fun ForecastContent(forecast: Forecast, units: Units, onRefresh: () -> U
         item { Hero(forecast, units) }
         items(forecast.alerts) { alert -> AlertCard(alert) }
         item { HourlyCard(forecast.hourly, units) }
+        item { PrecipitationCard(forecast, units) }
         item { DailyCard(forecast.daily, units) }
         item { DetailGrid(forecast, units) }
         if (forecast.notes.isNotEmpty()) {
@@ -256,6 +258,27 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
         )
+    }
+}
+
+/** Today's chance of rain, and the rain and snow expected over the next 24 hours. */
+@Composable
+private fun PrecipitationCard(forecast: Forecast, units: Units) {
+    val p = forecast.precipitation
+    GroupedCard {
+        SectionLabel("Precipitation")
+        PrecipRow("Chance today", forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--")
+        PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
+        PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
+    }
+}
+
+/** One line of the precipitation card: its label on the left, its value on the right. */
+@Composable
+private fun PrecipRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }
 

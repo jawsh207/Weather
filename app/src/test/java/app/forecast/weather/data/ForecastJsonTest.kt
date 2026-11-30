@@ -28,6 +28,7 @@ class ForecastJsonTest {
         airQuality = AirQuality(42, "Good", "PM2.5", "Bangor"),
         notes = listOf("Add an AirNow key to see air quality."),
         fetchedAt = Instant.parse("2026-11-30T10:00:00Z"),
+        precipitation = Precipitation(0.12, 1.0, 24),
     )
 
     @Test

@@ -53,6 +53,9 @@ data class Alert(val event: String, val headline: String?, val severity: String?
 /** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
 data class AirQuality(val aqi: Int, val category: String, val pollutant: String?, val reportingArea: String?)
 
+/** Rain and snow expected over [hours] hours, in inches. A null amount means the service gave no figure. */
+data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)
+
 /**
  * Everything the screens show for one place. [notes] lists anything that couldn't be loaded
  * (for example the air-quality service being unreachable), so the screens can say so instead of
@@ -68,4 +71,5 @@ data class Forecast(
     val airQuality: AirQuality?,
     val notes: List<String>,
     val fetchedAt: Instant,
+    val precipitation: Precipitation? = null,
 )

@@ -39,6 +39,9 @@ class WeatherRepository(private val airNowKey: String) {
             if (airNowKey.isBlank()) Result.success(null)
             else runCatching { AirNowApi.current(airNowKey, lat, lon) }
         }
+        val precipitation = async(Dispatchers.IO) {
+            grid.gridDataUrl?.let { url -> runCatching { NwsApi.precipitation(url, Instant.now()) }.getOrNull() }
+        }
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
         val daysList = daily.await()
@@ -55,6 +58,9 @@ class WeatherRepository(private val airNowKey: String) {
         val uvToday = uvResult.getOrElse { notes += "UV index couldn't be loaded."; null }
         if (grid.city == null) notes += "The weather service didn't name a city here, so UV is unavailable."
         else if (uvToday == null && uvResult.isSuccess) notes += "The EPA has no UV index for this city today."
+
+        val precip = precipitation.await()
+        if (precip == null) notes += "Precipitation couldn't be loaded."
 
         val airResult = air.await()
         val airQuality = when {
@@ -77,6 +83,7 @@ class WeatherRepository(private val airNowKey: String) {
             airQuality = airQuality,
             notes = notes,
             fetchedAt = Instant.now(),
+            precipitation = precip,
         )
     }
 

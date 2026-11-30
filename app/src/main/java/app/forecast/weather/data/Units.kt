@@ -41,3 +41,12 @@ fun formatPressure(units: Units, inHg: Double?): String {
         String.format(Locale.US, "%.2f in", inHg)
     }
 }
+
+/** An amount of rain or snow given in inches: inches for Imperial, millimetres for Metric. */
+fun formatPrecip(units: Units, inches: Double?): String {
+    if (inches == null) return "--"
+    return when (units) {
+        Units.Imperial -> String.format(java.util.Locale.US, "%.2f in", inches)
+        Units.Metric -> String.format(java.util.Locale.US, "%.1f mm", inches * 25.4)
+    }
+}

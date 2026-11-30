@@ -42,6 +42,10 @@ object ForecastJson {
         }.orNull())
         put("notes", JSONArray(f.notes))
         put("fetchedAt", f.fetchedAt.toString())
+        put("precipitation", f.precipitation?.let { p ->
+            JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
+                .put("hours", p.hours)
+        }.orNull())
     }.toString()
 
     /** Reads a forecast written by [encode]. Throws when the text isn't a forecast. */
@@ -100,6 +104,13 @@ object ForecastJson {
             },
             notes = o.getJSONArray("notes").let { n -> List(n.length()) { n.getString(it) } },
             fetchedAt = Instant.parse(o.getString("fetchedAt")),
+            precipitation = o.optJSONObject("precipitation")?.let { p ->
+                Precipitation(
+                    liquidInches = p.doubleOrNull("liquidInches"),
+                    snowInches = p.doubleOrNull("snowInches"),
+                    hours = p.getInt("hours"),
+                )
+            },
         )
     }
 
