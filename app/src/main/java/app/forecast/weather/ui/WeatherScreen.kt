@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material.icons.rounded.Warning
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -106,6 +107,8 @@ fun WeatherScreen(
     onSettings: () -> Unit,
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
+    var page by remember { mutableStateOf<DetailPageKind?>(null) }
+    BackHandler(enabled = page != null) { page = null }
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         LocalColourIcons provides colourIcons,
@@ -117,7 +120,7 @@ fun WeatherScreen(
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(horizontal = 16.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (page == null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchPill(
                     placeholder = "Search for a place",
                     onClick = onSearch,
@@ -138,7 +141,14 @@ fun WeatherScreen(
                         onGrant,
                     )
                     is UiState.Failed -> Message(state.message, "Try again", onRefresh)
-                    is UiState.Ready -> ForecastContent(state.forecast, units, onRefresh) { detail = it }
+                    is UiState.Ready -> {
+                        val open = page
+                        if (open != null) {
+                            DetailPageView(open, state.forecast, units) { page = null }
+                        } else {
+                            ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
+                        }
+                    }
                 }
             }
         }
@@ -153,6 +163,7 @@ private fun ForecastContent(
     units: Units,
     onRefresh: () -> Unit,
     onDetail: (Detail) -> Unit,
+    onPage: (DetailPageKind) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(vertical = 8.dp),
@@ -164,7 +175,7 @@ private fun ForecastContent(
         item { HourlyCard(forecast.hourly, units, onDetail) }
         item { PrecipitationCard(forecast, units, onDetail) }
         item { DailyCard(forecast.daily, units, onDetail) }
-        item { DetailGrid(forecast, units, onDetail) }
+        item { DetailGrid(forecast, units, onDetail, onPage) }
         if (forecast.notes.isNotEmpty()) {
             item { NotesCard(forecast.notes) }
         }
@@ -445,7 +456,7 @@ private class Tile(val title: String, val value: String, val caption: String?, v
 
 /** The UV, air quality, wind, humidity, visibility, pressure, sun and moon cards, two to a row. */
 @Composable
-private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit) {
+private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit, onPage: (DetailPageKind) -> Unit) {
     val c = forecast.current
     val air = forecast.airQuality
     val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
@@ -561,7 +572,16 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                         caption = tile.caption,
                         icon = tile.icon,
                         modifier = Modifier.weight(1f),
-                        onClick = { onDetail(tile.detail) },
+                        onClick = {
+                            val kind = when (tile.title) {
+                                "Wind" -> DetailPageKind.Wind
+                                "Air quality" -> DetailPageKind.AirQuality
+                                "Visibility" -> DetailPageKind.Visibility
+                                "Sunrise", "Moon" -> DetailPageKind.SunAndMoon
+                                else -> null
+                            }
+                            if (kind != null) onPage(kind) else onDetail(tile.detail)
+                        },
                     )
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
