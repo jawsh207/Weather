@@ -5,6 +5,7 @@ What's new in each release of Weather. The newest is at the top.
 ## Unreleased
 
 Current conditions
+- The detail cards are cut into the favourite shapes from Dialtone and Contacts, and their icons sit in plain circles.
 - A "Feels like" temperature under the current temperature, from the station's heat index or wind chill. Shows the air temperature when the station reports neither.
 
 Sky

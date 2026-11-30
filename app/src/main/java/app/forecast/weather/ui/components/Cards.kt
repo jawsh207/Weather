@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.AcUnit
@@ -28,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,8 +64,10 @@ fun SectionLabel(text: String) {
 }
 
 /**
- * One of the square detail cards (UV, air quality, wind and so on): a small title with an icon
- * badge beside it, the value large, and a line of caption under it.
+ * One of the detail cards (UV, air quality, wind and so on): a small title with an icon badge
+ * beside it, the value large, and a line of caption under it. The card itself is cut into one of
+ * the favourite Expressive shapes from Dialtone and Contacts, picked from the title so it stays
+ * the same each time the screen redraws.
  */
 @Composable
 fun DetailTile(
@@ -77,12 +78,13 @@ fun DetailTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val shape = FAVORITE_SHAPES[(title.hashCode() and Int.MAX_VALUE) % FAVORITE_SHAPES.size].toShape()
     Surface(
-        modifier = modifier.height(136.dp).clip(RoundedCornerShape(28.dp)).clickable(enabled = onClick != null) { onClick?.invoke() },
-        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.height(136.dp).clip(shape).clickable(enabled = onClick != null) { onClick?.invoke() },
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
@@ -90,7 +92,7 @@ fun DetailTile(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                DetailBadge(title, icon)
+                DetailBadge(icon)
             }
             Spacer(Modifier.height(4.dp))
             Text(value, style = MaterialTheme.typography.headlineMedium)
@@ -102,33 +104,25 @@ fun DetailTile(
     }
 }
 
-/** The Material Expressive shapes a detail card's badge can be cut into. */
-private val BADGE_SHAPES = listOf(
+/** The favourite shapes from Dialtone and Contacts, in the same order, so the cards match them. */
+private val FAVORITE_SHAPES = listOf(
     MaterialShapes.Cookie9Sided,
-    MaterialShapes.Cookie12Sided,
+    MaterialShapes.Cookie7Sided,
     MaterialShapes.Sunny,
-    MaterialShapes.Pill,
     MaterialShapes.Clover4Leaf,
-    MaterialShapes.Flower,
-    MaterialShapes.Burst,
-    MaterialShapes.Gem,
     MaterialShapes.Pentagon,
-    MaterialShapes.Oval,
-    MaterialShapes.Ghostish,
+    MaterialShapes.Arch,
+    MaterialShapes.Gem,
+    MaterialShapes.Puffy,
 )
 
-/**
- * The icon badge on a detail card, cut into a shape picked at random. The shape is chosen once
- * per card ([key] is the card's title), so it doesn't change when the screen redraws.
- */
+/** The icon on a detail card, in a plain circle so the card's own shape is the only shape. */
 @Composable
-private fun DetailBadge(key: String, icon: ImageVector) {
-    val polygon = remember(key) { BADGE_SHAPES.random() }
-    val shape = polygon.toShape()
+private fun DetailBadge(icon: ImageVector) {
     Box(
         Modifier
             .size(36.dp)
-            .clip(shape)
+            .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
