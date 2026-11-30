@@ -25,12 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.forecast.weather.data.Alert
+import app.forecast.weather.data.Astronomy
 import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Hour
@@ -67,6 +70,7 @@ import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.SearchPill
 import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.icon
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -331,6 +335,10 @@ private fun RangeBar(start: Float, end: Float, modifier: Modifier = Modifier) {
     }
 }
 
+/** A time of day in the phone's time zone, such as "6:52 AM". */
+private fun clock(instant: Instant): String =
+    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+
 /** A value shown in a detail card, with its caption and the icon for its badge. */
 private class Tile(val title: String, val value: String, val caption: String?, val icon: ImageVector)
 
@@ -339,6 +347,9 @@ private class Tile(val title: String, val value: String, val caption: String?, v
 private fun DetailGrid(forecast: Forecast, units: Units) {
     val c = forecast.current
     val air = forecast.airQuality
+    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
+    val moon = Astronomy.moon(forecast.fetchedAt)
     val tiles = listOf(
         Tile(
             "UV index",
@@ -356,6 +367,13 @@ private fun DetailGrid(forecast: Forecast, units: Units) {
         Tile("Humidity", c.humidity?.let { "$it%" } ?: "--", null, Icons.Rounded.WaterDrop),
         Tile("Visibility", formatVisibility(units, c.visibilityMiles), null, Icons.Rounded.Visibility),
         Tile("Pressure", formatPressure(units, c.pressureInHg), null, Icons.Rounded.Speed),
+        Tile(
+            "Sunrise",
+            sun.sunrise?.let { clock(it) } ?: "--",
+            sun.sunset?.let { "Sunset ${clock(it)}" } ?: "No sunset today",
+            Icons.Rounded.WbTwilight,
+        ),
+        Tile("Moon", "${moon.illumination}%", moon.name, Icons.Rounded.DarkMode),
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(2).forEach { pair ->

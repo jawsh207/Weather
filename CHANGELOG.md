@@ -4,6 +4,9 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Sun and moon
+- Sunrise, sunset and the moon's phase on the forecast screen, calculated on the phone.
+
 Saved forecast and background refresh
 - The last forecast is saved on the phone and shown straight away when the app opens.
 - The forecast refreshes in the background, about once an hour by default. Settings offers every

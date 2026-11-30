@@ -32,6 +32,8 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   day's range sits across the week.
 - **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility and
   pressure.
+- **Sun and moon:** sunrise, sunset and the moon's phase are worked out on the phone from your
+  place and the date, so they work offline.
 - **Background refresh:** the forecast is refreshed about once an hour while the phone has a
   connection. Settings lets you choose every 30 minutes, every hour, or every 2, 3 or 6 hours.
   Each refresh checks where you are first. Android can run it later than planned to save battery.

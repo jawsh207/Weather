@@ -1,0 +1,52 @@
+package app.forecast.weather.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Checks the sun and moon calculations against well-known times and phases. */
+class AstronomyTest {
+
+    private val newYork = ZoneId.of("America/New_York")
+
+    @Test
+    fun sunriseAndSunsetAtNewYorkOnTheSolsticeAreCloseToThePublishedTimes() {
+        val sun = Astronomy.sun(LocalDate.of(2024, 6, 21), 40.7128, -74.0060)
+        val rise = sun.sunrise!!.atZone(newYork)
+        val set = sun.sunset!!.atZone(newYork)
+        assertWithin(ZonedDateTime.of(2024, 6, 21, 5, 25, 0, 0, newYork), rise, 6)
+        assertWithin(ZonedDateTime.of(2024, 6, 21, 20, 31, 0, 0, newYork), set, 6)
+    }
+
+    @Test
+    fun aPolarDayHasNoSunrise() {
+        val sun = Astronomy.sun(LocalDate.of(2026, 6, 21), 78.0, 15.0)
+        assertNull(sun.sunrise)
+        assertNull(sun.sunset)
+    }
+
+    @Test
+    fun theNewMoonOf2000IsNewAndDark() {
+        val moon = Astronomy.moon(Instant.parse("2000-01-06T18:14:00Z"))
+        assertEquals("New moon", moon.name)
+        assertEquals(0, moon.illumination)
+    }
+
+    @Test
+    fun aFortnightLaterTheMoonIsFullAndLit() {
+        val moon = Astronomy.moon(Instant.parse("2000-01-21T04:40:00Z"))
+        assertEquals("Full moon", moon.name)
+        assertTrue(moon.illumination >= 98)
+    }
+
+    private fun assertWithin(expected: ZonedDateTime, actual: ZonedDateTime, minutes: Long) {
+        val gap = Duration.between(expected, actual).abs()
+        assertTrue("was $actual, expected about $expected", gap.toMinutes() <= minutes)
+    }
+}

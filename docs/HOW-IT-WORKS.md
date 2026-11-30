@@ -33,6 +33,7 @@ again in Settings.
 | Cards and icons | The rounded cards, section headings and the icon for each sky | `ui/components/Cards.kt` |
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
 | Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |
+| Sun and moon | Sunrise, sunset and the moon's phase, worked out on the phone from the place and date | `data/Astronomy.kt` |
 | Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
 
 ## Where the data comes from
