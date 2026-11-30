@@ -1,6 +1,7 @@
 package app.forecast.weather.data
 
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 import java.time.LocalDate
@@ -29,21 +30,21 @@ object AirNowApi {
         var worst: AirQuality? = null
         for (i in 0 until records.length()) {
             val r = records.getJSONObject(i)
-            // Keep today's forecast. Records without a date are kept, since the forecast is for today.
-            val date = r.optString("DateForecast")
-            if (date.isNotEmpty() && !date.startsWith(today)) continue
-            val aqi = r.optInt("AQI", -1)
+            // Keep today's forecast. A record without a date is kept, since the forecast is for today.
+            val date = r.firstString("dateValid", "DateForecast")
+            if (date != null && !date.startsWith(today)) continue
+            val aqi = r.firstInt("aqi", "AQI", "nowcastAQI") ?: continue
             if (aqi < 0) continue
-            val category = r.optJSONObject("Category")?.optString("Name")?.ifEmpty { null } ?: aqiCategory(aqi)
+            val category = (r.optJSONObject("category") ?: r.optJSONObject("Category"))
+                ?.firstString("name", "Name") ?: aqiCategory(aqi)
             val candidate = AirQuality(
                 aqi = aqi,
                 category = category,
-                pollutant = r.optString("ParameterName").ifEmpty { null },
-                reportingArea = r.optString("ReportingArea").ifEmpty { null },
+                pollutant = r.firstString("parameterName", "ParameterName"),
+                reportingArea = r.firstString("reportingArea", "ReportingArea"),
             )
             if (worst == null || aqi > worst.aqi) worst = candidate
         }
-        // No forecast is not a failed request, but the app should say why there's nothing to show.
         if (worst != null) return worst
         if (records.length() == 0) throw IOException("AirNow returned no forecast records for this location")
         // Name the fields and the date format AirNow used, so a mismatch with the parser shows on the phone.
@@ -51,7 +52,15 @@ object AirNowApi {
         val names = first.keys().asSequence().toList().joinToString(",")
         throw IOException(
             "AirNow returned ${records.length()} records but none usable for today ($today); " +
-                "first date ${first.optString("DateForecast")}; fields $names",
+                "first date ${first.firstString("dateValid", "DateForecast")}; fields $names",
         )
     }
+
+    /** The first non-empty text under any of [keys], or null. */
+    private fun JSONObject.firstString(vararg keys: String): String? =
+        keys.firstNotNullOfOrNull { key -> optString(key, "").ifEmpty { null } }
+
+    /** The first whole number under any of [keys], or null when none is present. */
+    private fun JSONObject.firstInt(vararg keys: String): Int? =
+        keys.firstOrNull { has(it) && !isNull(it) }?.let { getInt(it) }
 }
