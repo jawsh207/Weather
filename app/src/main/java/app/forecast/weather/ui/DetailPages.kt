@@ -123,7 +123,7 @@ private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
         SectionLabel("Beaufort scale (mph)")
         BEAUFORT.forEach { (name, range) -> ScaleRow(name, "$range mph") }
     }
-    Explanation("Wind speed is averaged over a few minutes. Gusts are short bursts that can be much stronger.")
+    Explanation("The chart shows the forecast for each hour. Gusts can be much stronger than the average wind.")
 }
 
 /** Today's air quality from AirNow, with what it means for health and the AQI scale. */
@@ -241,7 +241,9 @@ private val BEAUFORT = listOf(
     "Near gale" to "32–38",
     "Gale" to "39–46",
     "Strong gale" to "47–54",
-    "Storm" to "55 and up",
+    "Storm" to "55–63",
+    "Violent storm" to "64–72",
+    "Hurricane" to "73 and up",
 )
 
 /** The EPA's AQI categories and their ranges. */
@@ -251,10 +253,10 @@ private val AQI_SCALE = listOf(
     "Unhealthy for sensitive groups" to "101–150",
     "Unhealthy" to "151–200",
     "Very unhealthy" to "201–300",
-    "Hazardous" to "301 and up",
+    "Hazardous" to "301–500",
 )
 
-/** Visibility bands in miles, as this app describes them. */
+/** Visibility bands in miles. These are the app's own rough groups, not an official standard. */
 private val VISIBILITY_SCALE = listOf(
     "Very poor" to "under 0.5",
     "Poor" to "0.5–2",

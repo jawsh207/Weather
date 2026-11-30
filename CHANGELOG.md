@@ -4,6 +4,10 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Detail pages
+- Tapping the wind, air quality, visibility, sunrise or moon card opens a full page with a summary, a chart or scale, and a short explanation.
+- The sun and moon page lets you pick any of the next five days.
+
 Icons
 - Colour weather icons, in the style of the stock Pixel weather app, drawn for this app. Settings can switch to monochrome.
 
