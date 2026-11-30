@@ -120,7 +120,7 @@ fun WeatherScreen(
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(horizontal = 16.dp),
         ) {
-            if (page == null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (page == null) Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchPill(
                     placeholder = "Search for a place",
                     onClick = onSearch,
