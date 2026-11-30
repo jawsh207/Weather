@@ -7,6 +7,7 @@ What's new in each release of Weather. The newest is at the top.
 Detail pages
 - Tapping the wind, air quality, visibility, sunrise or moon card opens a full page with a summary, a chart or scale, and a short explanation.
 - The sun and moon page lets you pick any of the next five days.
+- The visibility page charts the last 24 hours from the nearest weather station.
 
 Icons
 - Colour weather icons, in the style of the stock Pixel weather app, drawn for this app. Settings can switch to monochrome.

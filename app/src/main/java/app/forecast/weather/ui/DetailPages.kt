@@ -150,12 +150,23 @@ private fun ColumnScope.AirBody(air: AirQuality?) {
 /** How far the air is clear to see now, with a scale of what each distance means. */
 @Composable
 private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
+    val readings = forecast.visibilityHistory
     PageHeader("Now", formatVisibility(units, forecast.current.visibilityMiles), null)
+    GroupedCard {
+        SectionLabel("Last 24 hours")
+        TrendChart(
+            values = readings.map { r ->
+                r.miles?.let { if (units == Units.Metric) (it * 1.609).toFloat() else it.toFloat() }
+            },
+            labels = readings.mapIndexed { i, r -> if (i % 6 == 0) r.time.format(HOUR_FORMAT) else "" },
+            emptyText = "No readings for the last 24 hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Visibility scale (miles)")
         VISIBILITY_SCALE.forEach { (name, range) -> ScaleRow(name, "$range mi") }
     }
-    Explanation("Visibility is how far you can see clearly. Fog, rain, snow and haze reduce it.")
+    Explanation("Visibility is how far you can see clearly. Fog, rain, snow and haze reduce it. Readings come from the nearest weather station and can be missing for some hours.")
 }
 
 /** Sunrise, sunset and the moon for today and the next four days, for the place. */

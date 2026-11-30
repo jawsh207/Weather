@@ -46,6 +46,9 @@ object ForecastJson {
             JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
                 .put("hours", p.hours)
         }.orNull())
+        put("visibilityHistory", JSONArray(f.visibilityHistory.map { v ->
+            JSONObject().put("time", v.time.toString()).put("miles", v.miles.orNull())
+        }))
     }.toString()
 
     /** Reads a forecast written by [encode]. Throws when the text isn't a forecast. */
@@ -111,6 +114,9 @@ object ForecastJson {
                     hours = p.getInt("hours"),
                 )
             },
+            visibilityHistory = o.optJSONArray("visibilityHistory")?.objects { v ->
+                VisibilityReading(LocalDateTime.parse(v.getString("time")), v.doubleOrNull("miles"))
+            } ?: emptyList(),
         )
     }
 

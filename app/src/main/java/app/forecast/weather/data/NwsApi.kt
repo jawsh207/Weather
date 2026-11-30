@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /**
@@ -104,6 +105,29 @@ object NwsApi {
             lowF = null,
         )
     }
+
+    /**
+     * Visibility readings from the nearest station over the last [hours] hours, oldest first. Null
+     * when there's no station or the request fails; the caller treats that as no history.
+     */
+    fun visibilityHistory(stationsUrl: String, now: Instant, hours: Int = 24): List<VisibilityReading> {
+        val stations = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations")
+        if (stations == null || stations.length() == 0) return emptyList()
+        val since = now.minusSeconds(hours * 3600L).truncatedTo(ChronoUnit.SECONDS)
+        val features = JSONObject(Http.get("${stations.getString(0)}/observations?start=$since", GEO_JSON))
+            .optJSONArray("features") ?: return emptyList()
+        return parseVisibility(features)
+    }
+
+    /**
+     * Reads observation features into visibility readings, oldest first. The NWS reports metres,
+     * so they're returned in miles. A reading with no visibility keeps its time and gets a null.
+     */
+    fun parseVisibility(features: JSONArray): List<VisibilityReading> =
+        (0 until features.length()).map { i ->
+            val p = features.getJSONObject(i).getJSONObject("properties")
+            VisibilityReading(localTime(p.getString("timestamp")), number(p, "visibility")?.let { metersToMiles(it) })
+        }.sortedBy { it.time }
 
     /** Active alerts (warnings, watches and advisories) for a point. */
     fun alerts(lat: Double, lon: Double): List<Alert> {

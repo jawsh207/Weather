@@ -47,6 +47,7 @@ again in Settings.
 | --- | --- | --- |
 | Forecast for the next 10 days, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
 | Current temperature, humidity, wind, pressure and visibility | Nearest National Weather Service station | `data/NwsApi.kt` |
+| Visibility for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
 | Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |

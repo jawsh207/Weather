@@ -57,6 +57,9 @@ data class AirQuality(val aqi: Int?, val category: String, val pollutant: String
 /** Rain and snow expected over [hours] hours, in inches. A null amount means the service gave no figure. */
 data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)
 
+/** One visibility reading from the nearest station, in miles. [miles] is null when the station gave none. */
+data class VisibilityReading(val time: LocalDateTime, val miles: Double?)
+
 /**
  * Everything the screens show for one place. [notes] lists anything that couldn't be loaded
  * (for example the air-quality service being unreachable), so the screens can say so instead of
@@ -73,4 +76,6 @@ data class Forecast(
     val notes: List<String>,
     val fetchedAt: Instant,
     val precipitation: Precipitation? = null,
+    /** Visibility readings for the last 24 hours, oldest first. Empty when the station gave none. */
+    val visibilityHistory: List<VisibilityReading> = emptyList(),
 )

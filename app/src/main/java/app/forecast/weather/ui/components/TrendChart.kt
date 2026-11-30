@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.sp
  * empty labels are left blank so only some hours are named.
  */
 @Composable
-fun TrendChart(values: List<Float?>, labels: List<String>, modifier: Modifier = Modifier) {
+fun TrendChart(values: List<Float?>, labels: List<String>, modifier: Modifier = Modifier, emptyText: String = "No forecast for these hours.") {
     val known = values.filterNotNull()
     if (known.size < 2) {
-        Text("No forecast for these hours.", style = MaterialTheme.typography.bodyMedium)
+        Text(emptyText, style = MaterialTheme.typography.bodyMedium)
         return
     }
     val top = (known.maxOrNull() ?: 1f).coerceAtLeast(1f) * 1.15f
