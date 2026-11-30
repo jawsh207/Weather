@@ -32,6 +32,8 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   day's range sits across the week.
 - **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility and
   pressure.
+- **Details:** tap an alert, an hour, a day, the precipitation card or any detail card to see
+  more about it.
 - **Precipitation:** today's chance of rain, and the rain and snow expected over the next 24 hours
   from the weather service's grid data.
 - **Sun and moon:** sunrise, sunset and the moon's phase are worked out on the phone from your

@@ -4,6 +4,9 @@ What's new in each release of Weather. The newest is at the top.
 
 ## Unreleased
 
+Details
+- Tapping an alert, an hour, a day, the precipitation card or a detail card opens a sheet with more about it.
+
 Precipitation
 - A precipitation card with today's chance of rain and the rain and snow expected over 24 hours.
 
