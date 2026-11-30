@@ -216,8 +216,8 @@ private fun Hero(forecast: Forecast, units: Units) {
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, fontWeight = FontWeight.Light),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WeatherIcon(c.kind, 24.dp)
-            Spacer(Modifier.width(8.dp))
+            WeatherIcon(c.kind, 48.dp)
+            Spacer(Modifier.width(12.dp))
             Text(c.condition, style = MaterialTheme.typography.titleMedium)
         }
         val range = listOfNotNull(
