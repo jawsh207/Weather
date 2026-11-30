@@ -1,6 +1,7 @@
 package app.forecast.weather.data
 
 import org.json.JSONArray
+import java.io.IOException
 import java.net.URLEncoder
 
 /**
@@ -20,8 +21,9 @@ object AirNowApi {
     private const val DISTANCE_MILES = 25
 
     /**
-     * The worst current reading near ([lat], [lon]), or null when AirNow has none there. Throws
-     * an exception when the request fails, so the caller can say air quality is unavailable.
+     * The worst current reading near ([lat], [lon]). Throws an exception when the request fails or
+     * AirNow has no current reading within [DISTANCE_MILES], so the caller can say why air quality
+     * is unavailable.
      */
     fun current(key: String, lat: Double, lon: Double): AirQuality? {
         val url = "$BASE?format=application/json&latitude=$lat&longitude=$lon" +
@@ -41,6 +43,8 @@ object AirNowApi {
             )
             if (worst == null || aqi > worst.aqi) worst = candidate
         }
-        return worst
+        // Answering with no usable reading isn't a failure of the request, but the app should say why
+        // there's nothing to show, so it's reported the same way as a failed request.
+        return worst ?: throw IOException("no current reading within $DISTANCE_MILES miles")
     }
 }
