@@ -2,6 +2,17 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.4
+
+Current conditions
+- When the weather station gives no description, the condition comes from this hour's forecast instead of showing "Unavailable".
+
+Hourly forecast
+- Each hour shows the sun or the moon from the real sunrise and sunset, so hours after an early sunset show the moon.
+
+Widgets
+- Switching widgets from a card to a transparent background removes the card.
+
 ## 0.1.3
 
 Widgets
