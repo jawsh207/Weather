@@ -63,6 +63,10 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$KEYSTORE_BASE64" || { echo "WEATHER_KEYSTORE_BASE64 is not set"; exit 1; }
+          # Diagnostic: the length and the count of non-base64 characters, never the value itself.
+          echo "Secret length: ${#KEYSTORE_BASE64}"
+          echo "Characters outside base64: $(printf '%s' "$KEYSTORE_BASE64" | tr -d 'A-Za-z0-9+/=[:space:]' | wc -c)"
+          echo "Whitespace characters: $(printf '%s' "$KEYSTORE_BASE64" | tr -cd '[:space:]' | wc -c)"
           # Pasting can add spaces or a carriage return; base64 rejects those, so strip all whitespace.
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/weather-release.jks"
           echo "WEATHER_KEYSTORE_PATH=$RUNNER_TEMP/weather-release.jks" >> "$GITHUB_ENV"
