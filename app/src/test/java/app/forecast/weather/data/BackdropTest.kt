@@ -56,4 +56,17 @@ class BackdropTest {
         assertEquals(0xFFFFFFFFL, onSkyText(backdropFor(WeatherKind.ClearNight, isDay = false)))
         assertEquals(0xFF14181FL, onSkyText(Backdrop(0xFFF5F5F5L, 0xFFFFFFFFL, Motif.Clouds)))
     }
+
+    @Test
+    fun everySkyKindByDayAndNightKeepsItsTextReadable() {
+        val failures = mutableListOf<String>()
+        for (kind in WeatherKind.values()) {
+            for (isDay in listOf(true, false)) {
+                val backdrop = backdropFor(kind, isDay)
+                val ratio = contrastAcrossBand(backdrop, onSkyText(backdrop))
+                if (ratio < 4.5) failures += "$kind day=$isDay ratio=${"%.2f".format(ratio)}"
+            }
+        }
+        assertTrue("Text below 4.5:1 on: $failures", failures.isEmpty())
+    }
 }

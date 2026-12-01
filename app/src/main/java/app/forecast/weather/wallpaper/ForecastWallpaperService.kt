@@ -15,9 +15,11 @@ import app.forecast.weather.data.Backdrop
 import app.forecast.weather.data.Body
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Motif
+import app.forecast.weather.data.SKY_SCRIM
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
@@ -78,7 +80,8 @@ class ForecastWallpaperService : WallpaperService() {
 /** Fixed random positions for the still motifs, so each repaint looks the same. */
 private const val SEED = 20261130
 private const val STARS = 70
-private const val CLOUDS = 6
+private const val CLOUDS = 9
+private const val FEW_CLOUDS = 3
 private const val DROPS = 90
 private const val FLAKES = 60
 private const val BANDS = 5
@@ -108,13 +111,13 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
             paint.color = Color.argb(((0.4f + 0.6f * rnd.nextFloat()) * 255).toInt(), 255, 255, 255)
             canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.6f, (1f + rnd.nextFloat()) * density, paint)
         }
-        Motif.Clouds -> repeat(CLOUDS) {
+        Motif.Clouds, Motif.FewClouds -> repeat(if (b.motif == Motif.Clouds) CLOUDS else FEW_CLOUDS) {
             paint.style = Paint.Style.FILL
             paint.color = Color.argb(56, 255, 255, 255)
             val x = rnd.nextFloat() * w
             val y = rnd.nextFloat() * h * 0.5f
-            val rx = (80f + rnd.nextFloat() * 60f) * density
-            canvas.drawOval(RectF(x - rx, y, x + rx, y + rx * 0.6f), paint)
+            val width = (160f + rnd.nextFloat() * 120f) * density
+            drawCloudShape(canvas, x - width / 2f, y, width, paint)
         }
         Motif.Rain, Motif.Storm -> repeat(DROPS) {
             paint.style = Paint.Style.STROKE
@@ -145,8 +148,19 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
         }
     }
     paint.style = Paint.Style.FILL
-    paint.color = Color.argb(56, 0, 0, 0)
+    paint.color = Color.argb((SKY_SCRIM * 255).roundToInt(), 0, 0, 0)
     canvas.drawRect(0f, 0f, w, h, paint)
+}
+
+/** One cloud, the same shape as the app's: three bumps on a flat base, about [width] wide. */
+private fun drawCloudShape(canvas: Canvas, left: Float, top: Float, width: Float, paint: Paint) {
+    val h = width * 0.42f
+    paint.style = Paint.Style.FILL
+    paint.color = Color.argb(56, 255, 255, 255)
+    canvas.drawRoundRect(RectF(left, top + h * 0.45f, left + width, top + h), h * 0.275f, h * 0.275f, paint)
+    listOf(Triple(0.26f, 0.52f, 0.36f), Triple(0.5f, 0.36f, 0.5f), Triple(0.76f, 0.56f, 0.32f)).forEach { (cx, cy, r) ->
+        canvas.drawCircle(left + width * cx, top + h * cy, h * r, paint)
+    }
 }
 
 /** The sun's glow, high on the right, as in the app's sky. */

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.forecast.weather.data.Backdrop
 import app.forecast.weather.data.Body
 import app.forecast.weather.data.Motif
+import app.forecast.weather.data.SKY_SCRIM
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
@@ -57,6 +59,7 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
             Motif.Sun -> drawSun(slow)
             Motif.Stars -> drawStars(seeds.stars, slow)
             Motif.Clouds -> drawClouds(seeds.clouds, slow)
+            Motif.FewClouds -> drawClouds(seeds.clouds.take(3), slow)
             Motif.Rain -> drawRain(seeds.drops, fast)
             Motif.Storm -> {
                 drawRain(seeds.drops, fast)
@@ -65,7 +68,7 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
             Motif.Snow -> drawSnow(seeds.flakes, slow)
             Motif.Fog -> drawFog(seeds.bands, slow)
         }
-        drawRect(Color.Black.copy(alpha = 0.22f))
+        drawRect(Color.Black.copy(alpha = SKY_SCRIM))
     }
 }
 
@@ -74,7 +77,7 @@ private class SkySeeds {
     private val random = Random(20261130)
     private fun points(count: Int) = List(count) { floatArrayOf(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
     val stars = points(70)
-    val clouds = points(6)
+    val clouds = points(9)
     val drops = points(90)
     val flakes = points(60)
     val bands = points(5)
@@ -133,7 +136,25 @@ private fun DrawScope.drawClouds(clouds: List<FloatArray>, phase: Float) {
         val x = ((c[0] + phase) % 1f) * (size.width + 240.dp.toPx()) - 120.dp.toPx()
         val y = c[1] * size.height * 0.55f
         val w = 150.dp.toPx() + c[2] * 120.dp.toPx()
-        drawOval(Color.White.copy(alpha = 0.22f), topLeft = Offset(x, y), size = Size(w, w * 0.3f))
+        drawCloudShape(x, y, w)
+    }
+}
+
+/**
+ * One cloud: three rounded bumps of different sizes on a flat, rounded base, about [width] wide.
+ * Drawn at a fixed shape so it reads as a cloud rather than a blob.
+ */
+private fun DrawScope.drawCloudShape(left: Float, top: Float, width: Float) {
+    val h = width * 0.42f
+    val colour = Color.White.copy(alpha = 0.22f)
+    drawRoundRect(
+        colour,
+        topLeft = Offset(left, top + h * 0.45f),
+        size = Size(width, h * 0.55f),
+        cornerRadius = CornerRadius(h * 0.275f),
+    )
+    listOf(Triple(0.26f, 0.52f, 0.36f), Triple(0.5f, 0.36f, 0.5f), Triple(0.76f, 0.56f, 0.32f)).forEach { (cx, cy, r) ->
+        drawCircle(colour, radius = h * r, center = Offset(left + width * cx, top + h * cy))
     }
 }
 

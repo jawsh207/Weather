@@ -11,6 +11,7 @@ Current conditions
 
 Sky
 - Overcast skies show the sun by day and the moon at night behind the clouds, rain, snow or fog, with separate day and night colours.
+- The sky is a little darker so the current conditions text stays readable on every sky.
 - The current conditions text switches between white and near-black depending on how light the sky behind it is.
 - An animated sky behind the forecast screen, matching the weather and whether the sun is up. Cards are see-through over it.
 - A live wallpaper of the current sky, still and repainted every ten minutes. Set it from Settings.

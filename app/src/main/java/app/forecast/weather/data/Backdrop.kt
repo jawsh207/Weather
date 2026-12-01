@@ -3,6 +3,7 @@ package app.forecast.weather.data
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * The look of the sky behind the forecast and on the live wallpaper: two ARGB colours to blend from
@@ -12,7 +13,7 @@ import kotlin.math.pow
 data class Backdrop(val top: Long, val bottom: Long, val motif: Motif, val body: Body = Body.None)
 
 /** What is drawn over the sky colours, such as clouds, rain or stars. */
-enum class Motif { Sun, Stars, Clouds, Rain, Storm, Snow, Fog }
+enum class Motif { Sun, Stars, Clouds, FewClouds, Rain, Storm, Snow, Fog }
 
 /** The light in the sky behind the motif: the sun by day, the moon at night, or nothing. */
 enum class Body { Sun, Moon, None }
@@ -27,8 +28,8 @@ fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
         WeatherKind.Sunny -> Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
         WeatherKind.ClearNight -> Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
         WeatherKind.PartlyCloudy ->
-            if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, Motif.Clouds, lit)
-            else Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.Clouds, lit)
+            if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, Motif.FewClouds, lit)
+            else Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, lit)
         WeatherKind.Cloudy ->
             if (isDay) Backdrop(0xFF5E6E7EL, 0xFFA3B1BEL, Motif.Clouds, lit)
             else Backdrop(0xFF1E2833L, 0xFF3A4856L, Motif.Clouds, lit)
@@ -45,22 +46,53 @@ fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
     }
 }
 
-/** The colour for text drawn straight on the sky: white or near-black, whichever reads better. */
-fun onSkyText(backdrop: Backdrop): Long {
-    // The sky is drawn under a 22% black scrim, so each channel is 78% of its value.
-    val lights = listOf(backdrop.top, backdrop.bottom).map { relativeLuminance(it) }
-    val onWhite = lights.minOf { (1.0 + 0.05) / (it + 0.05) }
-    val onDark = lights.minOf { (it + 0.05) / (DARK_TEXT_LUMINANCE + 0.05) }
-    return if (onWhite >= onDark) 0xFFFFFFFFL else DARK_TEXT
-}
+/**
+ * The black laid over every sky, as a fraction (0.4 is 40% black). Strong enough that white text
+ * meets the 4.5:1 contrast ratio on every sky through the top half of the screen, where the
+ * current conditions sit. The wallpaper uses the same value.
+ */
+const val SKY_SCRIM = 0.40f
+
+/** The share of the screen height that the current conditions text covers, measured from the top. */
+const val TEXT_BAND = 0.5f
 
 private const val DARK_TEXT = 0xFF14181FL
-private const val DARK_TEXT_LUMINANCE = 0.0088
+private const val WHITE_TEXT = 0xFFFFFFFFL
 
-/** WCAG relative luminance of an ARGB colour after the sky's scrim. */
-private fun relativeLuminance(argb: Long): Double {
+/**
+ * The colour for text drawn straight on the sky: white or near-black, whichever keeps the lowest
+ * contrast across the band the text covers as high as possible.
+ */
+fun onSkyText(backdrop: Backdrop): Long =
+    if (contrastAcrossBand(backdrop, WHITE_TEXT) >= contrastAcrossBand(backdrop, DARK_TEXT)) WHITE_TEXT else DARK_TEXT
+
+/**
+ * The lowest WCAG contrast ratio between [text] and the sky, sampled down the band the text covers.
+ * Used to choose the text colour and to check every sky in the tests.
+ */
+fun contrastAcrossBand(backdrop: Backdrop, text: Long): Double {
+    val textLuminance = luminance(text, scrim = false)
+    return (0..5).minOf { step ->
+        val skyLuminance = luminance(skyAt(backdrop, TEXT_BAND * step / 5f), scrim = true)
+        (maxOf(textLuminance, skyLuminance) + 0.05) / (minOf(textLuminance, skyLuminance) + 0.05)
+    }
+}
+
+/** The sky's colour at [fraction] of the way down, blended the same way the gradient is drawn. */
+private fun skyAt(backdrop: Backdrop, fraction: Float): Long {
+    fun mix(from: Long, to: Long, shift: Int): Long {
+        val a = (from shr shift) and 0xFF
+        val b = (to shr shift) and 0xFF
+        return (a + (b - a) * fraction).roundToInt().toLong()
+    }
+    return 0xFF000000L or (mix(backdrop.top, backdrop.bottom, 16) shl 16) or
+        (mix(backdrop.top, backdrop.bottom, 8) shl 8) or mix(backdrop.top, backdrop.bottom, 0)
+}
+
+/** WCAG relative luminance of an ARGB colour, with the sky's scrim applied when [scrim] is true. */
+private fun luminance(argb: Long, scrim: Boolean): Double {
     fun linear(channel: Long): Double {
-        val c = (channel / 255.0) * 0.78
+        val c = (channel / 255.0) * (if (scrim) 1f - SKY_SCRIM else 1f)
         return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
     }
     val r = linear((argb shr 16) and 0xFF)
