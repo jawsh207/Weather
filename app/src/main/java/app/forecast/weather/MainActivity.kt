@@ -1,6 +1,7 @@
 package app.forecast.weather
 
 import android.Manifest
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -75,9 +76,16 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
         backgroundAllowed = DeviceLocation(context).hasBackgroundPermission()
     }
 
-    BackHandler(enabled = screen != Screen.Forecast) {
-        vm.clearSearch()
-        screen = Screen.Forecast
+    // Back leaves search and settings for the forecast. On the forecast itself it sends the app to
+    // the background, so the home screen returns instead of the app's previous screen. Detail pages
+    // register their own handler inside WeatherScreen, which runs first and closes the page.
+    BackHandler {
+        if (screen != Screen.Forecast) {
+            vm.clearSearch()
+            screen = Screen.Forecast
+        } else {
+            (context as? Activity)?.moveTaskToBack(true)
+        }
     }
 
     LaunchedEffect(Unit) {
