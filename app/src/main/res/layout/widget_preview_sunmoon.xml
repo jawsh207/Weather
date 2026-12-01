@@ -5,18 +5,8 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="#FF1B2433"
-    android:padding="12dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sunrise" android:textColor="#FFFFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="6:51 AM" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sunset" android:textColor="#FFFFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3:56 PM" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" />
-</LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Moon" android:textColor="#FFFFFFFF" android:textSize="12sp" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Last quarter" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="50% lit" android:textColor="#FFFFFFFF" android:textSize="12sp" />
-</LinearLayout>
-</LinearLayout>
+    android:padding="4dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sunrise 6:51 AM" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sunset 3:56 PM" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Last quarter · 50%" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
 </LinearLayout>

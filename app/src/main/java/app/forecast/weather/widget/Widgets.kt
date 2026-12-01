@@ -145,17 +145,19 @@ class CurrentWidget : GlanceAppWidget() {
         provideContent {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
+            else Frame(prefs.widgetTransparent, inset = 4) {
                 val c = forecast.current
                 val stamp = forecast.fetchedAt.atZone(ZoneId.systemDefault())
                     .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
-                Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(c.kind, scaled(size.height, 0.8f, 40, 88))
+                // The three lines together must fit the height minus the inset, so their sizes
+                // are fractions of the height that add up to less than it.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(c.kind, scaled(size.height, 0.75f, 36, 84))
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
-                        Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.32f, 16, 30), bold = true)
-                        Line(highLow(prefs, c.highF, c.lowF), scaled(size.height, 0.24f, 13, 22))
-                        Line("Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp", scaled(size.height, 0.2f, 11, 18))
+                        Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.26f, 14, 28), bold = true)
+                        Line(highLow(prefs, c.highF, c.lowF), scaled(size.height, 0.2f, 12, 20))
+                        Line("Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp", scaled(size.height, 0.18f, 11, 16))
                     }
                 }
             }
@@ -173,24 +175,25 @@ class FiveDayWidget : GlanceAppWidget() {
         provideContent {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
-                Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            else Frame(prefs.widgetTransparent, inset = 4) {
+                // Sized so the current block, the gap and the five day columns fit the height minus the inset.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(forecast.current.kind, scaled(size.height, 0.3f, 40, 80))
+                        Icon(forecast.current.kind, scaled(size.height, 0.25f, 30, 52))
                         Spacer(GlanceModifier.width(8.dp))
                         Column {
-                            Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.09f, 16, 26), bold = true)
-                            Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), scaled(size.height, 0.08f, 13, 20))
+                            Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.13f, 14, 20), bold = true)
+                            Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), scaled(size.height, 0.1f, 12, 16))
                         }
                     }
-                    Spacer(GlanceModifier.size(4.dp))
-                    Row(modifier = GlanceModifier.fillMaxSize()) {
+                    Spacer(GlanceModifier.size(2.dp))
+                    Row(modifier = GlanceModifier.fillMaxWidth()) {
                         forecast.daily.take(5).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.08f, 12, 18))
-                                Icon(day.kind, scaled(size.height, 0.15f, 26, 52))
-                                day.high?.let { Line(formatTemp(prefs.units, it), scaled(size.height, 0.08f, 12, 18), bold = true) }
-                                Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", scaled(size.height, 0.08f, 12, 18))
+                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.1f, 11, 14))
+                                Icon(day.kind, scaled(size.height, 0.12f, 20, 36))
+                                day.high?.let { Line(formatTemp(prefs.units, it), scaled(size.height, 0.1f, 12, 15), bold = true) }
+                                Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", scaled(size.height, 0.1f, 12, 15))
                             }
                         }
                     }

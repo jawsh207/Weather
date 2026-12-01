@@ -5,13 +5,14 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="#FF1B2433"
-    android:padding="12dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-<ImageView android:layout_width="56dp" android:layout_height="56dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
+    android:padding="4dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="2dp" android:paddingEnd="2dp">
+<ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
+<Space android:layout_width="8dp" android:layout_height="wrap_content" />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="16sp" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Feels like 36°" android:textColor="#FFFFFFFF" android:textSize="13sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nov 30, 10:03 PM" android:textColor="#FFFFFFFF" android:textSize="13sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Feels like 36° | Nov 30, 10:03 PM" android:textColor="#FFFFFFFF" android:textSize="11sp" />
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
