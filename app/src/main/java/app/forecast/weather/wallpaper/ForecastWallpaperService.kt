@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -19,6 +20,11 @@ import app.forecast.weather.data.SKY_SCRIM
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
+import app.forecast.weather.data.Astronomy
+import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -86,6 +92,29 @@ private const val DROPS = 90
 private const val FLAKES = 60
 private const val BANDS = 5
 
+/** The lit part of the moon, drawn the same way as the app's moon: a half-disc with an elliptical edge set by the phase. */
+private fun paintMoonPhase(canvas: Canvas, cx: Float, cy: Float, r: Float, age: Double, paint: Paint) {
+    val c = cos(2 * PI * age).toFloat()
+    val side = if (age < 0.5) 1f else -1f
+    val edge = r * abs(c)
+    val path = Path()
+    path.moveTo(cx, cy - r)
+    path.arcTo(RectF(cx - r, cy - r, cx + r, cy + r), -90f, 180f * side)
+    path.arcTo(RectF(cx - edge, cy - r, cx + edge, cy + r), 90f, if (c >= 0f) -180f * side else 180f * side)
+    path.close()
+    paint.style = Paint.Style.FILL
+    canvas.drawPath(path, paint)
+    // A few faint craters, kept to the lit part so the dark side stays plain.
+    canvas.save()
+    canvas.clipPath(path)
+    paint.color = Color.argb(0x33, 0x94, 0xA0, 0xB8)
+    MOON_CRATERS.forEach { (x, y, k) -> canvas.drawCircle(cx + x * r, cy + y * r, r * k, paint) }
+    canvas.restore()
+}
+
+/** Crater positions and sizes on the moon, as fractions of its radius from the centre. */
+private val MOON_CRATERS = listOf(Triple(-0.35f, -0.2f, 0.22f), Triple(0.12f, 0.28f, 0.16f), Triple(0.3f, -0.38f, 0.1f))
+
 /** Paints one still frame: the gradient, the motif, then the same darkening the app uses. */
 private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
     val w = canvas.width.toFloat()
@@ -99,8 +128,13 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
         Body.Sun -> paintSunGlow(canvas, w, h, paint)
         Body.Moon -> {
             paint.style = Paint.Style.FILL
+            val cx = w * 0.8f
+            val cy = h * 0.14f
+            val r = w * 0.09f
+            paint.color = Color.argb(46, 239, 243, 255)
+            canvas.drawCircle(cx, cy, r, paint)
             paint.color = Color.argb(255, 239, 243, 255)
-            canvas.drawCircle(w * 0.8f, h * 0.14f, w * 0.09f, paint)
+            paintMoonPhase(canvas, cx, cy, r, Astronomy.moon(Instant.now()).age, paint)
         }
         Body.None -> Unit
     }

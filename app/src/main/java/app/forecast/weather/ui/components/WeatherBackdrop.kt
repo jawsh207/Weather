@@ -12,17 +12,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
+import app.forecast.weather.data.Astronomy
 import app.forecast.weather.data.Backdrop
 import app.forecast.weather.data.Body
 import app.forecast.weather.data.Motif
 import app.forecast.weather.data.SKY_SCRIM
+import java.time.Instant
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -114,8 +121,41 @@ private fun DrawScope.drawMoon() {
         radius = radius * 3f,
         center = centre,
     )
-    drawCircle(Color(0xFFEFF3FFL), radius = radius, center = centre)
+    drawMoonPhase(centre, radius, Astronomy.moon(Instant.now()).age)
 }
+
+/**
+ * The moon's lit part: a faint disc for the whole moon, with the lit side drawn over it. The
+ * edge between light and dark is a half-ellipse whose width follows the phase, so the shape
+ * stays a simple outline instead of a full crescent drawing.
+ */
+private fun DrawScope.drawMoonPhase(centre: Offset, radius: Float, age: Double) {
+    drawCircle(Color(0x2EEFF3FFL), radius = radius, center = centre)
+    val c = cos(2 * PI * age).toFloat()
+    val side = if (age < 0.5) 1f else -1f
+    val edge = radius * abs(c)
+    val path = Path().apply {
+        moveTo(centre.x, centre.y - radius)
+        arcTo(Rect(centre.x - radius, centre.y - radius, centre.x + radius, centre.y + radius), -90f, 180f * side, false)
+        arcTo(
+            Rect(centre.x - edge, centre.y - radius, centre.x + edge, centre.y + radius),
+            90f,
+            if (c >= 0f) -180f * side else 180f * side,
+            false,
+        )
+        close()
+    }
+    drawPath(path, Color(0xFFEFF3FFL))
+    // A few faint craters, kept to the lit part so the dark side stays plain.
+    clipPath(path) {
+        MOON_CRATERS.forEach { (x, y, k) ->
+            drawCircle(Color(0x3394A0B8L), radius = radius * k, center = centre + Offset(x * radius, y * radius))
+        }
+    }
+}
+
+/** Crater positions and sizes on the moon, as fractions of its radius from the centre. */
+private val MOON_CRATERS = listOf(Triple(-0.35f, -0.2f, 0.22f), Triple(0.12f, 0.28f, 0.16f), Triple(0.3f, -0.38f, 0.1f))
 
 /** Stars in the upper part of the sky, each twinkling at its own speed. */
 private fun DrawScope.drawStars(stars: List<FloatArray>, phase: Float) {

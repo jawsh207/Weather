@@ -22,7 +22,8 @@ object Astronomy {
     data class SunTimes(val sunrise: Instant?, val sunset: Instant?)
 
     /** The moon's phase name and how much of its disc is lit, as a percentage. */
-    data class MoonPhase(val name: String, val illumination: Int)
+    /** The moon now: its phase name, how much of its face is lit, and [age], the fraction of the cycle since new moon (0 at new moon). */
+    data class MoonPhase(val name: String, val illumination: Int, val age: Double)
 
     /** The sunrise and sunset at ([lat], [lon]) on [date], in the place's solar time. */
     fun sun(date: LocalDate, lat: Double, lon: Double): SunTimes {
@@ -49,7 +50,7 @@ object Astronomy {
         val days = (instant.toEpochMilli() - NEW_MOON_2000_MS).toDouble() / DAY_MS
         val age = ((days / SYNODIC_DAYS) % 1 + 1) % 1
         val lit = (1 - cos(2 * PI * age)) / 2 * 100
-        return MoonPhase(nameOf(age), lit.roundToInt())
+        return MoonPhase(nameOf(age), lit.roundToInt(), age)
     }
 
     /** The UTC instant [minutes] after midnight UTC on [date]. */
