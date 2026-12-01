@@ -3,7 +3,9 @@ package app.forecast.weather.data
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -47,6 +49,29 @@ object NwsApi {
     }
 
     /** Rain (as liquid) and snow expected over the next [hours] hours, from the NWS grid data at [gridDataUrl]. */
+    /**
+     * The overnight low for each date that the grid data gives, in °F. Grid data runs further
+     * ahead than the period list, so it fills a night the list doesn't reach. Only values that
+     * start in the evening count as a night's low; a morning value is the day's, not the night's.
+     */
+    fun gridMinimums(gridDataUrl: String): Map<LocalDate, Int> {
+        val layer = JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties")
+            .optJSONObject("minTemperature") ?: return emptyMap()
+        val values = layer.optJSONArray("values") ?: return emptyMap()
+        val fahrenheit = layer.optString("uom").endsWith("degF")
+        val lows = mutableMapOf<LocalDate, Int>()
+        for (i in 0 until values.length()) {
+            val v = values.getJSONObject(i)
+            if (v.isNull("value")) continue
+            val start = OffsetDateTime.parse(v.getString("validTime").substringBefore('/'))
+                .atZoneSameInstant(ZoneId.systemDefault())
+            if (start.hour < 12) continue
+            val value = v.getDouble("value")
+            lows.putIfAbsent(start.toLocalDate(), if (fahrenheit) Math.round(value).toInt() else celsiusToF(value))
+        }
+        return lows
+    }
+
     fun precipitation(gridDataUrl: String, now: Instant, hours: Int = 24): Precipitation =
         parsePrecipitation(JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties"), now, hours)
 

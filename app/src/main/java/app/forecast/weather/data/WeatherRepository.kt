@@ -26,6 +26,9 @@ class WeatherRepository(private val airNowKey: String) {
         val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
         val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
         val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS) }
+        val gridLows = async(Dispatchers.IO) {
+            grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridMinimums(url) }.getOrNull() } ?: emptyMap()
+        }
         val observation = async(Dispatchers.IO) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
         }
@@ -48,7 +51,12 @@ class WeatherRepository(private val airNowKey: String) {
         }
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
-        val daysList = daily.await()
+        // A day the period list doesn't close with a night takes its low from the grid data.
+        val lowsFromGrid = gridLows.await()
+        val periodDays = daily.await()
+        val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
+        val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
+        if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
         val hoursList = hourly.await()
         val today = daysList.firstOrNull()
