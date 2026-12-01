@@ -63,7 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$KEYSTORE_BASE64" || { echo "WEATHER_KEYSTORE_BASE64 is not set"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/weather-release.jks"
+          # Pasting can add spaces or a carriage return; base64 rejects those, so strip all whitespace.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/weather-release.jks"
           echo "WEATHER_KEYSTORE_PATH=$RUNNER_TEMP/weather-release.jks" >> "$GITHUB_ENV"
 
       - name: Test and build the signed release APK
