@@ -23,8 +23,14 @@ enum class Body { Sun, Moon, None }
  * and by day the sun sits behind the cloud, rain, snow or fog, while at night the moon does.
  */
 fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
+    // The station can say "Clear" in daylight or at night, so the sky follows the time of day.
+    val sky = when {
+        kind == WeatherKind.Sunny && !isDay -> WeatherKind.ClearNight
+        kind == WeatherKind.ClearNight && isDay -> WeatherKind.Sunny
+        else -> kind
+    }
     val lit = if (isDay) Body.Sun else Body.Moon
-    return when (kind) {
+    return when (sky) {
         WeatherKind.Sunny -> Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
         WeatherKind.ClearNight -> Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
         WeatherKind.PartlyCloudy ->

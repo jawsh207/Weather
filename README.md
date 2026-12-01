@@ -2,7 +2,7 @@
 
 A forecast app for Android 16 and later, for the United States. It shows the forecast for where
 the phone is, in the style of the stock Pixel weather app: a large temperature, the next 24 hours,
-a 10-day range list, and cards for UV, air quality, wind, humidity, visibility and pressure.
+a 7-day range list, and cards for UV, air quality, wind, humidity, visibility and pressure.
 
 - **Official sources.** Forecasts, observations and alerts come from the National Weather
   Service. UV comes from the EPA, air quality from the EPA's AirNow service, and county names from
@@ -28,7 +28,7 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   name a city), and when the forecast was last updated.
 - **Alerts:** any active warning or watch for the place, shown in red above the forecast.
 - **Next 24 hours:** each hour's sky, temperature and chance of rain, scrolling sideways.
-- **10-day forecast:** each day's sky, chance of rain, low and high. The bar shows where that
+- **7-day forecast:** each day's sky, chance of rain, low and high. The bar shows where that
   day's range sits across the week.
 - **Detail cards:** today's UV peak, the current air quality, wind, humidity, visibility,
   pressure, precipitation, and sunrise or moon each open a full page with a chart or scale and a

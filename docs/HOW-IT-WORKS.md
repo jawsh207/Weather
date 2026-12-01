@@ -25,7 +25,7 @@ again in Settings.
 | Screen | What it shows | File |
 | --- | --- | --- |
 | Start | Asks for location once, then loads the forecast, and switches between the three screens | `MainActivity.kt` |
-| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the 10-day list, detail cards and notes | `ui/WeatherScreen.kt` |
+| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the 7-day list, detail cards and notes | `ui/WeatherScreen.kt` |
 | Search | A text box for a street address, and the matching places to pick from | `ui/SearchScreen.kt` |
 | Settings | Units, the place the forecast follows, the data sources and the version | `ui/SettingsScreen.kt` |
 | Top bar parts | The search pill and the back-arrow bar used by the other screens | `ui/components/TopBars.kt` |
@@ -50,7 +50,7 @@ again in Settings.
 
 | Information | Service | File |
 | --- | --- | --- |
-| Forecast for the next 10 days, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
+| Forecast for the next 7 days, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
 | Current temperature, humidity, wind, pressure and visibility | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Visibility, humidity and pressure for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |

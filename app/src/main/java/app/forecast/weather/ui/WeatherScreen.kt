@@ -101,7 +101,7 @@ import app.forecast.weather.ui.components.WeatherBackdrop
 /**
  * The forecast screen, laid out like the stock Pixel weather page. The search bar and the Settings
  * button sit at the top, as in Calendar. Below them: the place and its update time, the
- * temperature large, alerts, the next 24 hours, precipitation, the 10-day range list and the detail
+ * temperature large, alerts, the next 24 hours, precipitation, the 7-day range list and the detail
  * cards. Tapping a card or row opens a sheet with more about it. [onSearch] opens the search
  * screen, [onSettings] opens settings, [onRefresh] reloads the forecast and [onGrant] asks for the
  * location permission.
@@ -375,16 +375,17 @@ private fun PrecipRow(label: String, value: String) {
     }
 }
 
-/** The 10-day list: each day's sky, chance of rain, and its low and high on a shared range bar. */
+/** The 7-day list: each day's sky, chance of rain, and its low and high on a shared range bar. */
 @Composable
 private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit) {
     val low = days.mapNotNull { it.low }.minOrNull() ?: 0
     val high = days.mapNotNull { it.high }.maxOrNull() ?: low
     val span = (high - low).coerceAtLeast(1)
     GroupedCard {
-        SectionLabel("10-day forecast")
-        days.forEachIndexed { index, day ->
-            val label = if (index == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        SectionLabel("7-day forecast")
+        // The first entry at night is only the overnight low, which today's row already covers.
+        days.filterNot { it.high == null && it.date == LocalDate.now() }.forEach { day ->
+            val label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
             DayRow(day, label, units, low, span) {
                 onDetail(
                     Detail(
@@ -402,7 +403,7 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
     }
 }
 
-/** One row of the 10-day list. Tapping it shows the day's details. */
+/** One row of the 7-day list. Tapping it shows the day's details. */
 @Composable
 private fun DayRow(day: Day, label: String, units: Units, low: Int, span: Int, onClick: () -> Unit) {
     val dayLow = day.low ?: low
