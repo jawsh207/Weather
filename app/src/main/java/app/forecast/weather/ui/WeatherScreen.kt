@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -117,6 +119,8 @@ fun WeatherScreen(
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
     var page by remember { mutableStateOf<DetailPageKind?>(null) }
+    // Kept here, not in the list, so the scroll position survives opening a detail page and coming back.
+    val listState = rememberLazyListState()
     BackHandler(enabled = page != null) { page = null }
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
@@ -168,7 +172,7 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, units, onRefresh, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(state.forecast, units, onRefresh, listState, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
@@ -185,10 +189,12 @@ private fun ForecastContent(
     forecast: Forecast,
     units: Units,
     onRefresh: () -> Unit,
+    listState: LazyListState,
     onDetail: (Detail) -> Unit,
     onPage: (DetailPageKind) -> Unit,
 ) {
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
