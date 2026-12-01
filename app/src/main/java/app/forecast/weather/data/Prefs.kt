@@ -46,6 +46,13 @@ class Prefs(context: Context) {
         }
 
     /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
+    /** Whether the forecast shows its Notes card. Hidden by default; eight taps on the About card in Settings toggle it. */
+    var showNotes: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_NOTES, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_NOTES, value).apply()
+        }
+
     var refreshMinutes: Int
         get() = prefs.getInt(KEY_REFRESH, 60).takeIf { it in ForecastRefresh.OPTIONS } ?: 60
         set(value) {
@@ -72,6 +79,7 @@ class Prefs(context: Context) {
     private companion object {
         const val KEY_UNITS = "units"
         const val KEY_WIDGET_TRANSPARENT = "widget_transparent"
+        const val KEY_SHOW_NOTES = "show_notes"
         const val KEY_REFRESH = "refresh_minutes"
         const val KEY_DEVICE_LAT = "device_lat"
         const val KEY_DEVICE_LON = "device_lon"

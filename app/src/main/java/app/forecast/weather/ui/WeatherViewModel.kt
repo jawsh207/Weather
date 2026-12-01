@@ -49,6 +49,17 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     /** Whether home-screen widgets draw without a card behind them, changed from Settings. */
     val widgetTransparent: StateFlow<Boolean> = _widgetTransparent.asStateFlow()
 
+    private val _showNotes = MutableStateFlow(prefs.showNotes)
+
+    /** Whether the forecast shows its Notes card, changed by eight taps on the About card. */
+    val showNotes: StateFlow<Boolean> = _showNotes.asStateFlow()
+
+    /** Shows or hides the Notes card and saves the choice. */
+    fun setShowNotes(show: Boolean) {
+        prefs.showNotes = show
+        _showNotes.value = show
+    }
+
     /** Changes whether widgets have a card, saves it and redraws the widgets. */
     fun setWidgetTransparent(transparent: Boolean) {
         prefs.widgetTransparent = transparent

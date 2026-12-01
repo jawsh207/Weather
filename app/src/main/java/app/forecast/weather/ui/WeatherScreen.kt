@@ -116,6 +116,7 @@ fun WeatherScreen(
     onGrant: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    showNotes: Boolean = false,
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
     var page by remember { mutableStateOf<DetailPageKind?>(null) }
@@ -172,7 +173,7 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, units, onRefresh, listState, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(state.forecast, units, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
@@ -190,6 +191,7 @@ private fun ForecastContent(
     units: Units,
     onRefresh: () -> Unit,
     listState: LazyListState,
+    showNotes: Boolean,
     onDetail: (Detail) -> Unit,
     onPage: (DetailPageKind) -> Unit,
 ) {
@@ -206,7 +208,7 @@ private fun ForecastContent(
         item { PrecipitationCard(forecast, units, onPage) }
         item { DailyCard(forecast.daily, units, onDetail) }
         item { DetailGrid(forecast, units, onDetail, onPage) }
-        if (forecast.notes.isNotEmpty()) {
+        if (showNotes && forecast.notes.isNotEmpty()) {
             item { NotesCard(forecast.notes) }
         }
         item { Spacer(Modifier.height(16.dp)) }
