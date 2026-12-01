@@ -25,7 +25,7 @@ class WeatherRepository(private val airNowKey: String) {
 
         val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
         val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
-        val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS) }
+        val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS, lat, lon) }
         val gridLows = async(Dispatchers.IO) {
             grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridMinimums(url) }.getOrNull() } ?: emptyMap()
         }
@@ -61,7 +61,13 @@ class WeatherRepository(private val airNowKey: String) {
         val hoursList = hourly.await()
         val today = daysList.firstOrNull()
         val observed = observation.await()
-        val current = (observed ?: fallbackCurrent(hoursList, today))
+        val current = (observed?.let { reading ->
+            if (reading.condition.isNotBlank()) reading
+            else {
+                notes += "The station gave no condition, so it comes from this hour's forecast."
+                conditionFromForecast(reading, hoursList)
+            }
+        } ?: fallbackCurrent(hoursList, today))
             .copy(highF = today?.high ?: daysList.firstNotNullOfOrNull { it.high }, lowF = today?.low)
 
         val alertResult = alerts.await()
@@ -105,6 +111,15 @@ class WeatherRepository(private val airNowKey: String) {
             precipitation = precip,
             stationHistory = stationHistory,
         )
+    }
+
+    /**
+     * The station's [reading] with the condition and icon taken from the first forecast hour, for
+     * a station that sent no description. Every other reading stays the station's own.
+     */
+    private fun conditionFromForecast(reading: Current, hours: List<Hour>): Current {
+        val first = hours.firstOrNull() ?: return reading.copy(condition = "Unavailable")
+        return reading.copy(condition = first.kind.label(), kind = first.kind)
     }
 
     /**

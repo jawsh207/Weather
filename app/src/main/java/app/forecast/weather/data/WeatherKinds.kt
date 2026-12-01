@@ -22,7 +22,7 @@ fun kindOf(text: String, isDaytime: Boolean): WeatherKind {
 
 /**
  * A short name for a [WeatherKind], shown when the service gave no wording of its own (the
- * fallback when the nearest station has no reading).
+ * fallback when the nearest station has no reading, or a reading with no description).
  */
 fun WeatherKind.label(): String = when (this) {
     WeatherKind.Sunny -> "Sunny"

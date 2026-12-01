@@ -58,6 +58,15 @@ class ForecastParsingTest {
     }
 
     @Test
+    fun hoursAfterSunsetAreNight() {
+        // Brewer, Maine, on 1 December: the sun sets just before 4 PM.
+        assertEquals(false, NwsApi.isSunUp("2026-12-01T17:00:00-05:00", 44.80, -68.76))
+        assertEquals(false, NwsApi.isSunUp("2026-12-01T16:00:00-05:00", 44.80, -68.76))
+        assertEquals(true, NwsApi.isSunUp("2026-12-01T12:00:00-05:00", 44.80, -68.76))
+        assertEquals(false, NwsApi.isSunUp("2026-12-01T06:00:00-05:00", 44.80, -68.76))
+    }
+
+    @Test
     fun wordingBecomesAKind() {
         assertEquals(WeatherKind.Storm, kindOf("Thunderstorms", isDaytime = true))
         assertEquals(WeatherKind.Cloudy, kindOf("Mostly Cloudy", isDaytime = true))

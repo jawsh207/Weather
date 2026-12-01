@@ -122,7 +122,9 @@ object NwsApi {
         val hour = localTime(props.getString("timestamp")).hour
         return Current(
             tempF = tempC?.let { celsiusToF(it) },
-            condition = text.ifEmpty { "Unavailable" },
+            // Many automated stations leave the description empty; the caller then takes the
+            // condition from the forecast for this hour, so it's left empty here.
+            condition = text,
             kind = kindOf(text, isDaytime = hour in 6..19),
             humidity = number(props, "relativeHumidity")?.let { Math.round(it).toInt() },
             windMph = number(props, "windSpeed")?.let { kmhToMph(it) },
@@ -213,19 +215,38 @@ object NwsApi {
         return days
     }
 
-    /** The first [limit] hours of the hourly forecast. */
-    fun parseHourly(periods: JSONArray, limit: Int): List<Hour> {
+    /**
+     * The first [limit] hours of the hourly forecast. The NWS marks an hour as day or night on a
+     * fixed clock, about 6 AM to 6 PM, so with the place's [lat] and [lon] the sun or moon comes
+     * from whether the hour starts between the real sunrise and sunset instead.
+     */
+    fun parseHourly(periods: JSONArray, limit: Int, lat: Double? = null, lon: Double? = null): List<Hour> {
         val count = minOf(limit, periods.length())
         return (0 until count).map { i ->
             val p = periods.getJSONObject(i)
+            val start = p.getString("startTime")
+            val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"))
             Hour(
-                time = localTime(p.getString("startTime")),
+                time = localTime(start),
                 tempF = tempF(p),
                 precipChance = precipChance(p),
-                kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime")),
+                kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon)?.let { kindAt(kind, it) } ?: kind,
                 windMph = windFromText(p.optString("windSpeed")),
             )
         }
+    }
+
+    /**
+     * Whether the sun is up at [stamp], an NWS time with its offset, at ([lat], [lon]). Null on a
+     * day with no sunrise or sunset (far north in Alaska), where the NWS's own flag is kept.
+     */
+    internal fun isSunUp(stamp: String, lat: Double, lon: Double): Boolean? {
+        val time = OffsetDateTime.parse(stamp)
+        val sun = Astronomy.sun(time.toLocalDate(), lat, lon)
+        val rise = sun.sunrise ?: return null
+        val set = sun.sunset ?: return null
+        val instant = time.toInstant()
+        return !instant.isBefore(rise) && instant.isBefore(set)
     }
 
     /**
