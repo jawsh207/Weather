@@ -134,7 +134,7 @@ fun WeatherScreen(
         // The status bar icons follow the sky: light icons on a dark sky, dark icons on a light one.
         // Without a sky they follow the phone's theme.
         val view = LocalView.current
-        val darkIcons = if (skyShown && skyText != null) skyText == DARK_SKY_TEXT else !isSystemInDarkTheme()
+        val darkIcons = if (skyShown && skyText != null) skyText == Color(DARK_SKY_TEXT) else !isSystemInDarkTheme()
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
