@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.3
+
+Widgets
+- Widgets on the home screen redraw when the forecast refreshes or a widget setting changes.
+- Widget previews in the picker are centred and drawn at the same size as the placed widgets.
+
 ## 0.1.2
 
 Widgets
