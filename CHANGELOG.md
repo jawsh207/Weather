@@ -2,7 +2,7 @@
 
 What's new in each release of Weather. The newest is at the top.
 
-## Unreleased
+## 0.1.0
 
 Current conditions
 - The detail cards are cut into the favourite shapes from Dialtone and Contacts, and their icons sit in plain circles.
