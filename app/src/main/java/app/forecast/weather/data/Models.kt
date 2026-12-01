@@ -13,7 +13,8 @@ import java.time.LocalDateTime
 data class Place(val lat: Double, val lon: Double, val name: String)
 
 /** The kind of sky, used to pick the icon. Derived from the forecast's wording. */
-enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, Cloudy, Rain, Storm, Snow, Fog }
+/** The sky kinds. [PartlyCloudyNight] is partly cloudy after dark, drawn with a moon instead of a sun. */
+enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, Cloudy, Rain, Storm, Snow, Fog }
 
 /** One hour of the forecast. [precipChance] is a percentage, or null when the service gave none. */
 data class Hour(

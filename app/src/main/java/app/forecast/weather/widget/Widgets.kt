@@ -40,6 +40,7 @@ import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.isDaylight
+import app.forecast.weather.data.kindAt
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
@@ -123,10 +124,7 @@ private fun NoForecast(transparent: Boolean) {
  * The condition icon for now. The station can report "Clear" in daylight or at night, so the sun
  * or the moon is chosen from whether it's light outside, as the app's own screen does.
  */
-fun currentKind(forecast: Forecast): WeatherKind = when (forecast.current.kind) {
-    WeatherKind.Sunny, WeatherKind.ClearNight -> if (isDaylight(forecast)) WeatherKind.Sunny else WeatherKind.ClearNight
-    else -> forecast.current.kind
-}
+fun currentKind(forecast: Forecast): WeatherKind = kindAt(forecast.current.kind, isDaylight(forecast))
 
 /** Shows the temperature and icon, stacked when narrow and side by side when wider. Fills the widget. */
 class TemperatureWidget : GlanceAppWidget() {

@@ -65,6 +65,7 @@ class ForecastParsingTest {
         assertEquals(WeatherKind.Fog, kindOf("Patchy Fog", isDaytime = true))
         assertEquals(WeatherKind.PartlyCloudy, kindOf("Mostly Sunny", isDaytime = true))
         assertEquals(WeatherKind.ClearNight, kindOf("Clear", isDaytime = false))
+        assertEquals(WeatherKind.PartlyCloudyNight, kindOf("Mostly Clear", isDaytime = false))
         assertEquals(WeatherKind.Sunny, kindOf("Sunny", isDaytime = true))
     }
 

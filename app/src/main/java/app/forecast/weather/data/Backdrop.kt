@@ -22,13 +22,22 @@ enum class Body { Sun, Moon, None }
  * The backdrop for a sky, by day or night. Every kind has its own palette for day and for night,
  * and by day the sun sits behind the cloud, rain, snow or fog, while at night the moon does.
  */
+/**
+ * The kind to draw at this time of day. The station reports "Clear" or "Partly cloudy" in
+ * daylight or at night, so the sun and the moon swap with the time: a clear day shows the sun,
+ * a clear night the moon, and the same goes for partly cloudy.
+ */
+fun kindAt(kind: WeatherKind, isDay: Boolean): WeatherKind = when {
+    kind == WeatherKind.Sunny && !isDay -> WeatherKind.ClearNight
+    kind == WeatherKind.ClearNight && isDay -> WeatherKind.Sunny
+    kind == WeatherKind.PartlyCloudy && !isDay -> WeatherKind.PartlyCloudyNight
+    kind == WeatherKind.PartlyCloudyNight && isDay -> WeatherKind.PartlyCloudy
+    else -> kind
+}
+
+/** The sky to draw for a condition at a time of day: the gradient, the sun or moon, and the motif. */
 fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
-    // The station can say "Clear" in daylight or at night, so the sky follows the time of day.
-    val sky = when {
-        kind == WeatherKind.Sunny && !isDay -> WeatherKind.ClearNight
-        kind == WeatherKind.ClearNight && isDay -> WeatherKind.Sunny
-        else -> kind
-    }
+    val sky = kindAt(kind, isDay)
     val lit = if (isDay) Body.Sun else Body.Moon
     return when (sky) {
         WeatherKind.Sunny -> Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
@@ -36,6 +45,7 @@ fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
         WeatherKind.PartlyCloudy ->
             if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, Motif.FewClouds, lit)
             else Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, lit)
+        WeatherKind.PartlyCloudyNight -> Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, Body.Moon)
         WeatherKind.Cloudy ->
             if (isDay) Backdrop(0xFF5E6E7EL, 0xFFA3B1BEL, Motif.Clouds, lit)
             else Backdrop(0xFF1E2833L, 0xFF3A4856L, Motif.Clouds, lit)
@@ -118,5 +128,5 @@ fun isDaylight(forecast: Forecast, now: Instant = Instant.now()): Boolean {
     val rise = sun.sunrise
     val set = sun.sunset
     return if (rise != null && set != null) now.isAfter(rise) && now.isBefore(set)
-    else forecast.current.kind != WeatherKind.ClearNight
+    else forecast.current.kind != WeatherKind.ClearNight && forecast.current.kind != WeatherKind.PartlyCloudyNight
 }

@@ -53,6 +53,7 @@ class WeatherTileService : TileService() {
         WeatherKind.Sunny -> R.drawable.weather_sunny_mono
         WeatherKind.ClearNight -> R.drawable.weather_clear_night_mono
         WeatherKind.PartlyCloudy -> R.drawable.weather_partly_cloudy_mono
+        WeatherKind.PartlyCloudyNight -> R.drawable.weather_partly_cloudy_night_mono
         WeatherKind.Cloudy -> R.drawable.weather_cloudy_mono
         WeatherKind.Rain -> R.drawable.weather_rain_mono
         WeatherKind.Storm -> R.drawable.weather_storm_mono

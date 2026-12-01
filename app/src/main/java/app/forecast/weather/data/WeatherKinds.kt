@@ -13,7 +13,8 @@ fun kindOf(text: String, isDaytime: Boolean): WeatherKind {
         listOf("rain", "shower", "drizzle").any { it in t } -> WeatherKind.Rain
         listOf("fog", "haze", "smoke", "mist", "dust").any { it in t } -> WeatherKind.Fog
         "cloudy" in t || "overcast" in t -> WeatherKind.Cloudy
-        "partly" in t || "mostly sunny" in t || "mostly clear" in t || "few clouds" in t -> WeatherKind.PartlyCloudy
+        "partly" in t || "mostly sunny" in t || "mostly clear" in t || "few clouds" in t ->
+            if (isDaytime) WeatherKind.PartlyCloudy else WeatherKind.PartlyCloudyNight
         "sunny" in t || "clear" in t || "fair" in t -> if (isDaytime) WeatherKind.Sunny else WeatherKind.ClearNight
         else -> if (isDaytime) WeatherKind.Sunny else WeatherKind.ClearNight
     }
@@ -26,7 +27,7 @@ fun kindOf(text: String, isDaytime: Boolean): WeatherKind {
 fun WeatherKind.label(): String = when (this) {
     WeatherKind.Sunny -> "Sunny"
     WeatherKind.ClearNight -> "Clear"
-    WeatherKind.PartlyCloudy -> "Partly cloudy"
+    WeatherKind.PartlyCloudy, WeatherKind.PartlyCloudyNight -> "Partly cloudy"
     WeatherKind.Cloudy -> "Cloudy"
     WeatherKind.Rain -> "Rain"
     WeatherKind.Storm -> "Thunderstorms"

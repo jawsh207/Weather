@@ -20,6 +20,7 @@ fun WeatherKind.colourArtwork(): Int = when (this) {
     WeatherKind.Sunny -> R.drawable.weather_sunny
     WeatherKind.ClearNight -> R.drawable.weather_clear_night
     WeatherKind.PartlyCloudy -> R.drawable.weather_partly_cloudy
+    WeatherKind.PartlyCloudyNight -> R.drawable.weather_partly_cloudy_night
     WeatherKind.Cloudy -> R.drawable.weather_cloudy
     WeatherKind.Rain -> R.drawable.weather_rain
     WeatherKind.Storm -> R.drawable.weather_storm
