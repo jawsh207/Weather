@@ -11,3 +11,9 @@
     <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 -keep class * extends androidx.work.InputMerger { <init>(); }
+
+# Glance finds the widgets on the home screen by each widget's class name. The widget classes
+# all have the same shape, so R8 would merge them into one class, and refreshing any widget
+# then redrew every widget with the first one's layout. Keeping them and their receivers stops that.
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
