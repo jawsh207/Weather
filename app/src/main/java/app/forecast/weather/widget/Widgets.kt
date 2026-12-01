@@ -6,11 +6,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceComposable
+import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -22,7 +25,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.GlanceId
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -44,21 +46,24 @@ import java.util.Locale
 private val CardColour = Color(0xFF1B2433)
 private val WidgetText = Color.White
 
-/** The shared frame: a card, or nothing when the widget is set to transparent. */
+/**
+ * The shared frame: a card, or nothing when the widget is set to transparent. [inset] is the
+ * space between the edge and the content; small widgets use less so their content has room.
+ */
 @GlanceComposable
 @Composable
-private fun Frame(transparent: Boolean, content: @Composable () -> Unit) {
+private fun Frame(transparent: Boolean, inset: Int = 10, content: @Composable () -> Unit) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
             .then(if (transparent) GlanceModifier else GlanceModifier.background(CardColour))
-            .padding(12.dp),
+            .padding(inset.dp),
         contentAlignment = Alignment.Center,
     ) {
         content()
     }
 }
 
-/** A line of text in the widget's colour. */
+/** A line of text in the widget's colour. Lines are short so they never run off the widget. */
 @GlanceComposable
 @Composable
 private fun Line(text: String, size: Int = 14, bold: Boolean = false) {
@@ -72,7 +77,7 @@ private fun Line(text: String, size: Int = 14, bold: Boolean = false) {
     )
 }
 
-/** A weather icon from the app's colour artwork. */
+/** A weather icon from the app's colour artwork, drawn at [size] dp. */
 @GlanceComposable
 @Composable
 private fun Icon(kind: WeatherKind, size: Int) {
@@ -87,77 +92,96 @@ private fun Icon(kind: WeatherKind, size: Int) {
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
-/** The high and low on one line, such as "55°/29°". A day with no high shows the low only. */
+/** Today's high and low, such as "55°/29°". A missing high is left out. */
 private fun highLow(prefs: Prefs, high: Int?, low: Int?): String = listOfNotNull(
     high?.let { formatTemp(prefs.units, it) },
     low?.let { formatTemp(prefs.units, it) },
 ).joinToString("/")
 
-/** A widget that shows the current temperature and its icon. */
+/** The line shown when there's no forecast saved yet. */
+@GlanceComposable
+@Composable
+private fun NoForecast(transparent: Boolean) {
+    Frame(transparent) { Line("Open the app", 13) }
+}
+
+/** Shows the temperature and icon. Stacked when narrow, side by side when wider. */
 class TemperatureWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(forecast.current.kind, 36)
+            val size = LocalSize.current
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 6) {
+                if (size.width < 100.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(forecast.current.kind, 24)
+                    Line(formatTemp(prefs.units, forecast.current.tempF), 18, bold = true)
+                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(forecast.current.kind, 32)
                     Spacer(GlanceModifier.width(6.dp))
-                    Line(formatTemp(prefs.units, forecast.current.tempF), 28, bold = true)
+                    Line(formatTemp(prefs.units, forecast.current.tempF), 26, bold = true)
                 }
             }
         }
     }
 }
 
-/** The current conditions, the high and low, and when the forecast was updated. */
+/** The current conditions in one row: icon, condition and temperature, high and low, then feels-like and time. */
 class CurrentWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else CurrentBlock(forecast, prefs, iconSize = 56)
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 8) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(forecast.current.kind, 44)
+                    Spacer(GlanceModifier.width(8.dp))
+                    Column {
+                        Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", 16, bold = true)
+                        Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), 14)
+                    }
+                    Spacer(GlanceModifier.width(10.dp))
+                    Column {
+                        Line("Feels like ${formatTemp(prefs.units, forecast.current.feelsLikeF ?: forecast.current.tempF)}", 12)
+                        Line(clock(forecast.fetchedAt), 12)
+                    }
+                }
             }
         }
     }
 }
 
-/** The current block shared by the current and five-day widgets. */
-@GlanceComposable
-@Composable
-private fun CurrentBlock(forecast: Forecast, prefs: Prefs, iconSize: Int) {
-    val c = forecast.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(c.kind, iconSize)
-        Spacer(GlanceModifier.width(10.dp))
-        Column {
-            Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", 18, bold = true)
-            Line(highLow(prefs, c.highF, c.lowF), 14)
-            val feels = c.feelsLikeF ?: c.tempF
-            Line("Feels like ${formatTemp(prefs.units, feels)} · ${clock(forecast.fetchedAt)}", 12)
-        }
-    }
-}
-
-/** The current block above the next five days, each with its icon and high and low. */
+/** The current block above the next five days. */
 class FiveDayWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CurrentBlock(forecast, prefs, iconSize = 44)
-                    Spacer(GlanceModifier.size(8.dp))
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 8) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(forecast.current.kind, 40)
+                        Spacer(GlanceModifier.width(8.dp))
+                        Column {
+                            Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", 16, bold = true)
+                            Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), 13)
+                        }
+                    }
+                    Spacer(GlanceModifier.size(6.dp))
                     Row {
                         forecast.daily.take(5).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), 12)
-                                Icon(day.kind, 26)
+                                Icon(day.kind, 24)
                                 Line(highLow(prefs, day.high, day.low), 11)
                             }
                         }
@@ -168,19 +192,21 @@ class FiveDayWidget : GlanceAppWidget() {
     }
 }
 
-/** The next six hours, each with its time, icon and temperature. */
+/** The next six hours in one row: time, icon and temperature for each. */
 class HourlyWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else Row {
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 6) {
+                Row {
                     forecast.hourly.take(6).forEach { hour ->
                         Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                             Line(hour.time.format(DateTimeFormatter.ofPattern("h a", Locale.getDefault())), 11)
-                            Icon(hour.kind, 26)
+                            Icon(hour.kind, 22)
                             Line(formatTemp(prefs.units, hour.tempF), 12)
                         }
                     }
@@ -190,55 +216,42 @@ class HourlyWidget : GlanceAppWidget() {
     }
 }
 
-/** Today's chance of rain, the UV peak, and the air quality category. */
+/** Today's chance of rain and the UV peak, then the air quality category. */
 class RainAndUvWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else Row {
-                    Column(modifier = GlanceModifier.defaultWeight()) {
-                        Line("Rain today", 12)
-                        Line("${forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"}", 22, bold = true)
-                        Line("UV ${forecast.uvToday?.toString() ?: "--"}", 12)
-                    }
-                    Column(modifier = GlanceModifier.defaultWeight()) {
-                        Line("Air", 12)
-                        Line(forecast.airQuality?.category ?: "--", 16, bold = true)
-                    }
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 6) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Line("Rain ${forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}", 14, bold = true)
+                    Line("Air ${forecast.airQuality?.category ?: "--"}", 14)
                 }
             }
         }
     }
 }
 
-/** Sunrise and sunset for today, and the moon's phase and how much of it is lit. */
+/** Sunrise, sunset, and the moon's phase with how much of it is lit. */
 class SunAndMoonWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = Prefs(context)
         val forecast = ForecastStore(context).load()
         provideContent {
-            Frame(prefs.widgetTransparent) {
-                if (forecast == null) Line("Open the app", 13)
-                else {
-                    val today = LocalDate.now(ZoneId.systemDefault())
-                    val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
-                    val moon = Astronomy.moon(Instant.now())
-                    Row {
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Line("Sunrise", 12)
-                            Line(sun.sunrise?.let { clock(it) } ?: "--", 15, bold = true)
-                            Line("Sunset", 12)
-                            Line(sun.sunset?.let { clock(it) } ?: "--", 15, bold = true)
-                        }
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Line("Moon", 12)
-                            Line(moon.name, 15, bold = true)
-                            Line("${moon.illumination}% lit", 12)
-                        }
-                    }
+            if (forecast == null) NoForecast(prefs.widgetTransparent)
+            else Frame(prefs.widgetTransparent, inset = 6) {
+                val today = LocalDate.now(ZoneId.systemDefault())
+                val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
+                val moon = Astronomy.moon(Instant.now())
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Line("Sunrise ${sun.sunrise?.let { clock(it) } ?: "--"}", 12)
+                    Line("Sunset ${sun.sunset?.let { clock(it) } ?: "--"}", 12)
+                    Line("${moon.name} · ${moon.illumination}%", 12, bold = true)
                 }
             }
         }

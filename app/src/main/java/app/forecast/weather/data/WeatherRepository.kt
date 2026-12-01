@@ -52,7 +52,7 @@ class WeatherRepository(private val airNowKey: String) {
         val today = daysList.firstOrNull()
         val observed = observation.await()
         val current = (observed ?: fallbackCurrent(hoursList, today))
-            .copy(highF = today?.high, lowF = today?.low)
+            .copy(highF = today?.high ?: daysList.firstNotNullOfOrNull { it.high }, lowF = today?.low)
 
         val alertResult = alerts.await()
         val alertList = alertResult.getOrElse { notes += "Alerts couldn't be loaded."; emptyList() }
