@@ -18,12 +18,11 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.defaultWeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.appwidget.GlanceId
+import androidx.glance.GlanceId
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -66,7 +65,7 @@ private fun Line(text: String, size: Int = 14, bold: Boolean = false) {
     Text(
         text,
         style = TextStyle(
-            color = ColorProvider(day = WidgetText, night = WidgetText),
+            color = ColorProvider(WidgetText),
             fontSize = size.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         ),

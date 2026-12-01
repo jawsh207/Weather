@@ -12,7 +12,7 @@
     <string name="widget_hourly_label">Hourly forecast</string>
     <string name="widget_hourly_description">The next six hours.</string>
     <string name="widget_rainuv_label">Rain and UV</string>
-    <string name="widget_rainuv_description">Today's chance of rain, the UV peak and air quality.</string>
+    <string name="widget_rainuv_description">Chance of rain today, the UV peak and air quality.</string>
     <string name="widget_sunmoon_label">Sun and moon</string>
     <string name="widget_sunmoon_description">Sunrise, sunset and the moon phase.</string>
 </resources>

@@ -1,6 +1,7 @@
 package app.forecast.weather.data
 
 import android.content.Context
+import app.forecast.weather.widget.WidgetRefresh
 import java.io.File
 
 /**
