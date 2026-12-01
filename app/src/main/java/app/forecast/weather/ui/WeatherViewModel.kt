@@ -148,10 +148,11 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         refresh()
     }
 
-    /** Changes the units and saves the choice. */
+    /** Changes the units, saves the choice and redraws the widgets in the new units. */
     fun setUnits(units: Units) {
         prefs.units = units
         _units.value = units
+        WidgetRefresh.request(getApplication<Application>())
     }
 
     /** Changes how often the forecast refreshes in the background, and saves the choice. */
