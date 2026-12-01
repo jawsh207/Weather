@@ -1,0 +1,89 @@
+name: Release
+
+# Run by hand with "Build release". Tests the code, builds a signed release APK, and publishes it
+# as a GitHub release tagged from version.txt. The release notes are the newest section of
+# CHANGELOG.md. The signing key comes from the WEATHER_KEYSTORE_BASE64 secret and its three
+# companion secrets, and the key file is deleted from the runner when the build ends.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Pinned: ubuntu-24.04 ships the Android SDK preinstalled.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      AIRNOW_API_KEY: ${{ secrets.AIRNOW_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check code descriptions
+        run: python3 scripts/check-docs.py
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:?Android SDK not found on this runner}"
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Work out the release tag and notes
+        id: release
+        run: |
+          code=$(sed -n 1p version.txt | tr -d '[:space:]')
+          name=$(sed -n 2p version.txt | tr -d '[:space:]')
+          echo "tag=v${name}-${code}" >> "$GITHUB_OUTPUT"
+          echo "apk=weather-v${name}-${code}.apk" >> "$GITHUB_OUTPUT"
+          # The newest section: from the first "## " heading up to the next one.
+          awk 'BEGIN{n=0} /^## /{n++; if(n==2) exit} n>=1' CHANGELOG.md > release-notes.md
+          test -s release-notes.md || { echo "CHANGELOG.md has no section for this release"; exit 1; }
+
+      - name: Decode the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WEATHER_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo "WEATHER_KEYSTORE_BASE64 is not set"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/weather-release.jks"
+          echo "WEATHER_KEYSTORE_PATH=$RUNNER_TEMP/weather-release.jks" >> "$GITHUB_ENV"
+
+      - name: Test and build the signed release APK
+        env:
+          WEATHER_KEYSTORE_PASSWORD: ${{ secrets.WEATHER_KEYSTORE_PASSWORD }}
+          WEATHER_KEY_ALIAS: ${{ secrets.WEATHER_KEY_ALIAS }}
+          WEATHER_KEY_PASSWORD: ${{ secrets.WEATHER_KEY_PASSWORD }}
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain
+
+      - name: Delete the signing key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/weather-release.jks"
+
+      - name: Check the APK is signed
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -f "$apk" || { echo "No signed APK was built"; exit 1; }
+          cp "$apk" "${{ steps.release.outputs.apk }}"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.release.outputs.tag }}" "${{ steps.release.outputs.apk }}" \
+            --title "Weather ${{ steps.release.outputs.tag }}" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA"

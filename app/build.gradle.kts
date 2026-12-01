@@ -36,8 +36,22 @@ android {
     // return empty defaults instead of failing.
     testOptions { unitTests.isReturnDefaultValues = true }
 
+    // The release key comes from the environment (set in the release workflow from repository
+    // secrets). Without it the release build is left unsigned, so local builds still work.
+    signingConfigs {
+        create("release") {
+            System.getenv("WEATHER_KEYSTORE_PATH")?.let { path ->
+                storeFile = file(path)
+                storePassword = System.getenv("WEATHER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WEATHER_KEY_ALIAS")
+                keyPassword = System.getenv("WEATHER_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = if (System.getenv("WEATHER_KEYSTORE_PATH") != null) signingConfigs.getByName("release") else null
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
