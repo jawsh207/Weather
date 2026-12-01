@@ -210,6 +210,21 @@ object NwsApi {
     fun periods(url: String): JSONArray =
         JSONObject(Http.get(url, GEO_JSON)).getJSONObject("properties").getJSONArray("periods")
 
+    /**
+     * The first and last few periods as text for the Debug Notes card: count, then each period's
+     * name, day or night, and temperature. The end shows whether the list stops early.
+     */
+    fun describePeriods(periods: JSONArray): String {
+        val n = periods.length()
+        fun one(i: Int): String {
+            val p = periods.getJSONObject(i)
+            return "${p.optString("name")} ${if (p.getBoolean("isDaytime")) "day" else "night"} ${tempF(p)}°"
+        }
+        val head = (0 until minOf(n, 8)).map { one(it) }
+        val tail = if (n > 12) (n - 4 until n).map { one(it) } else emptyList()
+        return "$n periods: " + (head + tail).joinToString(" | ")
+    }
+
     /** A period's temperature in °F, converting when the service gives °C. */
     private fun tempF(p: JSONObject): Int {
         val t = p.getInt("temperature")

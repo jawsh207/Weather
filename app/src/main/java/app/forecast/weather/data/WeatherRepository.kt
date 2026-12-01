@@ -23,7 +23,8 @@ class WeatherRepository(private val airNowKey: String) {
         val notes = mutableListOf<String>()
         val grid = withContext(Dispatchers.IO) { NwsApi.grid(lat, lon) }
 
-        val daily = async(Dispatchers.IO) { NwsApi.parseDaily(NwsApi.periods(grid.forecastUrl)) }
+        val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
+        val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
         val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS) }
         val observation = async(Dispatchers.IO) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
@@ -48,6 +49,7 @@ class WeatherRepository(private val airNowKey: String) {
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
         val daysList = daily.await()
+        notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
         val hoursList = hourly.await()
         val today = daysList.firstOrNull()
         val observed = observation.await()
