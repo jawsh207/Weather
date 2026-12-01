@@ -115,7 +115,7 @@ class TemperatureWidget : GlanceAppWidget() {
         provideContent {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
+            else Frame(prefs.widgetTransparent, inset = 3) {
                 if (size.width < 100.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(forecast.current.kind, 24)
                     Line(formatTemp(prefs.units, forecast.current.tempF), 18, bold = true)
@@ -129,7 +129,7 @@ class TemperatureWidget : GlanceAppWidget() {
     }
 }
 
-/** The current conditions in one row: icon, condition and temperature, high and low, then feels-like and time. */
+/** The current conditions: the icon on the left, with the condition and temperature, high and low, feels-like and the update time stacked beside it. */
 class CurrentWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
@@ -138,18 +138,17 @@ class CurrentWidget : GlanceAppWidget() {
         val forecast = ForecastStore(context).load()
         provideContent {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 8) {
+            else Frame(prefs.widgetTransparent, inset = 6) {
+                val c = forecast.current
+                val stamp = forecast.fetchedAt.atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(forecast.current.kind, 44)
+                    Icon(c.kind, 52)
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
-                        Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", 16, bold = true)
-                        Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), 14)
-                    }
-                    Spacer(GlanceModifier.width(10.dp))
-                    Column {
-                        Line("Feels like ${formatTemp(prefs.units, forecast.current.feelsLikeF ?: forecast.current.tempF)}", 12)
-                        Line(clock(forecast.fetchedAt), 12)
+                        Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", 20)
+                        Line(highLow(prefs, c.highF, c.lowF), 15)
+                        Line("Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp", 12)
                     }
                 }
             }
@@ -166,23 +165,24 @@ class FiveDayWidget : GlanceAppWidget() {
         val forecast = ForecastStore(context).load()
         provideContent {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 8) {
+            else Frame(prefs.widgetTransparent, inset = 4) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(forecast.current.kind, 40)
+                        Icon(forecast.current.kind, 48)
                         Spacer(GlanceModifier.width(8.dp))
                         Column {
                             Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", 16, bold = true)
                             Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), 13)
                         }
                     }
-                    Spacer(GlanceModifier.size(6.dp))
+                    Spacer(GlanceModifier.size(4.dp))
                     Row {
                         forecast.daily.take(5).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), 12)
-                                Icon(day.kind, 24)
-                                Line(highLow(prefs, day.high, day.low), 11)
+                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), 13)
+                                Icon(day.kind, 30)
+                                day.high?.let { Line(formatTemp(prefs.units, it), 13, bold = true) }
+                                Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", 13)
                             }
                         }
                     }
@@ -201,13 +201,13 @@ class HourlyWidget : GlanceAppWidget() {
         val forecast = ForecastStore(context).load()
         provideContent {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
+            else Frame(prefs.widgetTransparent, inset = 3) {
                 Row {
                     forecast.hourly.take(6).forEach { hour ->
                         Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Line(hour.time.format(DateTimeFormatter.ofPattern("h a", Locale.getDefault())), 11)
-                            Icon(hour.kind, 22)
-                            Line(formatTemp(prefs.units, hour.tempF), 12)
+                            Line(hour.time.format(DateTimeFormatter.ofPattern("ha", Locale.getDefault())), 12)
+                            Icon(hour.kind, 28)
+                            Line(formatTemp(prefs.units, hour.tempF), 13)
                         }
                     }
                 }
@@ -225,7 +225,7 @@ class RainAndUvWidget : GlanceAppWidget() {
         val forecast = ForecastStore(context).load()
         provideContent {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
+            else Frame(prefs.widgetTransparent, inset = 4) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Line("Rain ${forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}", 14, bold = true)
                     Line("Air ${forecast.airQuality?.category ?: "--"}", 14)
@@ -244,7 +244,7 @@ class SunAndMoonWidget : GlanceAppWidget() {
         val forecast = ForecastStore(context).load()
         provideContent {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 6) {
+            else Frame(prefs.widgetTransparent, inset = 4) {
                 val today = LocalDate.now(ZoneId.systemDefault())
                 val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
                 val moon = Astronomy.moon(Instant.now())
