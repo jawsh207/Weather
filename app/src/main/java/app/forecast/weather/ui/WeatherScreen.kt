@@ -55,6 +55,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import android.app.Activity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +96,7 @@ import java.util.Locale
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.onSkyText
+import app.forecast.weather.data.DARK_SKY_TEXT
 import app.forecast.weather.ui.components.WeatherBackdrop
 
 /**
@@ -120,8 +126,18 @@ fun WeatherScreen(
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val forecast = (state as? UiState.Ready)?.forecast
-        if (forecast != null && page == null) {
-            WeatherBackdrop(backdropFor(forecast.current.kind, isDaylight(forecast)), Modifier.fillMaxSize())
+        val skyShown = forecast != null && page == null
+        val skyText = if (forecast != null) Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast)))) else null
+        if (skyShown) {
+            WeatherBackdrop(backdropFor(forecast!!.current.kind, isDaylight(forecast)), Modifier.fillMaxSize())
+        }
+        // The status bar icons follow the sky: light icons on a dark sky, dark icons on a light one.
+        // Without a sky they follow the phone's theme.
+        val view = LocalView.current
+        val darkIcons = if (skyShown && skyText != null) skyText == DARK_SKY_TEXT else !isSystemInDarkTheme()
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
         }
         Column(
             Modifier
@@ -179,7 +195,8 @@ private fun ForecastContent(
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Header(forecast, onRefresh) }
+        val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
+        item { Header(forecast, onRefresh, skyText) }
         item { Hero(forecast, units) }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(forecast.hourly, units, onDetail) }
@@ -195,20 +212,20 @@ private fun ForecastContent(
 
 /** The place name, when the forecast was last updated, and the refresh button. */
 @Composable
-private fun Header(forecast: Forecast, onRefresh: () -> Unit) {
+private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
     val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
         .format(forecast.fetchedAt.atZone(ZoneId.systemDefault()))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(forecast.place.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+            Text(forecast.place.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = text)
             Text(
                 "Updated $time",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = text.copy(alpha = 0.85f),
             )
         }
         IconButton(onClick = onRefresh) {
-            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
+            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = text)
         }
     }
 }

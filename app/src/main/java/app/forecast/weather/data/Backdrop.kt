@@ -56,7 +56,8 @@ const val SKY_SCRIM = 0.40f
 /** The share of the screen height that the current conditions text covers, measured from the top. */
 const val TEXT_BAND = 0.5f
 
-private const val DARK_TEXT = 0xFF14181FL
+/** The near-black used for text and icons on light skies. */
+const val DARK_SKY_TEXT = 0xFF14181FL
 private const val WHITE_TEXT = 0xFFFFFFFFL
 
 /**
@@ -64,7 +65,7 @@ private const val WHITE_TEXT = 0xFFFFFFFFL
  * contrast across the band the text covers as high as possible.
  */
 fun onSkyText(backdrop: Backdrop): Long =
-    if (contrastAcrossBand(backdrop, WHITE_TEXT) >= contrastAcrossBand(backdrop, DARK_TEXT)) WHITE_TEXT else DARK_TEXT
+    if (contrastAcrossBand(backdrop, WHITE_TEXT) >= contrastAcrossBand(backdrop, DARK_SKY_TEXT)) WHITE_TEXT else DARK_SKY_TEXT
 
 /**
  * The lowest WCAG contrast ratio between [text] and the sky, sampled down the band the text covers.
