@@ -152,10 +152,12 @@ class CurrentWidget : GlanceAppWidget() {
                     .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
                 // The three lines together must fit the height minus the inset, so their sizes
                 // are fractions of the height that add up to less than it.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The text column takes the rest of the width, so the longest line has room and
+                // isn't clipped at its last character.
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(c.kind, scaled(size.height, 0.75f, 36, 84))
                     Spacer(GlanceModifier.width(8.dp))
-                    Column {
+                    Column(modifier = GlanceModifier.defaultWeight()) {
                         Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.26f, 14, 28), bold = true)
                         Line(highLow(prefs, c.highF, c.lowF), scaled(size.height, 0.2f, 12, 20))
                         Line("Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp", scaled(size.height, 0.18f, 11, 16))
@@ -164,6 +166,30 @@ class CurrentWidget : GlanceAppWidget() {
             }
         }
     }
+}
+
+/**
+ * Today and the next four days, one entry per date. The forecast can list a day twice (a night
+ * low and a day high), so entries for the same date are merged. Today's high and low fall back
+ * to the current values when the list has none for today.
+ */
+private fun fiveDays(forecast: Forecast): List<Day> {
+    val today = LocalDate.now(ZoneId.systemDefault())
+    return forecast.daily
+        .filter { !it.date.isBefore(today) }
+        .groupBy { it.date }
+        .toSortedMap()
+        .map { (date, parts) ->
+            val isToday = date == today
+            Day(
+                date = date,
+                high = parts.mapNotNull { it.high }.maxOrNull() ?: if (isToday) forecast.current.highF else null,
+                low = parts.mapNotNull { it.low }.minOrNull() ?: if (isToday) forecast.current.lowF else null,
+                precipChance = parts.mapNotNull { it.precipChance }.maxOrNull(),
+                kind = parts.first().kind,
+            )
+        }
+        .take(5)
 }
 
 /** The current block above the next five days, with the days filling the rest of the widget. */
@@ -189,7 +215,7 @@ class FiveDayWidget : GlanceAppWidget() {
                     }
                     Spacer(GlanceModifier.size(2.dp))
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
-                        forecast.daily.take(5).forEach { day ->
+                        fiveDays(forecast).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.1f, 11, 14))
                                 Icon(day.kind, scaled(size.height, 0.12f, 20, 36))
