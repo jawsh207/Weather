@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forecast.weather.data.WeatherKind
 
@@ -65,10 +68,10 @@ fun SectionLabel(text: String) {
 }
 
 /**
- * One of the detail cards (UV, air quality, wind and so on): a small title with an icon badge
- * beside it, the value large, and a line of caption under it. The card itself is cut into one of
- * the favourite Expressive shapes from Dialtone and Contacts, picked from the title so it stays
- * the same each time the screen redraws.
+ * One of the square detail cards (UV, air quality, wind and so on): an icon badge, the title, the
+ * value large, and a line of caption, all centred. The card is cut into one of the favourite
+ * Expressive shapes from Dialtone and Contacts, picked from the title so it stays the same each
+ * time the screen redraws. Square keeps those shapes from being stretched.
  */
 @Composable
 fun DetailTile(
@@ -81,25 +84,32 @@ fun DetailTile(
 ) {
     val shape = FAVORITE_SHAPES[(title.hashCode() and Int.MAX_VALUE) % FAVORITE_SHAPES.size].toShape()
     Surface(
-        modifier = modifier.height(136.dp).clip(shape).clickable(enabled = onClick != null) { onClick?.invoke() },
+        modifier = modifier.aspectRatio(1f).clip(shape).clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                DetailBadge(icon)
-            }
+        // Square tiles keep the shapes true. Content is centred and inset so it stays inside the curves.
+        Column(
+            Modifier.fillMaxSize().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            DetailBadge(icon)
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Text(value, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             if (caption != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    caption,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
