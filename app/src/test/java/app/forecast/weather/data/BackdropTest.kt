@@ -42,4 +42,18 @@ class BackdropTest {
         assertTrue(isDaylight(forecast(WeatherKind.Sunny), Instant.parse("2026-06-21T16:00:00Z")))
         assertFalse(isDaylight(forecast(WeatherKind.ClearNight), Instant.parse("2026-06-22T04:00:00Z")))
     }
+
+    @Test
+    fun overcastSkiesHaveTheSunByDayAndTheMoonAtNight() {
+        assertEquals(Body.Sun, backdropFor(WeatherKind.Cloudy, isDay = true).body)
+        assertEquals(Body.Moon, backdropFor(WeatherKind.Cloudy, isDay = false).body)
+        assertEquals(Body.Sun, backdropFor(WeatherKind.PartlyCloudy, isDay = true).body)
+        assertEquals(Body.Moon, backdropFor(WeatherKind.PartlyCloudy, isDay = false).body)
+    }
+
+    @Test
+    fun textOnADarkSkyIsWhiteAndOnALightSkyIsDark() {
+        assertEquals(0xFFFFFFFFL, onSkyText(backdropFor(WeatherKind.ClearNight, isDay = false)))
+        assertEquals(0xFF14181FL, onSkyText(Backdrop(0xFFF5F5F5L, 0xFFFFFFFFL, Motif.Clouds)))
+    }
 }

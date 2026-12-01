@@ -10,6 +10,8 @@ Current conditions
 - A "Feels like" temperature under the current temperature, from the station's heat index or wind chill. Shows the air temperature when the station reports neither.
 
 Sky
+- Overcast skies show the sun by day and the moon at night behind the clouds, rain, snow or fog, with separate day and night colours.
+- The current conditions text switches between white and near-black depending on how light the sky behind it is.
 - An animated sky behind the forecast screen, matching the weather and whether the sun is up. Cards are see-through over it.
 - A live wallpaper of the current sky, still and repainted every ten minutes. Set it from Settings.
 

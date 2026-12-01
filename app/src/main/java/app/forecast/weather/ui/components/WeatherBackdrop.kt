@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import app.forecast.weather.data.Backdrop
+import app.forecast.weather.data.Body
 import app.forecast.weather.data.Motif
 import kotlin.math.PI
 import kotlin.math.sin
@@ -47,6 +48,11 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
     val seeds = remember { SkySeeds() }
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(Color(backdrop.top), Color(backdrop.bottom))))
+        when (backdrop.body) {
+            Body.Sun -> drawSun(slow)
+            Body.Moon -> drawMoon()
+            Body.None -> Unit
+        }
         when (backdrop.motif) {
             Motif.Sun -> drawSun(slow)
             Motif.Stars -> drawStars(seeds.stars, slow)
@@ -90,6 +96,22 @@ private fun DrawScope.drawSun(phase: Float) {
         radius = radius,
         center = centre,
     )
+}
+
+/** A pale moon with a soft halo, high on the right where the sun sits by day. */
+private fun DrawScope.drawMoon() {
+    val centre = Offset(size.width * 0.8f, size.height * 0.14f)
+    val radius = size.width * 0.09f
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0x66EFF3FFL), Color(0x00EFF3FFL)),
+            center = centre,
+            radius = radius * 3f,
+        ),
+        radius = radius * 3f,
+        center = centre,
+    )
+    drawCircle(Color(0xFFEFF3FFL), radius = radius, center = centre)
 }
 
 /** Stars in the upper part of the sky, each twinkling at its own speed. */

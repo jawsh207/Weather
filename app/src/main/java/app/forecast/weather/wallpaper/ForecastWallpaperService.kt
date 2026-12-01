@@ -12,6 +12,7 @@ import android.os.Looper
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import app.forecast.weather.data.Backdrop
+import app.forecast.weather.data.Body
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Motif
 import app.forecast.weather.data.WeatherKind
@@ -91,19 +92,17 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
     canvas.drawRect(0f, 0f, w, h, paint)
     paint.shader = null
     val rnd = Random(SEED)
-    when (b.motif) {
-        Motif.Sun -> {
-            val cx = w * 0.8f
-            val cy = h * 0.14f
-            val r = w * 0.55f
-            paint.shader = RadialGradient(
-                cx, cy, r,
-                Color.argb(255, 255, 241, 176), Color.argb(0, 255, 241, 176),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawCircle(cx, cy, r, paint)
-            paint.shader = null
+    when (b.body) {
+        Body.Sun -> paintSunGlow(canvas, w, h, paint)
+        Body.Moon -> {
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(255, 239, 243, 255)
+            canvas.drawCircle(w * 0.8f, h * 0.14f, w * 0.09f, paint)
         }
+        Body.None -> Unit
+    }
+    when (b.motif) {
+        Motif.Sun -> paintSunGlow(canvas, w, h, paint)
         Motif.Stars -> repeat(STARS) {
             paint.style = Paint.Style.FILL
             paint.color = Color.argb(((0.4f + 0.6f * rnd.nextFloat()) * 255).toInt(), 255, 255, 255)
@@ -148,4 +147,18 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
     paint.style = Paint.Style.FILL
     paint.color = Color.argb(56, 0, 0, 0)
     canvas.drawRect(0f, 0f, w, h, paint)
+}
+
+/** The sun's glow, high on the right, as in the app's sky. */
+private fun paintSunGlow(canvas: Canvas, w: Float, h: Float, paint: Paint) {
+    val cx = w * 0.8f
+    val cy = h * 0.14f
+    val r = w * 0.55f
+    paint.shader = RadialGradient(
+        cx, cy, r,
+        Color.argb(255, 255, 241, 176), Color.argb(0, 255, 241, 176),
+        Shader.TileMode.CLAMP,
+    )
+    canvas.drawCircle(cx, cy, r, paint)
+    paint.shader = null
 }

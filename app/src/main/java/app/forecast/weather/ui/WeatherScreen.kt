@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -89,6 +90,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
+import app.forecast.weather.data.onSkyText
 import app.forecast.weather.ui.components.WeatherBackdrop
 
 /**
@@ -214,6 +216,8 @@ private fun Header(forecast: Forecast, onRefresh: () -> Unit) {
 /** The big temperature, the sky, and today's high and low. */
 @Composable
 private fun Hero(forecast: Forecast, units: Units) {
+    // The text sits on the sky, not on a card, so its colour follows the sky's brightness.
+    val text = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
     val c = forecast.current
     Column(
         Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -222,25 +226,26 @@ private fun Hero(forecast: Forecast, units: Units) {
         Text(
             formatTemp(units, c.tempF),
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, fontWeight = FontWeight.Light),
+            color = text,
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeatherIcon(c.kind, 48.dp)
             Spacer(Modifier.width(12.dp))
-            Text(c.condition, style = MaterialTheme.typography.titleMedium)
+            Text(c.condition, style = MaterialTheme.typography.titleMedium, color = text)
         }
         val range = listOfNotNull(
             c.highF?.let { "H:${formatTemp(units, it)}" },
             c.lowF?.let { "L:${formatTemp(units, it)}" },
         ).joinToString("   ")
         if (range.isNotEmpty()) {
-            Text(range, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(range, style = MaterialTheme.typography.bodyLarge, color = text)
         }
         val feels = c.feelsLikeF ?: c.tempF
         if (feels != null) {
             Text(
                 "Feels like ${formatTemp(units, feels)}",
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = text,
             )
         }
     }
