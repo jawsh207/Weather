@@ -2,6 +2,13 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.2
+
+Widgets
+- Switching between a card and a transparent background, or changing units, updates widgets already on the home screen.
+- Each widget has its own name in the widget picker, and every preview shows there instead of "Couldn't add widget".
+- The five-day widget uses more of its height, with less empty space above and below.
+
 ## 0.1.1
 
 Widgets
