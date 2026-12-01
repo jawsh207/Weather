@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -172,7 +173,7 @@ private fun TileGraphic(shape: Shape, fill: Float?, dial: Float?) {
                     val measure = PathMeasure()
                     measure.setPath(outline.path, true)
                     val partial = Path()
-                    measure.getSegment(0f, measure.getLength() * dial, partial, true)
+                    measure.getSegment(0f, measure.length * dial, partial, true)
                     drawPath(partial, progress, style = style)
                 }
             }
