@@ -33,7 +33,7 @@ again in Settings.
 | Cards and icons | The rounded cards, section headings and the icon for each sky | `ui/components/Cards.kt` |
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
 | Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |
-| Home-screen widgets | Six widgets read the saved forecast: temperature (1×1 up to 1×2), current conditions (5×1), five-day (5×2), hourly (5×1), rain and UV (2×1), sun and moon (2×1). They redraw after each refresh and setting change | `widget/Widgets.kt`, `widget/WidgetRefresh.kt`, `res/xml/widget_*.xml` |
+| Home-screen widgets | Six widgets read the saved forecast: temperature (1×1 up to 1×2), current conditions (5×1), five-day (5×2), hourly (5×1), rain and UV (2×1), sun and moon (2×1). They redraw after each refresh and setting change. Tapping a widget opens the app | `widget/Widgets.kt`, `widget/WidgetRefresh.kt`, `res/xml/widget_*.xml` |
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
 | Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped | `ui/components/DetailSheet.kt` |

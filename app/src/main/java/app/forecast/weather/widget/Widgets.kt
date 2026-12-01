@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceComposable
+import androidx.glance.action.actionStartActivity
+import androidx.glance.action.clickable
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -31,6 +33,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import app.forecast.weather.MainActivity
 import app.forecast.weather.data.Astronomy
 import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
@@ -52,13 +55,15 @@ private val WidgetText = Color.White
 
 /**
  * The shared frame: a card, or nothing when the widget is set to transparent. [inset] is the
- * space between the edge and the content. The content fills the whole widget.
+ * space between the edge and the content. The content fills the whole widget. A tap anywhere
+ * on the widget opens the app.
  */
 @GlanceComposable
 @Composable
 private fun Frame(transparent: Boolean, inset: Int = 4, content: @Composable () -> Unit) {
     Box(
         modifier = GlanceModifier.fillMaxSize()
+            .clickable(actionStartActivity<MainActivity>())
             .then(if (transparent) GlanceModifier else GlanceModifier.background(CardColour))
             .padding(inset.dp),
         contentAlignment = Alignment.Center,
