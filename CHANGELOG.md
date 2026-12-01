@@ -6,6 +6,7 @@ What's new in each release of Weather. The newest is at the top.
 
 Current conditions
 - The detail cards are cut into the favourite shapes from Dialtone and Contacts, and their icons sit in plain circles.
+- Detail cards show a level or a dial where they have one: humidity and visibility fill from the bottom, and UV, air quality, wind, pressure and the moon's light show an arc.
 - A "Feels like" temperature under the current temperature, from the station's heat index or wind chill. Shows the air temperature when the station reports neither.
 
 Sky

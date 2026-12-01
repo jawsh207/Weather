@@ -1,5 +1,6 @@
 package app.forecast.weather.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +86,8 @@ fun DetailTile(
     caption: String?,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    fill: Float? = null,
+    dial: Float? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val shape = FAVORITE_SHAPES[(title.hashCode() and Int.MAX_VALUE) % FAVORITE_SHAPES.size].toShape()
@@ -89,6 +97,8 @@ fun DetailTile(
         color = MaterialTheme.colorScheme.surfaceBright,
     ) {
         // Square tiles keep the shapes true. Content is centred and inset so it stays inside the curves.
+        Box(Modifier.fillMaxSize()) {
+        TileGraphic(fill, dial)
         Column(
             Modifier.fillMaxSize().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -111,6 +121,47 @@ fun DetailTile(
                     textAlign = TextAlign.Center,
                 )
             }
+        }
+        }
+    }
+}
+
+/**
+ * The level and dial drawn behind a detail card's text. [fill] rises from the bottom with a soft
+ * wavy top, like a liquid level; [dial] is an arc that sweeps three quarters of a circle. Either
+ * is skipped when null.
+ */
+@Composable
+private fun TileGraphic(fill: Float?, dial: Float?) {
+    val fillColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val progress = MaterialTheme.colorScheme.tertiary
+    Canvas(Modifier.fillMaxSize()) {
+        if (fill != null) {
+            val top = size.height * (1f - fill)
+            val wave = size.width / 3f
+            val bump = 6.dp.toPx()
+            val path = Path().apply {
+                moveTo(0f, size.height)
+                lineTo(0f, top)
+                var x = 0f
+                while (x < size.width) {
+                    quadraticTo(x + wave / 2f, top - bump, x + wave, top)
+                    x += wave
+                }
+                lineTo(size.width, size.height)
+                close()
+            }
+            drawPath(path, fillColor)
+        }
+        if (dial != null) {
+            val stroke = 8.dp.toPx()
+            val inset = 16.dp.toPx() + stroke / 2f
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+            val style = Stroke(width = stroke, cap = StrokeCap.Round)
+            drawArc(track, startAngle = 135f, sweepAngle = 270f, useCenter = false, topLeft = topLeft, size = arcSize, style = style)
+            drawArc(progress, startAngle = 135f, sweepAngle = 270f * dial, useCenter = false, topLeft = topLeft, size = arcSize, style = style)
         }
     }
 }

@@ -456,7 +456,19 @@ private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
 /** A value shown in a detail card, with its caption, its icon and what a tap shows. */
-private class Tile(val title: String, val value: String, val caption: String?, val icon: ImageVector, val detail: Detail)
+/**
+ * One detail card. [fill] is a level from 0 to 1 that rises from the bottom of the card, and [dial]
+ * is a 0 to 1 reading shown as an arc. Either is null when the card has no level to show.
+ */
+private class Tile(
+    val title: String,
+    val value: String,
+    val caption: String?,
+    val icon: ImageVector,
+    val detail: Detail,
+    val fill: Float? = null,
+    val dial: Float? = null,
+)
 
 /** The UV, air quality, wind, humidity, visibility, pressure, sun and moon cards, two to a row. */
 @Composable
@@ -478,6 +490,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Today's peak" to (uv?.toString() ?: "--"), "Level" to (uv?.let { uvCategory(it) } ?: "--")),
                 "The EPA's forecast peak for today. Higher numbers mean more risk of sunburn, so cover up and use sunscreen at 3 and above.",
             ),
+            dial = uv?.let { (it / 11f).coerceIn(0f, 1f) },
         ),
         Tile(
             "Air quality",
@@ -494,6 +507,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 ),
                 "AirNow's forecast for today, for the area around this place, not a reading from a monitor. The index runs from 0 to 500, and under 50 is good.",
             ),
+            dial = air?.aqi?.let { (it / 300f).coerceIn(0f, 1f) },
         ),
         Tile(
             "Wind",
@@ -505,6 +519,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Speed" to formatWind(units, c.windMph), "Direction" to (c.windDirection?.let { "From $it" } ?: "--")),
                 "Wind at the nearest weather station, or the forecast when no station is reporting.",
             ),
+            dial = c.windMph?.let { (it / 40f).coerceIn(0f, 1f) },
         ),
         Tile(
             "Humidity",
@@ -516,6 +531,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Relative humidity" to (c.humidity?.let { "$it%" } ?: "--")),
                 "How much water vapour the air holds, as a share of the most it could hold at this temperature.",
             ),
+            fill = c.humidity?.let { it / 100f },
         ),
         Tile(
             "Visibility",
@@ -527,6 +543,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Distance" to formatVisibility(units, c.visibilityMiles)),
                 "How far you can see clearly, as measured at the nearest weather station.",
             ),
+            fill = c.visibilityMiles?.let { (it / 10.0).toFloat().coerceIn(0f, 1f) },
         ),
         Tile(
             "Pressure",
@@ -538,6 +555,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Pressure" to formatPressure(units, c.pressureInHg)),
                 "Air pressure at the nearest weather station. Falling pressure often comes before worse weather.",
             ),
+            dial = c.pressureInHg?.let { ((it - 28.5) / 2.5).toFloat().coerceIn(0f, 1f) },
         ),
         Tile(
             "Sunrise",
@@ -564,6 +582,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                 listOf("Phase" to moon.name, "Lit" to "${moon.illumination}%"),
                 "Calculated from the average lunar cycle, so it can be off by about a day.",
             ),
+            dial = moon.illumination / 100f,
         ),
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -576,6 +595,8 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                         caption = tile.caption,
                         icon = tile.icon,
                         modifier = Modifier.weight(1f),
+                        fill = tile.fill,
+                        dial = tile.dial,
                         onClick = {
                             val kind = when (tile.title) {
                                 "Wind" -> DetailPageKind.Wind
