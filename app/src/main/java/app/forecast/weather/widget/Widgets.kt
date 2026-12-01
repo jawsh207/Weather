@@ -32,6 +32,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import app.forecast.weather.data.Astronomy
+import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
