@@ -51,7 +51,8 @@
 
         <receiver
             android:name=".widget.TemperatureWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_temperature_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -61,7 +62,8 @@
         </receiver>
         <receiver
             android:name=".widget.CurrentWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_current_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -71,7 +73,8 @@
         </receiver>
         <receiver
             android:name=".widget.FiveDayWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_fiveday_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -81,7 +84,8 @@
         </receiver>
         <receiver
             android:name=".widget.HourlyWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_hourly_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -91,7 +95,8 @@
         </receiver>
         <receiver
             android:name=".widget.RainAndUvWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_rainuv_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -101,7 +106,8 @@
         </receiver>
         <receiver
             android:name=".widget.SunAndMoonWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_sunmoon_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

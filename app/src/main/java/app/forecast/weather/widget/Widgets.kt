@@ -2,6 +2,9 @@ package app.forecast.weather.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,7 +52,39 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
+
+/**
+ * Tells widgets that are already drawn to read the settings and forecast again. Glance keeps a
+ * widget's drawing session running between updates, and an update only redraws that session, so
+ * anything read once at the start would stay as it was. Each widget watches [version] instead.
+ */
+object WidgetData {
+    private val _version = MutableStateFlow(0)
+
+    /** Goes up by one each time the forecast or a widget setting changes. */
+    val version: StateFlow<Int> = _version.asStateFlow()
+
+    /** Marks the saved forecast or widget settings as changed. */
+    fun changed() {
+        _version.value++
+    }
+}
+
+/**
+ * The settings and the saved forecast for a widget. The forecast is read from storage again
+ * whenever [WidgetData.changed] is called; the settings are read fresh on every redraw.
+ */
+@Composable
+private fun widgetData(context: Context): Pair<Prefs, Forecast?> {
+    val version by WidgetData.version.collectAsState()
+    val prefs = remember { Prefs(context) }
+    val forecast = remember(version) { ForecastStore(context).load() }
+    return prefs to forecast
+}
 
 /** The card behind the widget text, and the text colour on it. */
 private val CardColour = Color(0xFF1B2433)
@@ -131,9 +166,8 @@ class TemperatureWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 3) {
@@ -155,9 +189,8 @@ class CurrentWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
@@ -216,30 +249,30 @@ class FiveDayWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
-            else Frame(prefs.widgetTransparent, inset = 4) {
-                // Sized so the current block, the gap and the five day columns fit the height minus the inset.
+            else Frame(prefs.widgetTransparent, inset = 3) {
+                // Sized so the current block, the gap and the five day columns fill about 85% of the
+                // height, leaving a small even margin above and below. The side inset matches the hourly widget.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(currentKind(forecast), scaled(size.height, 0.25f, 30, 52))
+                        Icon(currentKind(forecast), scaled(size.height, 0.28f, 30, 72))
                         Spacer(GlanceModifier.width(8.dp))
                         Column {
-                            Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.13f, 14, 20), bold = true)
-                            Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), scaled(size.height, 0.1f, 12, 16))
+                            Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.12f, 14, 26), bold = true)
+                            Line(highLow(prefs, forecast.current.highF, forecast.current.lowF), scaled(size.height, 0.1f, 12, 22))
                         }
                     }
-                    Spacer(GlanceModifier.size(2.dp))
+                    Spacer(GlanceModifier.size(scaled(size.height, 0.06f, 2, 16).dp))
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
                         fiveDays(forecast).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.1f, 11, 14))
-                                Icon(day.kind, scaled(size.height, 0.12f, 20, 36))
-                                day.high?.let { Line(formatTemp(prefs.units, it), scaled(size.height, 0.1f, 12, 15), bold = true) }
-                                Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", scaled(size.height, 0.1f, 12, 15))
+                                Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.09f, 11, 20))
+                                Icon(day.kind, scaled(size.height, 0.16f, 20, 44))
+                                day.high?.let { Line(formatTemp(prefs.units, it), scaled(size.height, 0.1f, 12, 22), bold = true) }
+                                Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", scaled(size.height, 0.1f, 12, 22))
                             }
                         }
                     }
@@ -254,9 +287,8 @@ class HourlyWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 3) {
@@ -280,9 +312,8 @@ class RainAndUvWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
@@ -300,9 +331,8 @@ class SunAndMoonWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val forecast = ForecastStore(context).load()
         provideContent {
+            val (prefs, forecast) = widgetData(context)
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {

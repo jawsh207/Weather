@@ -28,9 +28,13 @@ object WidgetRefresh {
     }
 }
 
-/** Redraws every widget. Each widget reads the saved forecast and the widget settings itself. */
+/**
+ * Redraws every widget. Widgets already on screen are told to read the saved forecast and the
+ * widget settings again; the rest read them when they start.
+ */
 class WidgetUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        WidgetData.changed()
         allWidgets().forEach { it.updateAll(applicationContext) }
         TileService.requestListeningState(applicationContext, ComponentName(applicationContext, WeatherTileService::class.java))
         return androidx.work.ListenableWorker.Result.success()
