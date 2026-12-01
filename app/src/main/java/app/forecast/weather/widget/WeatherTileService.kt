@@ -33,7 +33,7 @@ class WeatherTileService : TileService() {
             tile.state = Tile.STATE_ACTIVE
             tile.label = "${current.condition} ${formatTemp(prefs.units, current.tempF)}"
             tile.subtitle = "Feels like ${formatTemp(prefs.units, current.feelsLikeF ?: current.tempF)}"
-            tile.icon = Icon.createWithResource(this, monoArtwork(current.kind))
+            tile.icon = Icon.createWithResource(this, monoArtwork(currentKind(forecast)))
         }
         tile.updateTile()
     }

@@ -39,6 +39,7 @@ import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
+import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
@@ -118,6 +119,15 @@ private fun NoForecast(transparent: Boolean) {
     Frame(transparent) { Line("Open the app", 13) }
 }
 
+/**
+ * The condition icon for now. The station can report "Clear" in daylight or at night, so the sun
+ * or the moon is chosen from whether it's light outside, as the app's own screen does.
+ */
+fun currentKind(forecast: Forecast): WeatherKind = when (forecast.current.kind) {
+    WeatherKind.Sunny, WeatherKind.ClearNight -> if (isDaylight(forecast)) WeatherKind.Sunny else WeatherKind.ClearNight
+    else -> forecast.current.kind
+}
+
 /** Shows the temperature and icon, stacked when narrow and side by side when wider. Fills the widget. */
 class TemperatureWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -130,10 +140,10 @@ class TemperatureWidget : GlanceAppWidget() {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 3) {
                 if (size.width < 100.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(forecast.current.kind, scaled(size.height, 0.4f, 24, 60))
+                    Icon(currentKind(forecast), scaled(size.height, 0.4f, 24, 60))
                     Line(formatTemp(prefs.units, forecast.current.tempF), scaled(size.height, 0.3f, 16, 34), bold = true)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(forecast.current.kind, scaled(size.height, 0.5f, 28, 80))
+                    Icon(currentKind(forecast), scaled(size.height, 0.5f, 28, 80))
                     Spacer(GlanceModifier.width(6.dp))
                     Line(formatTemp(prefs.units, forecast.current.tempF), scaled(size.height, 0.45f, 22, 60), bold = true)
                 }
@@ -165,7 +175,7 @@ class CurrentWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(c.kind, scaled(size.height, 0.75f, 36, 84))
+                    Icon(currentKind(forecast), scaled(size.height, 0.75f, 36, 84))
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
                         Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.26f, 14, 28), bold = true)
@@ -217,7 +227,7 @@ class FiveDayWidget : GlanceAppWidget() {
                 // Sized so the current block, the gap and the five day columns fit the height minus the inset.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(forecast.current.kind, scaled(size.height, 0.25f, 30, 52))
+                        Icon(currentKind(forecast), scaled(size.height, 0.25f, 30, 52))
                         Spacer(GlanceModifier.width(8.dp))
                         Column {
                             Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.13f, 14, 20), bold = true)
