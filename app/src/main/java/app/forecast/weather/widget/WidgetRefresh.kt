@@ -1,10 +1,12 @@
 package app.forecast.weather.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.service.quicksettings.TileService
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -31,22 +33,36 @@ object WidgetRefresh {
 /**
  * Redraws every widget. Widgets already on screen are told to read the saved forecast and the
  * widget settings again; the rest read them when they start.
+ *
+ * Each widget's copies are found from the system's own list for its receiver, rather than from
+ * Glance's saved record of which widget class belongs to which receiver. That record could be
+ * left wrong by an earlier build, and then no widget was redrawn.
  */
 class WidgetUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        val context = applicationContext
         WidgetData.changed()
-        allWidgets().forEach { it.updateAll(applicationContext) }
-        TileService.requestListeningState(applicationContext, ComponentName(applicationContext, WeatherTileService::class.java))
+        val system = AppWidgetManager.getInstance(context)
+        val glance = GlanceAppWidgetManager(context)
+        widgetReceivers().forEach { (widget, receiver) ->
+            system.getAppWidgetIds(ComponentName(context, receiver)).forEach { appWidgetId ->
+                // One widget failing to draw shouldn't stop the others.
+                runCatching { widget.update(context, glance.getGlanceIdBy(appWidgetId)) }
+            }
+        }
+        runCatching {
+            TileService.requestListeningState(context, ComponentName(context, WeatherTileService::class.java))
+        }
         return androidx.work.ListenableWorker.Result.success()
     }
 }
 
-/** Every widget the app offers, in the order they appear in the widget picker. */
-fun allWidgets(): List<GlanceAppWidget> = listOf(
-    TemperatureWidget(),
-    CurrentWidget(),
-    FiveDayWidget(),
-    HourlyWidget(),
-    RainAndUvWidget(),
-    SunAndMoonWidget(),
+/** Every widget the app offers with the receiver the manifest declares for it, in picker order. */
+fun widgetReceivers(): List<Pair<GlanceAppWidget, Class<out GlanceAppWidgetReceiver>>> = listOf(
+    TemperatureWidget() to TemperatureWidgetReceiver::class.java,
+    CurrentWidget() to CurrentWidgetReceiver::class.java,
+    FiveDayWidget() to FiveDayWidgetReceiver::class.java,
+    HourlyWidget() to HourlyWidgetReceiver::class.java,
+    RainAndUvWidget() to RainAndUvWidgetReceiver::class.java,
+    SunAndMoonWidget() to SunAndMoonWidgetReceiver::class.java,
 )

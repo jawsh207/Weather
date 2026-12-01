@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The picker preview, drawn at a typical widget size with the sizes the widget's own code picks there. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -6,45 +7,45 @@
     android:gravity="center"
     android:background="#FF1B2433"
     android:padding="3dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-<ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
-<FrameLayout android:layout_width="8dp" android:layout_height="wrap_content" />
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
+<ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
+<FrameLayout android:layout_width="8dp" android:layout_height="1dp" />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="26sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
 </LinearLayout>
 </LinearLayout>
-<FrameLayout android:layout_width="match_parent" android:layout_height="7dp" />
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+<FrameLayout android:layout_width="1dp" android:layout_height="14dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mon" android:textColor="#FFFFFFFF" android:textSize="11sp" />
-<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/weather_clear_night" android:contentDescription="@null" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="40°" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
-</LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tue" android:textColor="#FFFFFFFF" android:textSize="11sp" />
-<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/weather_clear_night" android:contentDescription="@null" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="37°" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mon" android:textColor="#FFFFFFFF" android:textSize="20sp" />
+<ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="40°" android:textColor="#FFFFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wed" android:textColor="#FFFFFFFF" android:textSize="11sp" />
-<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/weather_clear_night" android:contentDescription="@null" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="40°" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tue" android:textColor="#FFFFFFFF" android:textSize="20sp" />
+<ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/weather_sunny" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="37°" android:textColor="#FFFFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" android:textColor="#FFFFFFFF" android:textSize="11sp" />
-<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/weather_cloudy" android:contentDescription="@null" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="48°" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="34°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wed" android:textColor="#FFFFFFFF" android:textSize="20sp" />
+<ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="40°" android:textColor="#FFFFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="25°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fri" android:textColor="#FFFFFFFF" android:textSize="11sp" />
-<ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/weather_snow" android:contentDescription="@null" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="46°" android:textColor="#FFFFFFFF" android:textSize="12sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="28°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thu" android:textColor="#FFFFFFFF" android:textSize="20sp" />
+<ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/weather_cloudy" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="48°" android:textColor="#FFFFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="34°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fri" android:textColor="#FFFFFFFF" android:textSize="20sp" />
+<ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/weather_snow" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="46°" android:textColor="#FFFFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="28°" android:textColor="#FFFFFFFF" android:textSize="22sp" />
 </LinearLayout>
 </LinearLayout>
 </LinearLayout>
