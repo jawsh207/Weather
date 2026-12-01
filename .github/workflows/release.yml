@@ -7,6 +7,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Publish as a draft (not visible to others until you publish it)
+        type: boolean
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -83,7 +88,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          draft_flag=""
+          if [ "${{ inputs.draft }}" = "true" ]; then draft_flag="--draft"; fi
           gh release create "${{ steps.release.outputs.tag }}" "${{ steps.release.outputs.apk }}" \
             --title "Weather ${{ steps.release.outputs.tag }}" \
             --notes-file release-notes.md \
-            --target "$GITHUB_SHA"
+            --target "$GITHUB_SHA" $draft_flag

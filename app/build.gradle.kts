@@ -52,7 +52,9 @@ android {
     buildTypes {
         release {
             signingConfig = if (System.getenv("WEATHER_KEYSTORE_PATH") != null) signingConfigs.getByName("release") else null
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates the release build. The rules in proguard-rules.pro keep
+            // the classes that Glance and WorkManager look up by name.
+            isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
