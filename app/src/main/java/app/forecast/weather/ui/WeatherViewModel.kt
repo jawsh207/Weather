@@ -8,6 +8,7 @@ import app.forecast.weather.data.CensusApi
 import app.forecast.weather.data.DeviceLocation
 import app.forecast.weather.data.ForecastRefresh
 import app.forecast.weather.data.ForecastStore
+import app.forecast.weather.widget.WidgetRefresh
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Place
 import app.forecast.weather.data.Prefs
@@ -43,15 +44,16 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         ForecastRefresh.schedule(application, prefs.refreshMinutes, replace = false)
     }
 
-    private val _colourIcons = MutableStateFlow(prefs.colourIcons)
+    private val _widgetTransparent = MutableStateFlow(prefs.widgetTransparent)
 
-    /** Whether weather icons are drawn in colour, changed from Settings. */
-    val colourIcons: StateFlow<Boolean> = _colourIcons.asStateFlow()
+    /** Whether home-screen widgets draw without a card behind them, changed from Settings. */
+    val widgetTransparent: StateFlow<Boolean> = _widgetTransparent.asStateFlow()
 
-    /** Changes between colour and monochrome weather icons and saves the choice. */
-    fun setColourIcons(colour: Boolean) {
-        prefs.colourIcons = colour
-        _colourIcons.value = colour
+    /** Changes whether widgets have a card, saves it and redraws the widgets. */
+    fun setWidgetTransparent(transparent: Boolean) {
+        prefs.widgetTransparent = transparent
+        _widgetTransparent.value = transparent
+        WidgetRefresh.request(getApplication<Application>())
     }
 
     private val _refreshMinutes = MutableStateFlow(prefs.refreshMinutes)

@@ -16,15 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.AcUnit
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Grain
-import androidx.compose.material.icons.rounded.Thunderstorm
-import androidx.compose.material.icons.rounded.WbCloudy
-import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +39,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.forecast.weather.data.WeatherKind
 
 /**
  * A rounded card on surfaceBright, the way the stock weather app groups each block of
@@ -207,14 +197,3 @@ private fun DetailBadge(icon: ImageVector) {
     }
 }
 
-/** The icon for a [WeatherKind], drawn from the Material rounded set. */
-fun WeatherKind.icon(): ImageVector = when (this) {
-    WeatherKind.Sunny -> Icons.Rounded.WbSunny
-    WeatherKind.ClearNight -> Icons.Rounded.DarkMode
-    WeatherKind.PartlyCloudy -> Icons.Rounded.WbCloudy
-    WeatherKind.Cloudy -> Icons.Rounded.Cloud
-    WeatherKind.Rain -> Icons.Rounded.Grain
-    WeatherKind.Storm -> Icons.Rounded.Thunderstorm
-    WeatherKind.Snow -> Icons.Rounded.AcUnit
-    WeatherKind.Fog -> Icons.Rounded.Air
-}

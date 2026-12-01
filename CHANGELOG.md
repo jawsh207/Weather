@@ -27,7 +27,8 @@ Detail pages
 - Drag along a chart, or tap it, to read the value and time at that point.
 
 Icons
-- Colour weather icons, in the style of the stock Pixel weather app, drawn for this app. Settings can switch to monochrome.
+- Colour weather icons, in the style of the stock Pixel weather app, drawn for this app.
+- Six home-screen widgets: temperature, current conditions, five-day, hourly, rain and UV, and sun and moon. Settings chooses a card or a transparent background.
 
 Details
 - Tapping an alert, an hour, a day, the precipitation card or a detail card opens a sheet with more about it.

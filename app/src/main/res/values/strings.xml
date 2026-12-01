@@ -3,4 +3,16 @@
     <string name="app_name">Weather</string>
     <string name="wallpaper_label">Forecast sky</string>
     <string name="wallpaper_description">The current sky from the saved forecast</string>
+    <string name="widget_temperature_label">Temperature</string>
+    <string name="widget_temperature_description">Current temperature and its icon.</string>
+    <string name="widget_current_label">Current conditions</string>
+    <string name="widget_current_description">Current conditions, high and low, and when they were updated.</string>
+    <string name="widget_fiveday_label">Five-day forecast</string>
+    <string name="widget_fiveday_description">Current conditions and the next five days.</string>
+    <string name="widget_hourly_label">Hourly forecast</string>
+    <string name="widget_hourly_description">The next six hours.</string>
+    <string name="widget_rainuv_label">Rain and UV</string>
+    <string name="widget_rainuv_description">Today's chance of rain, the UV peak and air quality.</string>
+    <string name="widget_sunmoon_label">Sun and moon</string>
+    <string name="widget_sunmoon_description">Sunrise, sunset and the moon phase.</string>
 </resources>

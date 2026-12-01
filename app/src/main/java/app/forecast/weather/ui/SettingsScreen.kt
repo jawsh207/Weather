@@ -40,14 +40,14 @@ import app.forecast.weather.ui.components.SectionLabel
 @Composable
 fun SettingsScreen(
     units: Units,
-    colourIcons: Boolean,
     refreshMinutes: Int,
+    widgetTransparent: Boolean,
+    onWidgetTransparent: (Boolean) -> Unit,
     searchedPlace: Place?,
     airNowConfigured: Boolean,
     versionName: String,
     onUnits: (Units) -> Unit,
     onRefreshMinutes: (Int) -> Unit,
-    onColourIcons: (Boolean) -> Unit,
     onUseDeviceLocation: () -> Unit,
     foregroundAllowed: Boolean,
     onLiveWallpaper: () -> Unit,
@@ -74,10 +74,10 @@ fun SettingsScreen(
                 }
             }
             item {
-                SectionLabel("Icons")
+                SectionLabel("Widgets")
                 GroupedCard {
-                    ChoiceRow("Colour", selected = colourIcons) { onColourIcons(true) }
-                    ChoiceRow("Monochrome", selected = !colourIcons) { onColourIcons(false) }
+                    ChoiceRow("Card", selected = !widgetTransparent) { onWidgetTransparent(false) }
+                    ChoiceRow("Transparent", selected = widgetTransparent) { onWidgetTransparent(true) }
                 }
             }
             item {

@@ -84,7 +84,6 @@ import app.forecast.weather.ui.components.DetailTile
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.SearchPill
 import app.forecast.weather.ui.components.SectionLabel
-import app.forecast.weather.ui.components.LocalColourIcons
 import app.forecast.weather.ui.components.WeatherIcon
 import java.time.Duration
 import java.time.Instant
@@ -111,7 +110,6 @@ import app.forecast.weather.ui.components.WeatherBackdrop
 fun WeatherScreen(
     state: UiState,
     units: Units,
-    colourIcons: Boolean,
     onRefresh: () -> Unit,
     onGrant: () -> Unit,
     onSearch: () -> Unit,
@@ -122,7 +120,6 @@ fun WeatherScreen(
     BackHandler(enabled = page != null) { page = null }
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-        LocalColourIcons provides colourIcons,
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val forecast = (state as? UiState.Ready)?.forecast
@@ -240,23 +237,12 @@ private fun Hero(forecast: Forecast, units: Units) {
         Modifier.fillMaxWidth().padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Text(c.condition, style = MaterialTheme.typography.titleMedium, color = text)
         Text(
             formatTemp(units, c.tempF),
             style = MaterialTheme.typography.displayLarge.copy(fontSize = 96.sp, fontWeight = FontWeight.Light),
             color = text,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            WeatherIcon(c.kind, 48.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(c.condition, style = MaterialTheme.typography.titleMedium, color = text)
-        }
-        val range = listOfNotNull(
-            c.highF?.let { "H:${formatTemp(units, it)}" },
-            c.lowF?.let { "L:${formatTemp(units, it)}" },
-        ).joinToString("   ")
-        if (range.isNotEmpty()) {
-            Text(range, style = MaterialTheme.typography.bodyLarge, color = text)
-        }
         val feels = c.feelsLikeF ?: c.tempF
         if (feels != null) {
             Text(
@@ -264,6 +250,13 @@ private fun Hero(forecast: Forecast, units: Units) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = text,
             )
+        }
+        val range = listOfNotNull(
+            c.highF?.let { "H:${formatTemp(units, it)}" },
+            c.lowF?.let { "L:${formatTemp(units, it)}" },
+        ).joinToString("   ")
+        if (range.isNotEmpty()) {
+            Text(range, style = MaterialTheme.typography.bodyLarge, color = text)
         }
     }
 }

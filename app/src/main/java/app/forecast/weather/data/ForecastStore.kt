@@ -10,6 +10,7 @@ import java.io.File
  */
 class ForecastStore(context: Context) {
     private val file = File(context.filesDir, "forecast.json")
+    private val appContext = context.applicationContext
 
     /** Saves [forecast], replacing the one kept before. */
     fun save(forecast: Forecast) {
@@ -19,6 +20,7 @@ class ForecastStore(context: Context) {
             file.writeText(copy.readText())
             copy.delete()
         }
+        WidgetRefresh.request(appContext)
     }
 
     /** The saved forecast, or null when none has been saved or the saved copy can't be read. */

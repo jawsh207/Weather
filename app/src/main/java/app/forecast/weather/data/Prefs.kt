@@ -38,11 +38,11 @@ class Prefs(context: Context) {
             edit.apply()
         }
 
-    /** Whether weather icons are drawn in colour. Defaults to colour. */
-    var colourIcons: Boolean
-        get() = prefs.getBoolean(KEY_COLOUR_ICONS, true)
+    /** Whether home-screen widgets draw without a card behind them. Defaults to a card. */
+    var widgetTransparent: Boolean
+        get() = prefs.getBoolean(KEY_WIDGET_TRANSPARENT, false)
         set(value) {
-            prefs.edit().putBoolean(KEY_COLOUR_ICONS, value).apply()
+            prefs.edit().putBoolean(KEY_WIDGET_TRANSPARENT, value).apply()
         }
 
     /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
@@ -71,8 +71,8 @@ class Prefs(context: Context) {
 
     private companion object {
         const val KEY_UNITS = "units"
+        const val KEY_WIDGET_TRANSPARENT = "widget_transparent"
         const val KEY_REFRESH = "refresh_minutes"
-        const val KEY_COLOUR_ICONS = "colour_icons"
         const val KEY_DEVICE_LAT = "device_lat"
         const val KEY_DEVICE_LON = "device_lon"
         const val KEY_PLACE_NAME = "place_name"
