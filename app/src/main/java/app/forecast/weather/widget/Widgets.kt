@@ -158,16 +158,21 @@ class CurrentWidget : GlanceAppWidget() {
                     .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
                 // The three lines together must fit the height minus the inset, so their sizes
                 // are fractions of the height that add up to less than it.
-                // The text column takes the rest of the width, so the longest line has room and
-                // isn't clipped at its last character.
-                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // The row fills the width and centres its content. The spacer on the far side
+                // gives the longest line a little room, so its last character isn't clipped.
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Icon(c.kind, scaled(size.height, 0.75f, 36, 84))
                     Spacer(GlanceModifier.width(8.dp))
-                    Column(modifier = GlanceModifier.defaultWeight()) {
+                    Column {
                         Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.26f, 14, 28), bold = true)
                         Line(highLow(prefs, c.highF, c.lowF), scaled(size.height, 0.2f, 12, 20))
                         Line("Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp", scaled(size.height, 0.18f, 11, 16))
                     }
+                    Spacer(GlanceModifier.width(10.dp))
                 }
             }
         }
