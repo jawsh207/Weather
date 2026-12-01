@@ -101,7 +101,9 @@ private fun Frame(transparent: Boolean, inset: Int = 4, content: @Composable () 
     Box(
         modifier = GlanceModifier.fillMaxSize()
             .clickable(actionStartActivity<MainActivity>())
-            .then(if (transparent) GlanceModifier else GlanceModifier.background(CardColour))
+            // Always set a background, even a clear one. The launcher reapplies an update on top of
+            // the widget it already shows, so leaving the background out would keep the old card.
+            .background(if (transparent) Color.Transparent else CardColour)
             .padding(inset.dp),
         contentAlignment = Alignment.Center,
     ) {
