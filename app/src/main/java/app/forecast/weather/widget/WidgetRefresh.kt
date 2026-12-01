@@ -1,6 +1,8 @@
 package app.forecast.weather.widget
 
+import android.content.ComponentName
 import android.content.Context
+import android.service.quicksettings.TileService
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
@@ -30,6 +32,7 @@ object WidgetRefresh {
 class WidgetUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): androidx.work.ListenableWorker.Result {
         allWidgets().forEach { it.updateAll(applicationContext) }
+        TileService.requestListeningState(applicationContext, ComponentName(applicationContext, WeatherTileService::class.java))
         return androidx.work.ListenableWorker.Result.success()
     }
 }

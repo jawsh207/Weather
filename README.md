@@ -34,7 +34,7 @@ it shows a button to allow it. Use the refresh button to reload the forecast.
   pressure, precipitation, and sunrise or moon each open a full page with a chart or scale and a
   short explanation. Alerts, hours and days open a sheet.
 - **Icons:** colour icons in the style of the stock Pixel weather app, drawn for this app.
-- **Widgets:** six home-screen widgets (temperature, current conditions, five-day, hourly, rain and UV, sun and moon). Settings chooses a card or a transparent background for them.
+- **Widgets:** six home-screen widgets (temperature, current conditions, five-day, hourly, rain and UV, sun and moon). Settings chooses a card or a transparent background for them. A Quick Settings tile shows the current conditions and feels-like temperature.
 - **Details:** tap an alert, an hour, a day, the precipitation card or any detail card to see
   more about it.
 - **Precipitation:** today's chance of rain, and the rain and snow expected over the next 24 hours

@@ -34,6 +34,7 @@ again in Settings.
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
 | Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |
 | Home-screen widgets | Six widgets read the saved forecast: temperature (1×1 up to 1×2), current conditions (5×1), five-day (5×2), hourly (5×1), rain and UV (2×1), sun and moon (2×1). They redraw after each refresh and setting change. Tapping a widget opens the app | `widget/Widgets.kt`, `widget/WidgetRefresh.kt`, `res/xml/widget_*.xml` |
+| Quick Settings tile | A tile showing the current conditions as a white icon, with the feels-like temperature as its subtitle. Tapping it opens the app. It redraws with the widgets | `widget/WeatherTileService.kt`, `widget/WidgetRefresh.kt`, `AndroidManifest.xml` |
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
 | Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped | `ui/components/DetailSheet.kt` |

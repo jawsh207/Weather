@@ -3,6 +3,7 @@
     <string name="app_name">Weather</string>
     <string name="wallpaper_label">Forecast sky</string>
     <string name="wallpaper_description">The current sky from the saved forecast</string>
+    <string name="tile_weather_label">Weather</string>
     <string name="widget_temperature_label">Temperature</string>
     <string name="widget_temperature_description">Current temperature and its icon.</string>
     <string name="widget_current_label">Current conditions</string>
