@@ -5,16 +5,16 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="#FF1B2433"
-    android:padding="4dp">
+    android:padding="3dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
 <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/weather_partly_cloudy" android:contentDescription="@null" />
-<Space android:layout_width="8dp" android:layout_height="wrap_content" />
+<FrameLayout android:layout_width="8dp" android:layout_height="wrap_content" />
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="13sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mostly Clear 43°" android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="55°/29°" android:textColor="#FFFFFFFF" android:textSize="12sp" />
 </LinearLayout>
 </LinearLayout>
-<Space android:layout_width="match_parent" android:layout_height="2dp" />
+<FrameLayout android:layout_width="match_parent" android:layout_height="7dp" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">
 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mon" android:textColor="#FFFFFFFF" android:textSize="11sp" />
