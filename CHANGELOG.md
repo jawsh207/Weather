@@ -2,6 +2,14 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.1
+
+Widgets
+- Each widget keeps its own layout after the app refreshes. Before, widgets could switch to showing only the temperature until they were removed and added again.
+
+App
+- Back on the forecast returns to the home screen.
+
 ## 0.1.0
 
 Current conditions
