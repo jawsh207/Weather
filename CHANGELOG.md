@@ -2,6 +2,31 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.7
+
+Forecast
+- The 7-day forecast shows each day on two lines, daytime and night, each with its own conditions in the forecast's words, chance of rain, and the high or the low.
+- The last day's night, which the forecast doesn't reach, takes its conditions and chance of rain from the hour-by-hour data, as its low already did.
+- Days that have ended no longer stay in the 7-day forecast after midnight.
+- Tapping a day shows the sky and the chance of rain for the day and the night separately.
+- Now, at the start of the hourly forecast, matches the current conditions at the top of the screen and on the widgets: the same icon, wording and temperature.
+- Tapping an hour shows the forecast's own wording for its sky.
+- Each hour shows the sun or the moon by the real sunrise and sunset, judged at the middle of the hour.
+
+Icons
+- A new app icon, with a themed version that follows your wallpaper colours.
+- New weather icons in the style of the app icon.
+- 23 kinds of sky, up from 9. New: mostly cloudy, windy, haze, drizzle, showers, snow showers, sleet, freezing rain, rain and snow, and hail, with night versions wherever the sun or moon shows.
+- Partly cloudy, mostly cloudy and cloudy show one, two and three clouds.
+- A dry sky shows the windy icon when the wind reaches 25 mph.
+- The precipitation card and page name sleet, freezing rain, rain and snow, and hail when they're likely.
+
+Sky and wallpaper
+- Each new kind of sky has its own sky behind the forecast and on the live wallpaper: racing clouds and wind streaks for windy, fine drizzle, lighter showers under a few clouds, icy rain with a glaze for freezing rain, ice pellets for sleet, rain and snow together, hailstones and lightning for hail, and warm bands for haze.
+
+Widgets
+- Settings can switch the widgets to white weather icons.
+
 ## 0.1.6
 
 Current conditions
