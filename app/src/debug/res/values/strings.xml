@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names for dev builds, so they can be told apart from the official app when both are installed. -->
+<resources>
+    <string name="app_name">Weather Dev</string>
+    <string name="tile_weather_label">Weather Dev</string>
+    <string name="wallpaper_label">Forecast sky (dev)</string>
+</resources>

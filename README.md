@@ -74,6 +74,11 @@ Install JDK 21 and the Android SDK (Android 16 platform). Then:
 ./gradlew :app:assembleDebug       # debug APK in app/build/outputs/apk/debug/
 ```
 
+Debug builds are dev builds: they install as "Weather Dev" (`app.forecast.weather.dev`) beside the
+official app rather than replacing it, with their own settings, widgets and tile. They're signed
+with the throwaway key in `app/dev.keystore`, so each dev build installs over the previous one.
+The key isn't secret and is never used for releases.
+
 ### The AirNow key
 
 Get a key from AirNow and put it in `local.properties` in the project root. That file is
