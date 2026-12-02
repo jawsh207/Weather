@@ -39,6 +39,14 @@ android {
     // The release key comes from the environment (set in the release workflow from repository
     // secrets). Without it the release build is left unsigned, so local builds still work.
     signingConfigs {
+        // Dev builds are signed with a throwaway key kept in the repo, so each dev build installs
+        // over the last one. It isn't secret and signs nothing official.
+        create("dev") {
+            storeFile = file("dev.keystore")
+            storePassword = "weather-dev"
+            keyAlias = "dev"
+            keyPassword = "weather-dev"
+        }
         create("release") {
             System.getenv("WEATHER_KEYSTORE_PATH")?.let { path ->
                 storeFile = file(path)
@@ -50,6 +58,12 @@ android {
     }
 
     buildTypes {
+        // A separate app ID lets a dev build sit beside the official app instead of clashing with it.
+        debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            signingConfig = signingConfigs.getByName("dev")
+        }
         release {
             signingConfig = if (System.getenv("WEATHER_KEYSTORE_PATH") != null) signingConfigs.getByName("release") else null
             // R8 shrinks and obfuscates the release build. The rules in proguard-rules.pro keep
