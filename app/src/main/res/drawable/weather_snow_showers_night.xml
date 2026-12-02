@@ -4,12 +4,12 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <path android:pathData="M15.18,6.04A8,8 0 1,0 23.64,16.38A6.8,6.8 0 0,1 15.18,6.04Z" android:fillColor="#FFC53D"/>
-    <path android:pathData="M17.54,26.74L35.6,26.74A5.16,5.16 0 1,0 35.16,16.44A8.6,8.6 0 0,0 18.06,14.72A6.02,6.02 0 1,0 17.54,26.74Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M17.54,26.74L35.6,26.74A5.16,5.16 0 1,0 35.16,16.44A8.6,8.6 0 0,0 18.06,14.72A6.02,6.02 0 1,0 17.54,26.74Z">
+    <path android:pathData="M15.18,7.54A8,8 0 1,0 23.64,17.88A6.8,6.8 0 0,1 15.18,7.54Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M17.54,28.24L35.6,28.24A5.16,5.16 0 1,0 35.16,17.94A8.6,8.6 0 0,0 18.06,16.22A6.02,6.02 0 1,0 17.54,28.24Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M17.54,28.24L35.6,28.24A5.16,5.16 0 1,0 35.16,17.94A8.6,8.6 0 0,0 18.06,16.22A6.02,6.02 0 1,0 17.54,28.24Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="7.39" android:endX="0" android:endY="26.74" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+            <gradient android:type="linear" android:startX="0" android:startY="8.89" android:endX="0" android:endY="28.24" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
         </aapt:attr>
     </path>
-    <path android:pathData="M20,43.6L20,36.4M23.12,41.8L16.88,38.2M23.12,38.2L16.88,41.8M30,43.6L30,36.4M33.12,41.8L26.88,38.2M33.12,38.2L26.88,41.8" android:strokeColor="#4FB0F0" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M20,39.84L20,33.24M22.86,38.19L17.14,34.89M22.86,34.89L17.14,38.19M30,39.84L30,33.24M32.86,38.19L27.14,34.89M32.86,34.89L27.14,38.19" android:strokeColor="#4FB0F0" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
 </vector>
