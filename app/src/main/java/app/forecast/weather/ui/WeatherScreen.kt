@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
@@ -41,6 +39,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -65,6 +64,7 @@ import android.app.Activity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.forecast.weather.data.Alert
@@ -73,6 +73,7 @@ import app.forecast.weather.data.Day
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Hour
 import app.forecast.weather.data.Units
+import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.formatPrecip
 import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
@@ -428,20 +429,23 @@ private fun PrecipRow(label: String, value: String) {
     }
 }
 
-/** The 7-day list: each day's sky, chance of rain, and its low and high on a shared range bar. */
+/**
+ * The 7-day list. Each day takes two lines, the day's sky and high above the night's sky and low,
+ * each with its own wording and chance of rain.
+ */
 @Composable
 private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit) {
-    val low = days.mapNotNull { it.low }.minOrNull() ?: 0
-    val high = days.mapNotNull { it.high }.maxOrNull() ?: low
-    val span = (high - low).coerceAtLeast(1)
     GroupedCard {
         SectionLabel("7-day forecast")
         // Drop past days: a night period that began yesterday still lists yesterday's date after midnight.
         // The first entry at night is only the overnight low, which today's row already covers.
         val today = LocalDate.now()
-        days.filterNot { it.date.isBefore(today) || (it.high == null && it.date == today) }.forEach { day ->
+        val shown = days.filterNot { it.date.isBefore(today) || (it.high == null && it.date == today) }
+        shown.forEachIndexed { index, day ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-            DayRow(day, label, units, low, span) {
+            DayRow(day, label, units) {
+                val nightKind = day.nightKind ?: day.kind.takeIf { day.high == null }
                 onDetail(
                     Detail(
                         title = day.date.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())),
@@ -449,8 +453,10 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
                         lines = listOf(
                             "High" to (day.high?.let { formatTemp(units, it) } ?: "--"),
                             "Low" to (day.low?.let { formatTemp(units, it) } ?: "--"),
-                            "Sky" to day.kind.label(),
-                            "Chance of rain" to (day.precipChance?.let { "$it%" } ?: "--"),
+                            "Sky, day" to (if (day.high == null) "--" else day.dayCondition ?: day.kind.label()),
+                            "Sky, night" to (day.nightCondition ?: nightKind?.label() ?: "--"),
+                            "Chance of rain, day" to (dayChance(day)?.let { "$it%" } ?: "--"),
+                            "Chance of rain, night" to (nightChance(day)?.let { "$it%" } ?: "--"),
                             "Wind, day" to formatWindRange(units, day.dayWind),
                             "Wind, night" to formatWindRange(units, day.nightWind),
                         ),
@@ -462,6 +468,17 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
 }
 
 /**
+ * The day's own chance of rain. A forecast saved before the day and night chances were kept
+ * separately has only the shared one, which is the day's whenever the day gave one.
+ */
+private fun dayChance(day: Day): Int? =
+    if (day.high == null) null else day.dayChance ?: day.precipChance.takeIf { day.nightCondition == null }
+
+/** The night's own chance of rain; for a day that starts at night, the shared chance is the night's. */
+private fun nightChance(day: Day): Int? =
+    day.nightChance ?: day.precipChance.takeIf { day.high == null }
+
+/**
  * The weather service's full wording for [day], day and night, or null when it gave none. The
  * wording names its own units (°F and mph), whatever the app's units setting is.
  */
@@ -470,67 +487,74 @@ private fun forecastText(day: Day): String? =
         .joinToString("\n\n")
         .ifEmpty { null }
 
-/** One row of the 7-day list. Tapping it shows the day's details. */
+/**
+ * One day of the 7-day list: the day's line, then the night's. A day that starts at night has
+ * only the night's line. Tapping either shows the day's details.
+ */
 @Composable
-private fun DayRow(day: Day, label: String, units: Units, low: Int, span: Int, onClick: () -> Unit) {
-    val dayLow = day.low ?: low
-    val dayHigh = day.high ?: dayLow
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun DayRow(day: Day, label: String, units: Units, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
-        WeatherIcon(day.kind, 24.dp)
+        if (day.high != null) {
+            HalfDayLine(
+                lead = label,
+                kind = day.kind,
+                words = day.dayCondition ?: day.kind.label(),
+                chance = dayChance(day),
+                temp = formatTemp(units, day.high),
+                isNight = false,
+            )
+        }
+        // Forecasts saved before nights had their own sky show the night's line with the low only.
+        val nightKind = day.nightKind ?: day.kind.takeIf { day.high == null }
+        if (nightKind != null || day.low != null) {
+            HalfDayLine(
+                lead = if (day.high == null) label else "",
+                kind = nightKind,
+                words = day.nightCondition ?: nightKind?.label(),
+                chance = nightChance(day),
+                temp = day.low?.let { formatTemp(units, it) },
+                isNight = true,
+            )
+        }
+    }
+}
+
+/**
+ * One line of a day in the 7-day list: [lead] (the weekday, or blank under it), the sky's icon and
+ * wording, the chance of rain and the temperature. The night's line is drawn in the quieter color
+ * so the two halves read apart.
+ */
+@Composable
+private fun HalfDayLine(lead: String, kind: WeatherKind?, words: String?, chance: Int?, temp: String?, isNight: Boolean) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(lead, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
+        if (kind != null) WeatherIcon(kind, 24.dp) else Spacer(Modifier.size(24.dp))
         Text(
-            day.precipChance?.takeIf { it > 0 }?.let { "$it%" } ?: "",
+            words ?: "",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (isNight) quiet else MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+        )
+        Text(
+            chance?.takeIf { it > 0 }?.let { "$it%" } ?: "",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.width(44.dp),
             textAlign = TextAlign.Center,
         )
         Text(
-            day.low?.let { formatTemp(units, it) } ?: "",
+            temp ?: "",
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isNight) quiet else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.width(48.dp),
             textAlign = TextAlign.End,
         )
-        RangeBar(
-            start = (dayLow - low).toFloat() / span,
-            end = (dayHigh - low).toFloat() / span,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
-        Text(
-            day.high?.let { formatTemp(units, it) } ?: "",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.width(48.dp),
-        )
-    }
-}
-
-/**
- * A thin bar from [start] to [end] (each 0 to 1 across the week's range), drawn as two spacers
- * around a filled piece, so the day's range sits where it falls in the week.
- */
-@Composable
-private fun RangeBar(start: Float, end: Float, modifier: Modifier = Modifier) {
-    val s = start.coerceIn(0f, 0.98f)
-    val e = end.coerceIn(s + 0.02f, 1f)
-    Row(
-        modifier
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        if (s > 0f) Spacer(Modifier.weight(s))
-        Box(
-            Modifier
-                .weight(e - s)
-                .fillMaxHeight()
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-        )
-        if (e < 1f) Spacer(Modifier.weight(1f - e))
     }
 }
 

@@ -39,6 +39,9 @@ object ForecastJson {
                 .put("precipChance", d.precipChance.orNull()).put("kind", d.kind.name)
                 .put("dayText", d.dayText.orNull()).put("nightText", d.nightText.orNull())
                 .put("dayWind", d.dayWind?.let(::windJson).orNull()).put("nightWind", d.nightWind?.let(::windJson).orNull())
+                .put("dayCondition", d.dayCondition.orNull()).put("nightCondition", d.nightCondition.orNull())
+                .put("nightKind", d.nightKind?.name.orNull())
+                .put("dayChance", d.dayChance.orNull()).put("nightChance", d.nightChance.orNull())
         }))
         put("alerts", JSONArray(f.alerts.map { a ->
             JSONObject().put("event", a.event).put("headline", a.headline.orNull())
@@ -118,6 +121,11 @@ object ForecastJson {
                     nightText = d.stringOrNull("nightText"),
                     dayWind = d.optJSONObject("dayWind")?.let(::readWind),
                     nightWind = d.optJSONObject("nightWind")?.let(::readWind),
+                    dayCondition = d.stringOrNull("dayCondition"),
+                    nightCondition = d.stringOrNull("nightCondition"),
+                    nightKind = d.stringOrNull("nightKind")?.let { WeatherKind.valueOf(it) },
+                    dayChance = d.intOrNull("dayChance"),
+                    nightChance = d.intOrNull("nightChance"),
                 )
             },
             alerts = o.getJSONArray("alerts").objects { a ->

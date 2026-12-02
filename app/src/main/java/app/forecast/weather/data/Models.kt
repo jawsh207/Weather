@@ -47,8 +47,12 @@ data class WindRange(val direction: String?, val lowMph: Int, val highMph: Int)
 
 /**
  * One day of the forecast. [high] is null for a day that starts at night (a low only).
- * [dayText] and [nightText] are the weather service's full wording for the day and the night,
- * null for a part the list doesn't include. [dayWind] and [nightWind] are the forecast wind for each.
+ * [precipChance] is the day's chance of rain, or the night's when the day has none; [kind] is the
+ * day's sky, or the night's for a day that starts at night. [dayText] and [nightText] are the weather service's full
+ * wording for the day and the night, null for a part the list doesn't include. [dayWind] and
+ * [nightWind] are the forecast wind for each. The day and night fields after them describe each
+ * half on its own, for the 7-day list's two lines; they are null for a half the list doesn't
+ * include, and in forecasts saved before they existed.
  */
 data class Day(
     val date: LocalDate,
@@ -60,6 +64,16 @@ data class Day(
     val nightText: String? = null,
     val dayWind: WindRange? = null,
     val nightWind: WindRange? = null,
+    /** The service's short wording for the day's sky, such as "Mostly Sunny". */
+    val dayCondition: String? = null,
+    /** The service's short wording for the night's sky, such as "Mostly Cloudy". */
+    val nightCondition: String? = null,
+    /** The night's sky as an icon kind. */
+    val nightKind: WeatherKind? = null,
+    /** The day's chance of rain on its own, as a percentage. */
+    val dayChance: Int? = null,
+    /** The night's chance of rain on its own, as a percentage. */
+    val nightChance: Int? = null,
 )
 
 /** The conditions now. Values that a station didn't report are null. */

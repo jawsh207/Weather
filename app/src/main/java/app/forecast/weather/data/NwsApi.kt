@@ -266,6 +266,11 @@ object NwsApi {
                     nightText = night?.optString("detailedForecast")?.ifEmpty { null },
                     dayWind = windRange(p),
                     nightWind = night?.let { windRange(it) },
+                    dayCondition = p.optString("shortForecast").ifEmpty { null },
+                    nightCondition = night?.optString("shortForecast")?.ifEmpty { null },
+                    nightKind = night?.let { kindOf(it.getString("shortForecast"), isDaytime = false) },
+                    dayChance = precipChance(p),
+                    nightChance = night?.let { precipChance(it) },
                 )
                 i += if (night != null) 2 else 1
             } else {
@@ -277,6 +282,9 @@ object NwsApi {
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false),
                     nightText = p.optString("detailedForecast").ifEmpty { null },
                     nightWind = windRange(p),
+                    nightCondition = p.optString("shortForecast").ifEmpty { null },
+                    nightKind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                    nightChance = precipChance(p),
                 )
                 i += 1
             }
