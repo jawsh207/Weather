@@ -29,7 +29,7 @@ fun kindOf(text: String, isDaytime: Boolean, windMph: Int? = null): WeatherKind 
         has("drizzle") && !has("rain") -> WeatherKind.Drizzle
         rainy -> if (broken) dayOrNight(WeatherKind.Showers, WeatherKind.ShowersNight) else WeatherKind.Rain
         has("fog", "mist") -> WeatherKind.Fog
-        Regex("""\b(haze|hazy|smoke|smoky|dust|sand|ash)\b""").containsMatchIn(t) -> WeatherKind.Haze
+        Regex("""\b(haze|hazy|smoke|smoky|dust|sand|ash)\b""").containsMatchIn(t) -> dayOrNight(WeatherKind.Haze, WeatherKind.HazeNight)
         has("mostly cloudy", "considerable cloud", "broken clouds") ->
             dayOrNight(WeatherKind.MostlyCloudy, WeatherKind.MostlyCloudyNight)
         has("partly", "mostly sunny", "mostly clear", "few clouds", "scattered clouds") ->
@@ -59,6 +59,7 @@ private val DAY_FOR_NIGHT = mapOf(
     WeatherKind.MostlyCloudyNight to WeatherKind.MostlyCloudy,
     WeatherKind.ShowersNight to WeatherKind.Showers,
     WeatherKind.SnowShowersNight to WeatherKind.SnowShowers,
+    WeatherKind.HazeNight to WeatherKind.Haze,
 )
 
 /** This kind by day: the daytime twin of an after-dark kind, or the kind itself. */

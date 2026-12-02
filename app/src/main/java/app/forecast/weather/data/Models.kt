@@ -20,7 +20,7 @@ data class Place(val lat: Double, val lon: Double, val name: String)
  */
 enum class WeatherKind {
     Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, MostlyCloudy, MostlyCloudyNight, Cloudy,
-    Windy, Fog, Haze, Drizzle, Rain, Showers, ShowersNight, Storm, Snow, SnowShowers, SnowShowersNight,
+    Windy, Fog, Haze, HazeNight, Drizzle, Rain, Showers, ShowersNight, Storm, Snow, SnowShowers, SnowShowersNight,
     Sleet, FreezingRain, RainAndSnow, Hail,
 }
 
