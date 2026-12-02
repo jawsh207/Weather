@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.8
+
+Look
+- Colours now match your phone's Settings app: the page is a shade deeper, so cards stand out from it more clearly.
+- The search bar is white in light mode, like the one in Settings. Dark mode keeps its search bar as before.
+
 ## 0.1.7
 
 Forecast
