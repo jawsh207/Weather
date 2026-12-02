@@ -78,12 +78,16 @@ object NwsApi {
      * in that time. The wording is built from the grid's weather and sky cover the way the period
      * list words a night, such as "Mostly Cloudy then Chance Rain And Snow": the weather where
      * there is some, the sky where there is none, the first and last of these joined by "then".
+     * The icon also takes the night's strongest wind, so a dry, windy night shows the windy icon.
      */
     fun parseGridNights(props: JSONObject, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, GridNight> {
         val sky = parseCloudCover(props)
         if (sky.isEmpty()) return emptyMap()
         val chances = parseLayer(props, "probabilityOfPrecipitation") { value, _ -> Math.round(value).toInt() }
         val weather = parseWeather(props)
+        val winds = parseLayer(props, "windSpeed") { value, unit ->
+            if (unit.endsWith("mph") || unit.endsWith("mi_h-1")) Math.round(value).toInt() else kmhToMph(value)
+        }
         val covered = sky.minOf { it.first } to sky.maxOf { it.second }
         val nights = mutableMapOf<LocalDate, GridNight>()
         for (date in sky.map { it.first.atZone(zone).toLocalDate() }.toSortedSet()) {
@@ -99,7 +103,7 @@ object NwsApi {
             val words = nightWording(wet.map { it ?: skyWords })
             nights[date] = GridNight(
                 condition = words,
-                kind = kindOf(words, isDaytime = false),
+                kind = kindOf(words, isDaytime = false, windMph = winds.filter { it.first < to && it.second > from }.maxOfOrNull { it.third }),
                 chance = chances.filter { it.first < to && it.second > from }.maxOfOrNull { it.third },
             )
         }
