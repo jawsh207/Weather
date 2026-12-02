@@ -143,6 +143,9 @@ class ForecastParsingTest {
         assertEquals(false, NwsApi.isSunUp("2026-12-01T16:00:00-05:00", 44.80, -68.76))
         assertEquals(true, NwsApi.isSunUp("2026-12-01T12:00:00-05:00", 44.80, -68.76))
         assertEquals(false, NwsApi.isSunUp("2026-12-01T06:00:00-05:00", 44.80, -68.76))
+        // Sunrise in Bangor on December 21 is about 7:07, so the 7 AM hour is mostly daylight.
+        assertEquals(false, NwsApi.isSunUp("2026-12-21T07:00:00-05:00", 44.80, -68.76))
+        assertEquals(true, NwsApi.isSunUp("2026-12-21T07:00:00-05:00", 44.80, -68.76, minutesIn = 30))
     }
 
     @Test
