@@ -60,7 +60,15 @@ class WeatherRepository(private val airNowKey: String) {
         val thunder = layer(NwsApi::parseThunder)
         val visibility = layer(NwsApi::parseVisibility)
         val periodDays = daily.await()
-        val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
+        val nightsFromGrid = gridProps?.let { runCatching { NwsApi.parseGridNights(it) }.getOrNull() } ?: emptyMap()
+        val daysList = periodDays.map { day ->
+            val withLow = if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day
+            // A day with no night period takes the night's sky and chance from the grid data too.
+            val night = nightsFromGrid[day.date]
+            if (day.high != null && day.nightCondition == null && night != null) {
+                withLow.copy(nightCondition = night.condition, nightKind = night.kind, nightChance = night.chance)
+            } else withLow
+        }
         val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
         if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
