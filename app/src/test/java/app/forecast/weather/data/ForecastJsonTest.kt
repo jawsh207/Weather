@@ -24,7 +24,8 @@ class ForecastJsonTest {
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
         daily = listOf(
-            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain, dayText = "Rain. High near 52.", nightText = "Cloudy. Low around 35."),
+            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain, dayText = "Rain. High near 52.", nightText = "Cloudy. Low around 35.",
+                dayWind = WindRange("NW", 10, 15), nightWind = WindRange(null, 5, 5)),
             Day(LocalDate.of(2026, 12, 1), null, 31, null, WeatherKind.Fog),
         ),
         alerts = listOf(

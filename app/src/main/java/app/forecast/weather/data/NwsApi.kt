@@ -250,6 +250,8 @@ object NwsApi {
                     kind = kindOf(p.getString("shortForecast"), isDaytime = true),
                     dayText = p.optString("detailedForecast").ifEmpty { null },
                     nightText = night?.optString("detailedForecast")?.ifEmpty { null },
+                    dayWind = windRange(p),
+                    nightWind = night?.let { windRange(it) },
                 )
                 i += if (night != null) 2 else 1
             } else {
@@ -260,6 +262,7 @@ object NwsApi {
                     precipChance = precipChance(p),
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false),
                     nightText = p.optString("detailedForecast").ifEmpty { null },
+                    nightWind = windRange(p),
                 )
                 i += 1
             }
@@ -336,6 +339,16 @@ object NwsApi {
     private fun precipChance(p: JSONObject): Int? {
         val prob = p.optJSONObject("probabilityOfPrecipitation") ?: return null
         return if (prob.isNull("value")) null else prob.getInt("value")
+    }
+
+    /**
+     * A period's wind as a [WindRange], from a phrase such as "5 to 10 mph" and its direction.
+     * Null when the phrase has no number.
+     */
+    private fun windRange(p: JSONObject): WindRange? {
+        val speeds = Regex("""\d+""").findAll(p.optString("windSpeed")).map { it.value.toInt() }.toList()
+        if (speeds.isEmpty()) return null
+        return WindRange(p.optString("windDirection").ifEmpty { null }, speeds.min(), speeds.max())
     }
 
     /** The highest mph figure in a wind phrase such as "5 to 10 mph". */

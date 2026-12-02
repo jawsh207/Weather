@@ -39,6 +39,8 @@ class ForecastParsingTest {
         assertEquals(20, days[0].precipChance)
         assertEquals("Mostly sunny, with a high near 52.", days[0].dayText)
         assertEquals("Mostly clear, with a low around 38.", days[0].nightText)
+        assertEquals(WindRange("NW", 5, 10), days[0].dayWind)
+        assertEquals(WindRange(null, 3, 3), days[0].nightWind)
         assertNull(days[1].dayText)
         assertNull(days[1].nightText)
     }

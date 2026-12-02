@@ -36,9 +36,15 @@ data class Hour(
 )
 
 /**
+ * The wind for part of a day as the forecast words it, such as "NW 10 to 15 mph": the direction it
+ * comes from, and the lowest and highest speeds in mph (the same when only one is given).
+ */
+data class WindRange(val direction: String?, val lowMph: Int, val highMph: Int)
+
+/**
  * One day of the forecast. [high] is null for a day that starts at night (a low only).
  * [dayText] and [nightText] are the weather service's full wording for the day and the night,
- * null for a part the list doesn't include.
+ * null for a part the list doesn't include. [dayWind] and [nightWind] are the forecast wind for each.
  */
 data class Day(
     val date: LocalDate,
@@ -48,6 +54,8 @@ data class Day(
     val kind: WeatherKind,
     val dayText: String? = null,
     val nightText: String? = null,
+    val dayWind: WindRange? = null,
+    val nightWind: WindRange? = null,
 )
 
 /** The conditions now. Values that a station didn't report are null. */

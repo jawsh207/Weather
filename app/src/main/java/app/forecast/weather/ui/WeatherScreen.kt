@@ -78,6 +78,9 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.formatWindRange
+import app.forecast.weather.data.pressureTendency
+import app.forecast.weather.data.rainTiming
 import app.forecast.weather.data.label
 import app.forecast.weather.data.uvCategory
 import app.forecast.weather.ui.components.Detail
@@ -396,6 +399,9 @@ private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailP
     val todayChance = forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"
     GroupedCard(onClick = { onPage(DetailPageKind.Precipitation) }) {
         SectionLabel("Precipitation")
+        rainTiming(forecast.hourly.take(24))?.let {
+            Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 6.dp))
+        }
         PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
         PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
@@ -436,6 +442,8 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
                             "Low" to (day.low?.let { formatTemp(units, it) } ?: "--"),
                             "Sky" to day.kind.label(),
                             "Chance of rain" to (day.precipChance?.let { "$it%" } ?: "--"),
+                            "Wind, day" to formatWindRange(units, day.dayWind),
+                            "Wind, night" to formatWindRange(units, day.nightWind),
                         ),
                     ),
                 )
@@ -545,6 +553,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
     val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(forecast.fetchedAt)
     val uv = forecast.uvToday
+    val tendency = pressureTendency(forecast.stationHistory)
     val tiles = listOf(
         Tile(
             "UV index",
@@ -622,11 +631,11 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         Tile(
             "Pressure",
             formatPressure(units, c.pressureInHg),
-            null,
+            tendency?.trend?.label,
             Icons.Rounded.Speed,
             Detail(
                 "Pressure",
-                listOf("Pressure" to formatPressure(units, c.pressureInHg)),
+                listOf("Pressure" to formatPressure(units, c.pressureInHg), "Trend" to (tendency?.trend?.label ?: "--")),
                 "Air pressure at the nearest weather station. Falling pressure often comes before worse weather.",
             ),
             dial = c.pressureInHg?.let { ((it - 28.5) / 2.5).toFloat().coerceIn(0f, 1f) },

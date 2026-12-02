@@ -33,6 +33,8 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.pressureTendency
+import app.forecast.weather.data.rainTiming
 import app.forecast.weather.data.uvCategory
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
@@ -358,7 +360,19 @@ private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), null)
+    val tendency = pressureTendency(readings)
+    PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), tendency?.trend?.label)
+    tendency?.let { t ->
+        GroupedCard {
+            SectionLabel("What it may mean")
+            Text(t.trend.outlook, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Changed by ${formatPressureChange(units, t.changeInHg)} over the last 3 hours.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
     ChartCard(
         title = "Pressure, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -367,7 +381,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
         axisLabel = { formatPressure(units, it.toDouble()) },
         fromZero = false,
     )
-    Explanation("Air pressure at the nearest weather station. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies.")
+    Explanation("Air pressure at the nearest weather station. The trend compares the latest reading with the one three hours earlier. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies; it's a rule of thumb, so check the forecast too.")
 }
 
 /** The chance of rain or snow for each of the next 24 hours, and the totals from the grid data. */
@@ -381,6 +395,7 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         todayChance?.let { "$it%" } ?: "--",
         "Rain ${formatPrecip(units, p?.liquidInches)}, next 24 hours",
     )
+    rainTiming(hours)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     ChartCard(
         title = "Chance of precipitation, next 24 hours",
         description = "The forecast chance of precipitation for each hour.",
@@ -476,6 +491,12 @@ private fun DayPill(label: String, selected: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
+}
+
+/** A pressure change in inches of mercury, with its sign, such as "+0.04 inHg" or "-1.4 hPa". */
+private fun formatPressureChange(units: Units, inHg: Double): String {
+    val sign = if (inHg >= 0) "+" else "-"
+    return sign + formatPressure(units, kotlin.math.abs(inHg))
 }
 
 /** How a dew point of [f] °F feels, in the bands weather services commonly use. */

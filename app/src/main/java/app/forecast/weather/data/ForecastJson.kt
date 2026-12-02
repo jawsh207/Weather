@@ -36,6 +36,7 @@ object ForecastJson {
             JSONObject().put("date", d.date.toString()).put("high", d.high.orNull()).put("low", d.low.orNull())
                 .put("precipChance", d.precipChance.orNull()).put("kind", d.kind.name)
                 .put("dayText", d.dayText.orNull()).put("nightText", d.nightText.orNull())
+                .put("dayWind", d.dayWind?.let(::windJson).orNull()).put("nightWind", d.nightWind?.let(::windJson).orNull())
         }))
         put("alerts", JSONArray(f.alerts.map { a ->
             JSONObject().put("event", a.event).put("headline", a.headline.orNull())
@@ -108,6 +109,8 @@ object ForecastJson {
                     kind = WeatherKind.valueOf(d.getString("kind")),
                     dayText = d.stringOrNull("dayText"),
                     nightText = d.stringOrNull("nightText"),
+                    dayWind = d.optJSONObject("dayWind")?.let(::readWind),
+                    nightWind = d.optJSONObject("nightWind")?.let(::readWind),
                 )
             },
             alerts = o.getJSONArray("alerts").objects { a ->
@@ -151,6 +154,14 @@ object ForecastJson {
             } ?: emptyList(),
         )
     }
+
+    /** A day's wind as a JSON object. */
+    private fun windJson(w: WindRange): JSONObject =
+        JSONObject().put("direction", w.direction.orNull()).put("lowMph", w.lowMph).put("highMph", w.highMph)
+
+    /** A day's wind written by [windJson]. */
+    private fun readWind(o: JSONObject): WindRange =
+        WindRange(o.stringOrNull("direction"), o.getInt("lowMph"), o.getInt("highMph"))
 
     /** JSON null for a missing value, so it's written as null rather than left out. */
     private fun Any?.orNull(): Any = this ?: JSONObject.NULL
