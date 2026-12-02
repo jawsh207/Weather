@@ -2,6 +2,27 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.5
+
+Current conditions
+- Tap the big temperature for a new temperature page: how it compares with this time yesterday, the last 24 hours at the nearest station, and the forecast temperature and feels-like for the next 24 hours.
+- The wind card shows gusts, and the wind page adds a chart of forecast gusts.
+- The humidity card and page show the dew point and how humid the air feels, and the page adds a forecast chart for the next 24 hours.
+
+Forecast
+- Tapping a day shows the weather service's full wording for the day and the night.
+- Tapping an hour shows its feels-like temperature, cloud cover, humidity, dew point, wind direction and gusts.
+
+Precipitation
+- The precipitation card shows the cloud cover now, and an ice line when ice is expected.
+- The precipitation page adds a cloud cover chart, the expected ice, and the rain the nearest station measured in the last hour.
+
+Alerts
+- Tapping an alert shows what to do, the areas it covers and when it ends, in full paragraphs.
+
+Sun and moon
+- The sun page shows first and last light, the morning and evening golden hour, and how much the day length changed since the day before.
+
 ## 0.1.4
 
 Current conditions
