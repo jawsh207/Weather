@@ -41,7 +41,7 @@ again in Settings.
 | Detail pages | Full-screen pages for temperature (opened by tapping the big temperature), wind, air quality, visibility, sun and moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
 | Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
-| Sun and moon | Sunrise, sunset and the moon's phase, worked out on the phone from the place and date. Sunrise and sunset also decide whether each forecast hour shows the sun or the moon, since the weather service marks day and night on a fixed clock | `data/Astronomy.kt`, `data/NwsApi.kt` |
+| Sun and moon | Sunrise, sunset, first and last light, the golden hour, day length and how it changed since the day before, and the moon's phase, worked out on the phone from the place and date. Sunrise and sunset also decide whether each forecast hour shows the sun or the moon, since the weather service marks day and night on a fixed clock | `data/Astronomy.kt`, `data/NwsApi.kt` |
 | Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
 | Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night. Cards are see-through over it | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
 | Live wallpaper | A still picture of the saved sky for the home screen, repainted every ten minutes. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |

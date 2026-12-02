@@ -25,8 +25,23 @@ object Astronomy {
     /** The moon now: its phase name, how much of its face is lit, and [age], the fraction of the cycle since new moon (0 at new moon). */
     data class MoonPhase(val name: String, val illumination: Int, val age: Double)
 
+    // 90.833 degrees is the zenith at which the sun's edge touches the horizon, counting the bending
+    // of light by the air.
     /** The sunrise and sunset at ([lat], [lon]) on [date], in the place's solar time. */
-    fun sun(date: LocalDate, lat: Double, lon: Double): SunTimes {
+    fun sun(date: LocalDate, lat: Double, lon: Double): SunTimes = crossings(date, lat, lon, 90.833)
+
+    /**
+     * The morning and evening times on [date] when the sun's centre is [elevation] degrees above the
+     * horizon at ([lat], [lon]); negative is below it. Returned as [SunTimes], with the morning time
+     * as the sunrise and the evening one as the sunset. Both are null when the sun never reaches that
+     * height that day, or never drops below it. For example -6 gives first and last light, and 6 the
+     * edges of the golden hour.
+     */
+    fun sunAt(date: LocalDate, lat: Double, lon: Double, elevation: Double): SunTimes =
+        crossings(date, lat, lon, 90.0 - elevation)
+
+    /** The times on [date] when the sun is [zenith] degrees from straight overhead, by the NOAA equations. */
+    private fun crossings(date: LocalDate, lat: Double, lon: Double, zenith: Double): SunTimes {
         val g = 2 * PI / 365.0 * (date.dayOfYear - 1)
         val eqTime = 229.18 * (
             0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g)
@@ -34,8 +49,7 @@ object Astronomy {
         val decl = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) +
             0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
         val latRad = Math.toRadians(lat)
-        // 90.833 degrees is the zenith at which the sun's edge touches the horizon.
-        val cosHour = cos(Math.toRadians(90.833)) / (cos(latRad) * cos(decl)) - tan(latRad) * tan(decl)
+        val cosHour = cos(Math.toRadians(zenith)) / (cos(latRad) * cos(decl)) - tan(latRad) * tan(decl)
         if (cosHour > 1 || cosHour < -1) return SunTimes(null, null)
         val halfDayMinutes = 4 * Math.toDegrees(acos(cosHour))
         val noonMinutes = 720 - 4 * lon - eqTime

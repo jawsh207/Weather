@@ -431,16 +431,34 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
     val sun = Astronomy.sun(date, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(date.atTime(12, 0).atZone(zone).toInstant())
     PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    val lat = forecast.place.lat
+    val lon = forecast.place.lon
+    val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
+    val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
     GroupedCard {
         SectionLabel("Sun")
+        ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
+        dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
+    }
+    GroupedCard {
+        SectionLabel("Golden hour")
+        ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
+        ScaleRow("Evening", span(golden.sunset, sun.sunset))
     }
     GroupedCard {
         SectionLabel("Moon")
         ScaleRow("Phase", moon.name)
         ScaleRow("Lit", "${moon.illumination}%")
     }
-    Explanation("Sun times are worked out for this place. The moon's phase is approximate, within about a day.")
+    Explanation(
+        "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
+            "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
+            "light while the sun is less than 6° above the horizon. The moon's phase is approximate, within about a day.",
+    )
 }
 
 /** A selectable day chip for the sun and moon page. */
@@ -498,6 +516,39 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+
+/** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
+private const val CIVIL_TWILIGHT = -6.0
+
+/** How high the sun is when the golden hour starts or ends, in degrees. */
+private const val GOLDEN_HOUR_TOP = 6.0
+
+/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end], or "--" when either is missing. */
+private fun span(start: Instant?, end: Instant?): String =
+    if (start == null || end == null) "--" else "${clock(start)} – ${clock(end)}"
+
+/**
+ * How much longer or shorter the day on [date] is than the day before at ([lat], [lon]), such as
+ * "2m shorter". Null when either day has no sunrise or sunset.
+ */
+private fun dayLengthChange(date: java.time.LocalDate, lat: Double, lon: Double): String? {
+    fun seconds(d: java.time.LocalDate): Long? {
+        val sun = Astronomy.sun(d, lat, lon)
+        val rise = sun.sunrise ?: return null
+        val set = sun.sunset ?: return null
+        return java.time.Duration.between(rise, set).seconds
+    }
+    val diff = (seconds(date) ?: return null) - (seconds(date.minusDays(1)) ?: return null)
+    val minutes = Math.round(kotlin.math.abs(diff) / 60.0)
+    val seconds = kotlin.math.abs(diff) % 60
+    // Near the solstices the change is under a minute, so seconds are shown then.
+    val amount = if (minutes == 0L) "${seconds}s" else "${minutes}m"
+    return when {
+        diff > 0 -> "$amount longer"
+        diff < 0 -> "$amount shorter"
+        else -> "The same"
+    }
+}
 
 /** The length of the day between sunrise and sunset, or "--" when either is missing. */
 private fun dayLength(sunrise: Instant?, sunset: Instant?): String {
