@@ -75,15 +75,29 @@ data class Current(
     val rainLastHourInches: Double? = null,
 )
 
-/** A warning or watch issued by the National Weather Service for this place. */
-data class Alert(val event: String, val headline: String?, val severity: String?, val description: String?)
+/**
+ * A warning or watch issued by the National Weather Service for this place. [instruction] is what
+ * the service says to do, [area] the places it covers, and [ends] when it ends (or expires).
+ */
+data class Alert(
+    val event: String,
+    val headline: String?,
+    val severity: String?,
+    val description: String?,
+    val instruction: String? = null,
+    val area: String? = null,
+    val ends: Instant? = null,
+)
 
 /** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
 /** Today's air quality for the area. [aqi] is null when AirNow gives only a category. */
 data class AirQuality(val aqi: Int?, val category: String, val pollutant: String?, val reportingArea: String?)
 
-/** Rain and snow expected over [hours] hours, in inches. A null amount means the service gave no figure. */
-data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)
+/**
+ * Rain, snow and ice expected over [hours] hours, in inches. A null amount means the service gave no
+ * figure. [iceInches] is ice building up on surfaces from freezing rain.
+ */
+data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int, val iceInches: Double? = null)
 
 /**
  * One observation from the nearest station: visibility in miles, relative humidity in percent,

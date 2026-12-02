@@ -115,7 +115,7 @@ object NwsApi {
     }
 
     /**
-     * Adds up the rain and snow layers of grid data that start inside the window from [from] for
+     * Adds up the rain, snow and ice layers of grid data that start inside the window from [from] for
      * [hours] hours, and returns the totals in inches. Each layer names its own unit: millimetres
      * are converted, inches are used as they are, and millimetres are assumed when no unit is given.
      * A layer missing from the data gives null for that amount, and an empty layer gives 0.
@@ -139,6 +139,7 @@ object NwsApi {
             liquidInches = totalInches("quantitativePrecipitation"),
             snowInches = totalInches("snowfallAmount"),
             hours = hours,
+            iceInches = totalInches("iceAccumulation"),
         )
     }
 
@@ -221,6 +222,10 @@ object NwsApi {
                 headline = p.optString("headline").ifEmpty { null },
                 severity = p.optString("severity").ifEmpty { null },
                 description = p.optString("description").ifEmpty { null },
+                instruction = p.optString("instruction").ifEmpty { null },
+                area = p.optString("areaDesc").ifEmpty { null },
+                ends = (p.optString("ends").ifEmpty { null } ?: p.optString("expires").ifEmpty { null })
+                    ?.let { runCatching { Instant.from(OffsetDateTime.parse(it)) }.getOrNull() },
             )
         }
     }

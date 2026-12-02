@@ -40,6 +40,8 @@ object ForecastJson {
         put("alerts", JSONArray(f.alerts.map { a ->
             JSONObject().put("event", a.event).put("headline", a.headline.orNull())
                 .put("severity", a.severity.orNull()).put("description", a.description.orNull())
+                .put("instruction", a.instruction.orNull()).put("area", a.area.orNull())
+                .put("ends", a.ends?.toString().orNull())
         }))
         put("uvToday", f.uvToday.orNull())
         put("airQuality", f.airQuality?.let { a ->
@@ -50,7 +52,7 @@ object ForecastJson {
         put("fetchedAt", f.fetchedAt.toString())
         put("precipitation", f.precipitation?.let { p ->
             JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
-                .put("hours", p.hours)
+                .put("hours", p.hours).put("iceInches", p.iceInches.orNull())
         }.orNull())
         put("stationHistory", JSONArray(f.stationHistory.map { r ->
             JSONObject().put("time", r.time.toString()).put("visibilityMiles", r.visibilityMiles.orNull())
@@ -114,6 +116,9 @@ object ForecastJson {
                     headline = a.stringOrNull("headline"),
                     severity = a.stringOrNull("severity"),
                     description = a.stringOrNull("description"),
+                    instruction = a.stringOrNull("instruction"),
+                    area = a.stringOrNull("area"),
+                    ends = a.stringOrNull("ends")?.let { Instant.parse(it) },
                 )
             },
             uvToday = o.intOrNull("uvToday"),
@@ -132,6 +137,7 @@ object ForecastJson {
                     liquidInches = p.doubleOrNull("liquidInches"),
                     snowInches = p.doubleOrNull("snowInches"),
                     hours = p.getInt("hours"),
+                    iceInches = p.doubleOrNull("iceInches"),
                 )
             },
             stationHistory = o.optJSONArray("stationHistory")?.objects { r ->

@@ -51,10 +51,10 @@ again in Settings.
 | Information | Service | File |
 | --- | --- | --- |
 | Forecast for the next 7 days with its full day and night wording, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
-| Rain and snow totals, overnight lows the 7-day list doesn't reach, and each hour's wind gusts, feels-like temperature and cloud cover | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
+| Rain, snow and ice totals, overnight lows the 7-day list doesn't reach, and each hour's wind gusts, feels-like temperature and cloud cover | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Visibility, humidity, pressure and temperature for the last 24 hours, and rain in the last hour | Nearest National Weather Service station | `data/NwsApi.kt` |
-| Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
+| Active warnings and watches, with what to do, the areas covered and when they end | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
 | Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |
 | County name and address search | U.S. Census Bureau geocoder | `data/CensusApi.kt` |

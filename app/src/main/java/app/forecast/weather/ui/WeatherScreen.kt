@@ -273,6 +273,22 @@ private fun Hero(forecast: Forecast, units: Units, onClick: () -> Unit) {
     }
 }
 
+/** When an alert ends, such as "Wed 6:00 AM", in the phone's time zone. */
+private val ALERT_END_FORMAT = DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault())
+
+/**
+ * The full text of [alert] for its sheet: the description, what to do, and the areas it covers.
+ * The weather service wraps its text at fixed widths, so single line breaks are joined back up.
+ */
+private fun alertText(alert: Alert): String? {
+    fun unwrap(text: String) = text.split(Regex("\\n\\s*\\n")).joinToString("\n\n") { it.replace(Regex("\\s*\\n\\s*"), " ").trim() }
+    return listOfNotNull(
+        (alert.description ?: alert.headline)?.let(::unwrap),
+        alert.instruction?.let { "What to do: " + unwrap(it) },
+        alert.area?.let { "Areas: $it" },
+    ).joinToString("\n\n").ifEmpty { null }
+}
+
 /** One active alert from the National Weather Service, in the error colours. Tapping it shows the full text. */
 @Composable
 private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
@@ -284,8 +300,11 @@ private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
                 onDetail(
                     Detail(
                         title = alert.event,
-                        lines = listOfNotNull(alert.severity?.let { "Severity" to it }),
-                        body = alert.description ?: alert.headline,
+                        lines = listOfNotNull(
+                            alert.severity?.let { "Severity" to it },
+                            alert.ends?.let { "Until" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
+                        ),
+                        body = alertText(alert),
                     ),
                 )
             },
@@ -380,6 +399,8 @@ private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailP
         PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
         PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
+        // Ice is rare, so it only takes a line when some is expected.
+        p?.iceInches?.takeIf { it > 0.0 }?.let { PrecipRow("Ice, next 24 hours", formatPrecip(units, it)) }
         // The current hour's forecast, since stations don't report cloud cover as a percentage.
         PrecipRow("Cloud cover now", forecast.hourly.firstOrNull()?.cloudCover?.let { "$it%" } ?: "--")
     }

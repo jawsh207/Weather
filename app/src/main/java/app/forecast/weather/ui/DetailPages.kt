@@ -403,6 +403,7 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         SectionLabel("Totals, next 24 hours")
         ScaleRow("Rain", formatPrecip(units, p?.liquidInches))
         ScaleRow("Snow", formatPrecip(units, p?.snowInches))
+        ScaleRow("Ice", formatPrecip(units, p?.iceInches))
     }
     GroupedCard {
         SectionLabel("Measured at the nearest station")
@@ -410,7 +411,7 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         // so a missing amount is shown as "None reported" rather than as an error.
         ScaleRow("Rain, last hour", forecast.current.rainLastHourInches?.let { formatPrecip(units, it) } ?: "None reported")
     }
-    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
+    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
 }
 
 /** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */

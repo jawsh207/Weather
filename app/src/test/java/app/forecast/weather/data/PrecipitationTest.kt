@@ -42,6 +42,16 @@ class PrecipitationTest {
     }
 
     @Test
+    fun iceIsReadAndMissingIceGivesNoFigure() {
+        val props = JSONObject(
+            """{"iceAccumulation":{"uom":"wmoUnit:mm","values":[
+                {"validTime":"2026-11-30T05:00:00+00:00/PT6H","value":2.54}]}}"""
+        )
+        assertEquals(0.1, NwsApi.parsePrecipitation(props, from, 24).iceInches!!, 1e-9)
+        assertEquals(null, NwsApi.parsePrecipitation(JSONObject("{}"), from, 24).iceInches)
+    }
+
+    @Test
     fun aLayerGivenInInchesIsNotConverted() {
         val props = JSONObject(
             """{"quantitativePrecipitation":{"uom":"wmoUnit:in","values":[
