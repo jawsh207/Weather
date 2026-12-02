@@ -48,15 +48,13 @@ object NwsApi {
         )
     }
 
-    /** Rain (as liquid) and snow expected over the next [hours] hours, from the NWS grid data at [gridDataUrl]. */
     /**
      * The overnight low for each date that the grid data gives, in °F. Grid data runs further
      * ahead than the period list, so it fills a night the list doesn't reach. Only values that
      * start in the evening count as a night's low; a morning value is the day's, not the night's.
      */
-    fun gridMinimums(gridDataUrl: String): Map<LocalDate, Int> {
-        val layer = JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties")
-            .optJSONObject("minTemperature") ?: return emptyMap()
+    fun parseGridMinimums(props: JSONObject): Map<LocalDate, Int> {
+        val layer = props.optJSONObject("minTemperature") ?: return emptyMap()
         val values = layer.optJSONArray("values") ?: return emptyMap()
         val fahrenheit = layer.optString("uom").endsWith("degF")
         val lows = mutableMapOf<LocalDate, Int>()
@@ -72,8 +70,30 @@ object NwsApi {
         return lows
     }
 
-    fun precipitation(gridDataUrl: String, now: Instant, hours: Int = 24): Precipitation =
-        parsePrecipitation(JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties"), now, hours)
+    /**
+     * The grid data at [gridDataUrl]: the hour-by-hour layers behind the forecast. Downloaded once
+     * per refresh and read by [parseGridMinimums], [parsePrecipitation] and [parseGusts].
+     */
+    fun gridData(gridDataUrl: String): JSONObject =
+        JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties")
+
+    /**
+     * The forecast wind gust for each stretch of time in the grid data, in mph, as the start, the
+     * end and the gust. A stretch can cover several hours. Empty when the grid data has no gusts.
+     */
+    fun parseGusts(props: JSONObject): List<Triple<Instant, Instant, Int>> {
+        val layer = props.optJSONObject("windGust") ?: return emptyList()
+        val values = layer.optJSONArray("values") ?: return emptyList()
+        val mph = layer.optString("uom").endsWith("mph") || layer.optString("uom").endsWith("mi_h-1")
+        return (0 until values.length()).mapNotNull { i ->
+            val v = values.getJSONObject(i)
+            if (v.isNull("value")) return@mapNotNull null
+            val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
+            val start = Instant.from(OffsetDateTime.parse(startText))
+            val value = v.getDouble("value")
+            Triple(start, start.plus(java.time.Duration.parse(length)), if (mph) Math.round(value).toInt() else kmhToMph(value))
+        }
+    }
 
     /**
      * Adds up the rain and snow layers of grid data that start inside the window from [from] for
@@ -134,6 +154,8 @@ object NwsApi {
             highF = null,
             lowF = null,
             feelsLikeF = (number(props, "heatIndex") ?: number(props, "windChill"))?.let { celsiusToF(it) },
+            gustMph = number(props, "windGust")?.let { kmhToMph(it) },
+            dewPointF = number(props, "dewpoint")?.let { celsiusToF(it) },
         )
     }
 
@@ -199,6 +221,8 @@ object NwsApi {
                     low = night?.let { tempF(it) },
                     precipChance = precipChance(p) ?: night?.let { precipChance(it) },
                     kind = kindOf(p.getString("shortForecast"), isDaytime = true),
+                    dayText = p.optString("detailedForecast").ifEmpty { null },
+                    nightText = night?.optString("detailedForecast")?.ifEmpty { null },
                 )
                 i += if (night != null) 2 else 1
             } else {
@@ -208,6 +232,7 @@ object NwsApi {
                     low = tempF(p),
                     precipChance = precipChance(p),
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                    nightText = p.optString("detailedForecast").ifEmpty { null },
                 )
                 i += 1
             }

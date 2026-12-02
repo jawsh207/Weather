@@ -14,13 +14,14 @@ class ForecastJsonTest {
         current = Current(
             tempF = 44, condition = "Cloudy", kind = WeatherKind.Cloudy, humidity = 89, windMph = 7,
             windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35, feelsLikeF = 58,
+            gustMph = 22, dewPointF = 31,
         ),
         hourly = listOf(
-            Hour(LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7),
+            Hour(LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18),
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
         daily = listOf(
-            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain),
+            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain, dayText = "Rain. High near 52.", nightText = "Cloudy. Low around 35."),
             Day(LocalDate.of(2026, 12, 1), null, 31, null, WeatherKind.Fog),
         ),
         alerts = listOf(Alert("Wind Advisory", "Gusts to 40 mph", "Moderate", "Strong winds.")),

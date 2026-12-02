@@ -37,7 +37,7 @@ again in Settings.
 | Quick Settings tile | A tile showing the current conditions as a white icon, with the feels-like temperature as its subtitle. Tapping it opens the app. It redraws with the widgets | `widget/WeatherTileService.kt`, `widget/WidgetRefresh.kt`, `AndroidManifest.xml` |
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
 | Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
-| Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped | `ui/components/DetailSheet.kt` |
+| Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped. A day's sheet includes the weather service's full wording for the day and night | `ui/components/DetailSheet.kt` |
 | Detail pages | Full-screen pages for wind, air quality, visibility, sun and moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
 | Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
@@ -50,8 +50,9 @@ again in Settings.
 
 | Information | Service | File |
 | --- | --- | --- |
-| Forecast for the next 7 days, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
-| Current temperature, condition, humidity, wind, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
+| Forecast for the next 7 days with its full day and night wording, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
+| Rain and snow totals, overnight lows the 7-day list doesn't reach, and wind gusts for each hour | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
+| Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Visibility, humidity and pressure for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |

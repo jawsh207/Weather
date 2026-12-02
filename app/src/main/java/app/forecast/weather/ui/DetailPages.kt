@@ -30,6 +30,7 @@ import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Units
 import app.forecast.weather.data.formatPrecip
 import app.forecast.weather.data.formatPressure
+import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
 import app.forecast.weather.data.uvCategory
@@ -63,7 +64,7 @@ fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBac
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
         DetailPageKind.SunAndMoon -> DetailPage("Sun & moon", onBack) { SunAndMoonBody(forecast) }
         DetailPageKind.UvIndex -> DetailPage("UV index", onBack) { UvBody(forecast.uvToday) }
-        DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast) }
+        DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast, units) }
         DetailPageKind.Pressure -> DetailPage("Pressure", onBack) { PressureBody(forecast, units) }
         DetailPageKind.Precipitation -> DetailPage("Precipitation", onBack) { PrecipitationBody(forecast, units) }
     }
@@ -163,11 +164,15 @@ private fun hourLabels(times: List<LocalDateTime>): List<String> {
     }
 }
 
-/** The wind now, and the next 24 hours of wind speed, with the Beaufort scale. */
+/** The wind now, and the next 24 hours of wind speed and gusts, with the Beaufort scale. */
 @Composable
 private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
     val c = forecast.current
-    PageHeader("Now", formatWind(units, c.windMph), c.windDirection?.let { "From $it" })
+    val caption = listOfNotNull(c.windDirection?.let { "From $it" }, c.gustMph?.let { "gusts ${formatWind(units, it)}" })
+        .joinToString(" · ")
+        .replaceFirstChar { it.uppercase() }
+        .ifEmpty { null }
+    PageHeader("Now", formatWind(units, c.windMph), caption)
     val hours = forecast.hourly.take(24)
     ChartCard(
         title = "Wind speed, next 24 hours",
@@ -177,11 +182,21 @@ private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
         axisLabel = { formatWind(units, it.roundToInt()) },
         emptyText = "No forecast for these hours.",
     )
+    if (hours.any { it.gustMph != null }) {
+        ChartCard(
+            title = "Gusts, next 24 hours",
+            description = "The strongest gust forecast for each hour.",
+            values = hours.map { it.gustMph?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { formatWind(units, it.roundToInt()) },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Beaufort scale (mph)")
         BEAUFORT.forEach { (name, range) -> ScaleRow(name, "$range mph") }
     }
-    Explanation("The chart shows the forecast for each hour. Gusts can be much stronger than the average wind.")
+    Explanation("The charts show the forecast for each hour. Gusts are short bursts and can be much stronger than the average wind.")
 }
 
 /** Today's air quality from AirNow, with what it means for health and the AQI scale. */
@@ -243,9 +258,10 @@ private fun ColumnScope.UvBody(uv: Int?) {
 
 /** Relative humidity at the nearest station over the last 24 hours. */
 @Composable
-private fun ColumnScope.HumidityBody(forecast: Forecast) {
+private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    PageHeader("Now", forecast.current.humidity?.let { "$it%" } ?: "--", null)
+    val dew = forecast.current.dewPointF
+    PageHeader("Now", forecast.current.humidity?.let { "$it%" } ?: "--", dew?.let { "Dew point ${formatTemp(units, it)}" })
     ChartCard(
         title = "Humidity, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -254,7 +270,8 @@ private fun ColumnScope.HumidityBody(forecast: Forecast) {
         axisLabel = { "${it.roundToInt()}%" },
         fromZero = false,
     )
-    Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature.")
+    dew?.let { Explanation(dewPointFeel(it)) }
+    Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature. The dew point is the temperature the air would need to cool to for dew to form; the higher it is, the more humid it feels.")
 }
 
 /** Air pressure at the nearest station over the last 24 hours. */
@@ -344,6 +361,15 @@ private fun DayPill(label: String, selected: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
+}
+
+/** How a dew point of [f] °F feels, in the bands weather services commonly use. */
+private fun dewPointFeel(f: Int): String = when {
+    f < 50 -> "The air feels dry."
+    f < 60 -> "The air feels comfortable."
+    f < 65 -> "The air is starting to feel humid."
+    f < 70 -> "The air feels sticky."
+    else -> "The air feels muggy and oppressive."
 }
 
 /** What the AQI category means for people's health, in plain words. */

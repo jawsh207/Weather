@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Builds one [Forecast] for a coordinate by asking every service. The National Weather Service
@@ -26,8 +27,8 @@ class WeatherRepository(private val airNowKey: String) {
         val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
         val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
         val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS, lat, lon) }
-        val gridLows = async(Dispatchers.IO) {
-            grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridMinimums(url) }.getOrNull() } ?: emptyMap()
+        val gridData = async(Dispatchers.IO) {
+            grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridData(url) }.getOrNull() }
         }
         val observation = async(Dispatchers.IO) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
@@ -46,19 +47,18 @@ class WeatherRepository(private val airNowKey: String) {
             if (airNowKey.isBlank()) Result.success(null)
             else runCatching { AirNowApi.current(airNowKey, lat, lon) }
         }
-        val precipitation = async(Dispatchers.IO) {
-            grid.gridDataUrl?.let { url -> runCatching { NwsApi.precipitation(url, Instant.now()) }.getOrNull() }
-        }
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
         // A day the period list doesn't close with a night takes its low from the grid data.
-        val lowsFromGrid = gridLows.await()
+        val gridProps = gridData.await()
+        val lowsFromGrid = gridProps?.let { runCatching { NwsApi.parseGridMinimums(it) }.getOrNull() } ?: emptyMap()
+        val gusts = gridProps?.let { runCatching { NwsApi.parseGusts(it) }.getOrNull() } ?: emptyList()
         val periodDays = daily.await()
         val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
         val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
         if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
-        val hoursList = hourly.await()
+        val hoursList = withGusts(hourly.await(), gusts)
         val today = daysList.firstOrNull()
         val observed = observation.await()
         val current = (observed?.let { reading ->
@@ -78,7 +78,7 @@ class WeatherRepository(private val airNowKey: String) {
         if (grid.city == null) notes += "The weather service didn't name a city here, so UV is unavailable."
         else if (uvToday == null && uvResult.isSuccess) notes += "The EPA has no UV index for this city today."
 
-        val precip = precipitation.await()
+        val precip = gridProps?.let { runCatching { NwsApi.parsePrecipitation(it, Instant.now(), 24) }.getOrNull() }
         if (precip == null) notes += "Precipitation couldn't be loaded."
 
         val historyResult = history.await()
@@ -111,6 +111,19 @@ class WeatherRepository(private val airNowKey: String) {
             precipitation = precip,
             stationHistory = stationHistory,
         )
+    }
+
+    /**
+     * The [hours] with each one's forecast gust from the grid data: the gust of the stretch that
+     * covers the hour's start. Hours are in the phone's time zone, as the rest of the app assumes.
+     */
+    private fun withGusts(hours: List<Hour>, gusts: List<Triple<Instant, Instant, Int>>): List<Hour> {
+        if (gusts.isEmpty()) return hours
+        return hours.map { hour ->
+            val at = hour.time.atZone(ZoneId.systemDefault()).toInstant()
+            val gust = gusts.firstOrNull { (start, end, _) -> !at.isBefore(start) && at.isBefore(end) }?.third
+            hour.copy(gustMph = gust)
+        }
     }
 
     /**

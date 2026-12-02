@@ -322,6 +322,7 @@ private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Un
                                 "Sky" to hour.kind.label(),
                                 "Chance of rain" to (hour.precipChance?.let { "$it%" } ?: "--"),
                                 "Wind" to formatWind(units, hour.windMph),
+                                "Gusts" to formatWind(units, hour.gustMph),
                             ),
                         ),
                     )
@@ -398,6 +399,7 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
                 onDetail(
                     Detail(
                         title = day.date.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())),
+                        body = forecastText(day),
                         lines = listOf(
                             "High" to (day.high?.let { formatTemp(units, it) } ?: "--"),
                             "Low" to (day.low?.let { formatTemp(units, it) } ?: "--"),
@@ -410,6 +412,15 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
         }
     }
 }
+
+/**
+ * The weather service's full wording for [day], day and night, or null when it gave none. The
+ * wording names its own units (°F and mph), whatever the app's units setting is.
+ */
+private fun forecastText(day: Day): String? =
+    listOfNotNull(day.dayText?.let { "Day: $it" }, day.nightText?.let { "Night: $it" })
+        .joinToString("\n\n")
+        .ifEmpty { null }
 
 /** One row of the 7-day list. Tapping it shows the day's details. */
 @Composable
@@ -536,11 +547,16 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         Tile(
             "Wind",
             formatWind(units, c.windMph),
-            c.windDirection?.let { "From $it" },
+            // Gusts matter more than the direction when there are any, and the card has room for one.
+            c.gustMph?.let { "Gusts ${formatWind(units, it)}" } ?: c.windDirection?.let { "From $it" },
             Icons.Rounded.Air,
             Detail(
                 "Wind",
-                listOf("Speed" to formatWind(units, c.windMph), "Direction" to (c.windDirection?.let { "From $it" } ?: "--")),
+                listOf(
+                    "Speed" to formatWind(units, c.windMph),
+                    "Gusts" to formatWind(units, c.gustMph),
+                    "Direction" to (c.windDirection?.let { "From $it" } ?: "--"),
+                ),
                 "Wind at the nearest weather station, or the forecast when no station is reporting.",
             ),
             dial = c.windMph?.let { (it / 40f).coerceIn(0f, 1f) },
@@ -548,11 +564,14 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         Tile(
             "Humidity",
             c.humidity?.let { "$it%" } ?: "--",
-            null,
+            c.dewPointF?.let { "Dew point ${formatTemp(units, it)}" },
             Icons.Rounded.WaterDrop,
             Detail(
                 "Humidity",
-                listOf("Relative humidity" to (c.humidity?.let { "$it%" } ?: "--")),
+                listOf(
+                    "Relative humidity" to (c.humidity?.let { "$it%" } ?: "--"),
+                    "Dew point" to formatTemp(units, c.dewPointF),
+                ),
                 "How much water vapour the air holds, as a share of the most it could hold at this temperature.",
             ),
             fill = c.humidity?.let { it / 100f },

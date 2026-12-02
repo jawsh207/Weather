@@ -18,10 +18,10 @@ class ForecastParsingTest {
         """[
           {"number":1,"startTime":"2026-11-30T06:00:00-05:00","isDaytime":true,"temperature":52,
            "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":20},
-           "windSpeed":"5 to 10 mph","shortForecast":"Mostly Sunny"},
+           "windSpeed":"5 to 10 mph","shortForecast":"Mostly Sunny","detailedForecast":"Mostly sunny, with a high near 52."},
           {"number":2,"startTime":"2026-11-30T18:00:00-05:00","isDaytime":false,"temperature":38,
            "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":null},
-           "windSpeed":"3 mph","shortForecast":"Mostly Clear"},
+           "windSpeed":"3 mph","shortForecast":"Mostly Clear","detailedForecast":"Mostly clear, with a low around 38."},
           {"number":3,"startTime":"2026-12-01T06:00:00-05:00","isDaytime":true,"temperature":55,
            "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":null},
            "windSpeed":"5 mph","shortForecast":"Rain Showers Likely"}
@@ -36,6 +36,26 @@ class ForecastParsingTest {
         assertEquals(52, days[0].high)
         assertEquals(38, days[0].low)
         assertEquals(20, days[0].precipChance)
+        assertEquals("Mostly sunny, with a high near 52.", days[0].dayText)
+        assertEquals("Mostly clear, with a low around 38.", days[0].nightText)
+        assertNull(days[1].dayText)
+        assertNull(days[1].nightText)
+    }
+
+    @Test
+    fun gustsAreReadInMphWithTheirSpan() {
+        val props = JSONObject(
+            """{"windGust":{"uom":"wmoUnit:km_h-1","values":[
+              {"validTime":"2026-12-01T21:00:00+00:00/PT3H","value":40.0},
+              {"validTime":"2026-12-02T00:00:00+00:00/PT1H","value":null}
+            ]}}"""
+        )
+        val gusts = NwsApi.parseGusts(props)
+        assertEquals(1, gusts.size)
+        assertEquals(java.time.Instant.parse("2026-12-01T21:00:00Z"), gusts[0].first)
+        assertEquals(java.time.Instant.parse("2026-12-02T00:00:00Z"), gusts[0].second)
+        assertEquals(25, gusts[0].third)
+        assertEquals(emptyList<Any>(), NwsApi.parseGusts(JSONObject("{}")))
     }
 
     @Test

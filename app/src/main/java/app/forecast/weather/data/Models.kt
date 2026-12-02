@@ -16,22 +16,32 @@ data class Place(val lat: Double, val lon: Double, val name: String)
 /** The sky kinds. [PartlyCloudyNight] is partly cloudy after dark, drawn with a moon instead of a sun. */
 enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, Cloudy, Rain, Storm, Snow, Fog }
 
-/** One hour of the forecast. [precipChance] is a percentage, or null when the service gave none. */
+/**
+ * One hour of the forecast. [precipChance] is a percentage, or null when the service gave none.
+ * [gustMph] comes from the grid data and is null when it gave none for this hour.
+ */
 data class Hour(
     val time: LocalDateTime,
     val tempF: Int,
     val precipChance: Int?,
     val kind: WeatherKind,
     val windMph: Int?,
+    val gustMph: Int? = null,
 )
 
-/** One day of the forecast. [high] is null for a day that starts at night (a low only). */
+/**
+ * One day of the forecast. [high] is null for a day that starts at night (a low only).
+ * [dayText] and [nightText] are the weather service's full wording for the day and the night,
+ * null for a part the list doesn't include.
+ */
 data class Day(
     val date: LocalDate,
     val high: Int?,
     val low: Int?,
     val precipChance: Int?,
     val kind: WeatherKind,
+    val dayText: String? = null,
+    val nightText: String? = null,
 )
 
 /** The conditions now. Values that a station didn't report are null. */
@@ -51,6 +61,10 @@ data class Current(
      * reports neither, and the screen then shows the air temperature.
      */
     val feelsLikeF: Int? = null,
+    /** The strongest gust in the station's latest reading, in mph. Null when it reported none. */
+    val gustMph: Int? = null,
+    /** The dew point at the station, in °F. Null when it reported none. */
+    val dewPointF: Int? = null,
 )
 
 /** A warning or watch issued by the National Weather Service for this place. */

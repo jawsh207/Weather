@@ -1,6 +1,8 @@
 package app.forecast.weather.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +25,8 @@ data class Detail(val title: String, val lines: List<Pair<String, String>> = emp
 @Composable
 fun DetailSheet(detail: Detail, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+        // Scrolls, since a day's full forecast wording can be longer than the sheet.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             Text(detail.title, style = MaterialTheme.typography.headlineSmall)
             detail.body?.let { body ->
                 Spacer(Modifier.height(8.dp))
