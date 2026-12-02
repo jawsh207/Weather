@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,9 +24,12 @@ import androidx.compose.ui.unit.dp
 data class Detail(val title: String, val lines: List<Pair<String, String>> = emptyList(), val body: String? = null)
 
 /** The bottom sheet that shows a [Detail]. Dragging it down or tapping outside it calls [onDismiss]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailSheet(detail: Detail, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Opens all the way, so nothing is hidden below the fold; content taller than the screen scrolls.
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         // Scrolls, since a day's full forecast wording can be longer than the sheet.
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             Text(detail.title, style = MaterialTheme.typography.headlineSmall)
