@@ -36,6 +36,8 @@ App
 
 ## 0.1.0
 
+The first release.
+
 Current conditions
 - The detail cards are cut into the favourite shapes from Dialtone and Contacts, and their icons sit in plain circles.
 - Detail cards show a level or a dial where they have one: humidity and visibility fill from the bottom, and UV, air quality, wind, pressure and the moon's light show an arc.
@@ -64,6 +66,9 @@ Icons
 
 Details
 - Tapping an alert, an hour, a day, the precipitation card or a detail card opens a sheet with more about it.
+- Today's UV index peak, from the EPA.
+- Current air quality from AirNow, once a key is added.
+- Wind, humidity, visibility and pressure from the nearest weather station.
 
 Precipitation
 - A precipitation card with today's chance of rain and the rain and snow expected over 24 hours.
@@ -82,20 +87,11 @@ Search and settings
 - Settings: Fahrenheit or Celsius (with mph or km/h, miles or kilometres, and inches or hectopascals),
   a way back to your own location, the data sources, and the app's version.
 
-## 0.1.0
-
-The first release.
-
 Forecast
 - The forecast for where your phone is: the temperature now, its sky, and today's high and low.
 - The next 24 hours in a row you can scroll sideways.
-- A 10-day forecast, with each day's range on a shared bar.
+- A 7-day forecast, with each day's range on a shared bar.
 - Active National Weather Service alerts, shown at the top when there are any.
-
-Details
-- Today's UV index peak, from the EPA.
-- Current air quality from AirNow, once a key is added.
-- Wind, humidity, visibility and pressure from the nearest weather station.
 
 Look
 - Google Sans Flex and wallpaper colours in Material 3 Expressive, with rounded cards like the
