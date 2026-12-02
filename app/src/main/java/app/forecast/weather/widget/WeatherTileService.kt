@@ -9,6 +9,7 @@ import app.forecast.weather.MainActivity
 import app.forecast.weather.R
 import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
+import app.forecast.weather.data.currentKind
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.monoArtwork
 

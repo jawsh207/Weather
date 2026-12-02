@@ -127,3 +127,32 @@ fun isDaylight(forecast: Forecast, now: Instant = Instant.now()): Boolean {
     return if (rise != null && set != null) now.isAfter(rise) && now.isBefore(set)
     else !forecast.current.kind.isNight
 }
+
+/**
+ * The condition icon for now. The station can report "Clear" in daylight or at night, so the sun
+ * or the moon is chosen from whether it's light outside, as the app's own screen does.
+ */
+fun currentKind(forecast: Forecast, now: Instant = Instant.now()): WeatherKind =
+    kindAt(forecast.current.kind, isDaylight(forecast, now))
+
+/**
+ * The first hour of the hourly list, shown as "Now": the station's current reading wherever it has
+ * one, so its icon, wording and temperature match the top of the screen and the widgets, and the
+ * forecast hour for the rest, such as the chance of rain and the cloud cover.
+ */
+fun nowHour(forecast: Forecast, now: Instant = Instant.now()): Hour? {
+    val hour = forecast.hourly.firstOrNull() ?: return null
+    val c = forecast.current
+    return hour.copy(
+        tempF = c.tempF ?: hour.tempF,
+        kind = currentKind(forecast, now),
+        condition = c.condition,
+        feelsLikeF = c.feelsLikeF ?: c.tempF ?: hour.feelsLikeF,
+        humidity = c.humidity ?: hour.humidity,
+        dewPointF = c.dewPointF ?: hour.dewPointF,
+        windMph = c.windMph ?: hour.windMph,
+        windDirection = c.windDirection ?: hour.windDirection,
+        gustMph = c.gustMph ?: hour.gustMph,
+        visibilityMiles = c.visibilityMiles ?: hour.visibilityMiles,
+    )
+}

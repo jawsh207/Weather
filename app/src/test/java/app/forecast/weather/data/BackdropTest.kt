@@ -37,6 +37,24 @@ class BackdropTest {
     }
 
     @Test
+    fun nowMatchesTheCurrentConditionsAndTheSun() {
+        // A moon-lit forecast hour, read a little after sunrise in New York (about 5:25 AM EDT).
+        val hour = Hour(java.time.LocalDateTime.of(2026, 6, 21, 5, 0), 62, 10, WeatherKind.PartlyCloudyNight, 4,
+            condition = "Partly Cloudy", cloudCover = 40)
+        val f = forecast(WeatherKind.PartlyCloudyNight).copy(
+            current = forecast(WeatherKind.PartlyCloudyNight).current.copy(condition = "Mostly Clear", tempF = 64),
+            hourly = listOf(hour),
+        )
+        val now = nowHour(f, Instant.parse("2026-06-21T09:45:00Z"))!!
+        assertEquals(WeatherKind.PartlyCloudy, now.kind)
+        assertEquals("Mostly Clear", now.condition)
+        assertEquals(64, now.tempF)
+        // What the station doesn't report still comes from the forecast hour.
+        assertEquals(10, now.precipChance)
+        assertEquals(40, now.cloudCover)
+    }
+
+    @Test
     fun daylightFollowsTheSunAtThePlace() {
         // Midday in New York on 21 June, and midnight on 22 June.
         assertTrue(isDaylight(forecast(WeatherKind.Sunny), Instant.parse("2026-06-21T16:00:00Z")))

@@ -406,7 +406,8 @@ object NwsApi {
     /**
      * The first [limit] hours of the hourly forecast. The NWS marks an hour as day or night on a
      * fixed clock, about 6 AM to 6 PM, so with the place's [lat] and [lon] the sun or moon comes
-     * from whether the hour starts between the real sunrise and sunset instead.
+     * from whether the middle of the hour falls between the real sunrise and sunset instead, so an
+     * hour that's mostly daylight shows the sun.
      */
     fun parseHourly(periods: JSONArray, limit: Int, lat: Double? = null, lon: Double? = null): List<Hour> {
         val count = minOf(limit, periods.length())
@@ -418,21 +419,22 @@ object NwsApi {
                 time = localTime(start),
                 tempF = tempF(p),
                 precipChance = precipChance(p),
-                kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon)?.let { kindAt(kind, it) } ?: kind,
+                kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon, minutesIn = 30)?.let { kindAt(kind, it) } ?: kind,
                 windMph = windFromText(p.optString("windSpeed")),
                 windDirection = p.optString("windDirection").ifEmpty { null },
                 humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
                 dewPointF = number(p, "dewpoint")?.let { celsiusToF(it) },
+                condition = p.optString("shortForecast").ifEmpty { null },
             )
         }
     }
 
     /**
-     * Whether the sun is up at [stamp], an NWS time with its offset, at ([lat], [lon]). Null on a
+     * Whether the sun is up [minutesIn] minutes after [stamp], an NWS time with its offset, at ([lat], [lon]). Null on a
      * day with no sunrise or sunset (far north in Alaska), where the NWS's own flag is kept.
      */
-    internal fun isSunUp(stamp: String, lat: Double, lon: Double): Boolean? {
-        val time = OffsetDateTime.parse(stamp)
+    internal fun isSunUp(stamp: String, lat: Double, lon: Double, minutesIn: Long = 0): Boolean? {
+        val time = OffsetDateTime.parse(stamp).plusMinutes(minutesIn)
         val sun = Astronomy.sun(time.toLocalDate(), lat, lon)
         val rise = sun.sunrise ?: return null
         val set = sun.sunset ?: return null

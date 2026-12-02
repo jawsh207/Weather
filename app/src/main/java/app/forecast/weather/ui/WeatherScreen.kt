@@ -80,6 +80,7 @@ import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
 import app.forecast.weather.data.formatWindRange
+import app.forecast.weather.data.nowHour
 import app.forecast.weather.data.pressureTendency
 import app.forecast.weather.data.rainTiming
 import app.forecast.weather.data.label
@@ -208,7 +209,7 @@ private fun ForecastContent(
         item { Header(forecast, onRefresh, skyText) }
         item { Hero(forecast, units) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
-        item { HourlyCard(forecast.hourly, units, onDetail) }
+        item { HourlyCard(listOfNotNull(nowHour(forecast)) + forecast.hourly.drop(1), units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
         item { DailyCard(forecast.daily, units, onDetail) }
         item { DetailGrid(forecast, units, onDetail, onPage) }
@@ -338,7 +339,10 @@ private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
     }
 }
 
-/** The next 24 hours in a row you can scroll sideways. Tapping an hour shows its details. */
+/**
+ * The next 24 hours in a row you can scroll sideways, the first being now (see [nowHour]). Tapping
+ * an hour shows its details.
+ */
 @Composable
 private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Unit) {
     GroupedCard {
@@ -352,7 +356,7 @@ private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Un
                             lines = listOf(
                                 "Temperature" to formatTemp(units, hour.tempF),
                                 "Feels like" to formatTemp(units, hour.feelsLikeF),
-                                "Sky" to hour.kind.label(),
+                                "Sky" to (hour.condition ?: hour.kind.label()),
                                 "Cloud cover" to (hour.cloudCover?.let { "$it%" } ?: "--"),
                                 "Chance of rain" to (hour.precipChance?.let { "$it%" } ?: "--"),
                                 "Chance of thunder" to (hour.thunderChance?.let { "$it%" } ?: "--"),

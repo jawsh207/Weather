@@ -45,6 +45,8 @@ data class Hour(
     val thunderChance: Int? = null,
     /** How far the forecast expects you to see this hour, in miles, from the grid data. */
     val visibilityMiles: Double? = null,
+    /** The forecast's own wording for the hour's sky, such as "Mostly Clear". Null in forecasts saved before it was kept. */
+    val condition: String? = null,
 )
 
 /**

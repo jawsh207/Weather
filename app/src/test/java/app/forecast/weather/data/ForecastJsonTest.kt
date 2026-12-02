@@ -21,7 +21,7 @@ class ForecastJsonTest {
             Hour(
                 LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18,
                 windDirection = "NW", humidity = 81, dewPointF = 30, feelsLikeF = 38, cloudCover = 90,
-                thunderChance = 15, visibilityMiles = 2.5,
+                thunderChance = 15, visibilityMiles = 2.5, condition = "Mostly Cloudy",
             ),
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
