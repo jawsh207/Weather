@@ -15,11 +15,13 @@ class ForecastJsonTest {
             tempF = 44, condition = "Cloudy", kind = WeatherKind.Cloudy, humidity = 89, windMph = 7,
             windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35, feelsLikeF = 58,
             gustMph = 22, dewPointF = 31, rainLastHourInches = 0.04,
+            rainLast3HoursInches = 0.1, rainLast6HoursInches = 0.2,
         ),
         hourly = listOf(
             Hour(
                 LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18,
                 windDirection = "NW", humidity = 81, dewPointF = 30, feelsLikeF = 38, cloudCover = 90,
+                thunderChance = 15, visibilityMiles = 2.5,
             ),
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
@@ -33,6 +35,7 @@ class ForecastJsonTest {
                 "Wind Advisory", "Gusts to 40 mph", "Moderate", "Strong winds.",
                 instruction = "Secure outdoor objects.", area = "Penobscot; Hancock",
                 ends = Instant.parse("2026-12-02T11:00:00Z"),
+                urgency = "Expected", certainty = "Likely", onset = Instant.parse("2026-12-01T23:00:00Z"),
             ),
         ),
         uvToday = 3,

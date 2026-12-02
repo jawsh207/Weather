@@ -276,7 +276,7 @@ private fun Hero(forecast: Forecast, units: Units, onClick: () -> Unit) {
     }
 }
 
-/** When an alert ends, such as "Wed 6:00 AM", in the phone's time zone. */
+/** When an alert starts or ends, such as "Wed 6:00 AM", in the phone's time zone. */
 private val ALERT_END_FORMAT = DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault())
 
 /**
@@ -305,6 +305,11 @@ private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
                         title = alert.event,
                         lines = listOfNotNull(
                             alert.severity?.let { "Severity" to it },
+                            alert.urgency?.let { "Urgency" to it },
+                            alert.certainty?.let { "Certainty" to it },
+                            // Only worth a line when it hasn't started yet.
+                            alert.onset?.takeIf { it.isAfter(Instant.now()) }
+                                ?.let { "Starts" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
                             alert.ends?.let { "Until" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
                         ),
                         body = alertText(alert),
@@ -349,6 +354,8 @@ private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Un
                                 "Sky" to hour.kind.label(),
                                 "Cloud cover" to (hour.cloudCover?.let { "$it%" } ?: "--"),
                                 "Chance of rain" to (hour.precipChance?.let { "$it%" } ?: "--"),
+                                "Chance of thunder" to (hour.thunderChance?.let { "$it%" } ?: "--"),
+                                "Visibility" to formatVisibility(units, hour.visibilityMiles),
                                 "Humidity" to (hour.humidity?.let { "$it%" } ?: "--"),
                                 "Dew point" to formatTemp(units, hour.dewPointF),
                                 "Wind" to (formatWind(units, hour.windMph) + (hour.windDirection?.let { " from $it" } ?: "")),

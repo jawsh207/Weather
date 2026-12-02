@@ -62,6 +62,16 @@ class ForecastParsingTest {
     }
 
     @Test
+    fun thunderAndVisibilityAreRead() {
+        val props = JSONObject(
+            """{"probabilityOfThunder":{"uom":"wmoUnit:percent","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":20}]},
+               "visibility":{"uom":"wmoUnit:m","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":1609.34}]}}"""
+        )
+        assertEquals(20, NwsApi.parseThunder(props).single().third)
+        assertEquals(1609, NwsApi.parseVisibility(props).single().third)
+    }
+
+    @Test
     fun feelsLikeAndCloudCoverAreRead() {
         val props = JSONObject(
             """{"apparentTemperature":{"uom":"wmoUnit:degC","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":-5.0}]},

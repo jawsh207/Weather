@@ -302,6 +302,17 @@ private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
         times = readings.map { it.time },
         axisLabel = { formatVisibility(units, it.toDouble()) },
     )
+    val hours = forecast.hourly.take(24)
+    if (hours.any { it.visibilityMiles != null }) {
+        ChartCard(
+            title = "Visibility, next 24 hours",
+            description = "How far the forecast expects you to see each hour. A dip means fog or heavy rain or snow.",
+            values = hours.map { it.visibilityMiles?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { formatVisibility(units, it.toDouble()) },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Visibility scale (miles)")
         VISIBILITY_SCALE.forEach { (name, range) -> ScaleRow(name, "$range mi") }
@@ -404,6 +415,17 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         axisLabel = { "${it.roundToInt()}%" },
         emptyText = "No forecast for these hours.",
     )
+    // Thunder is rare, so its chart only appears when some is possible.
+    if (hours.any { (it.thunderChance ?: 0) > 0 }) {
+        ChartCard(
+            title = "Chance of thunder, next 24 hours",
+            description = "The forecast chance of thunder for each hour.",
+            values = hours.map { it.thunderChance?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     if (hours.any { it.cloudCover != null }) {
         ChartCard(
             title = "Cloud cover, next 24 hours",
@@ -425,8 +447,10 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         // Stations leave the amount out in a dry hour, and stations without a gauge never send it,
         // so a missing amount is shown as "None reported" rather than as an error.
         ScaleRow("Rain, last hour", forecast.current.rainLastHourInches?.let { formatPrecip(units, it) } ?: "None reported")
+        ScaleRow("Rain, last 3 hours", forecast.current.rainLast3HoursInches?.let { formatPrecip(units, it) } ?: "None reported")
+        ScaleRow("Rain, last 6 hours", forecast.current.rainLast6HoursInches?.let { formatPrecip(units, it) } ?: "None reported")
     }
-    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
+    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported. The 3- and 6-hour totals are only sent at set times of day, so they're often missing between those times.")
 }
 
 /** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
