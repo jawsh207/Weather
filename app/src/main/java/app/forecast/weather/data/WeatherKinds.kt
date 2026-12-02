@@ -1,38 +1,96 @@
 package app.forecast.weather.data
 
+/** At or above this wind speed, in mph, a dry sky is shown as [WeatherKind.Windy]. */
+const val WINDY_MPH = 25
+
 /**
  * Turns the wording of a forecast ("Mostly Cloudy", "Chance Showers") into a [WeatherKind]. The
  * National Weather Service gives a short phrase for each period rather than a code, so this reads
- * the phrase. Storms are checked first so "Thunderstorms" isn't read as rain, and so on down.
+ * the phrase. The most significant weather in the phrase wins: storms first, then hail, freezing
+ * rain, sleet, rain and snow together, snow, drizzle, rain, fog and haze, and only then the sky.
+ * Rain or snow that comes and goes (showers, or only a chance of it) gets the sun or moon between.
+ * A dry sky becomes [WeatherKind.Windy] when the wording says windy or [windMph] reaches [WINDY_MPH].
  */
-fun kindOf(text: String, isDaytime: Boolean): WeatherKind {
+fun kindOf(text: String, isDaytime: Boolean, windMph: Int? = null): WeatherKind {
     val t = text.lowercase()
-    return when {
-        "thunder" in t || "tstm" in t -> WeatherKind.Storm
-        listOf("snow", "sleet", "flurr", "freezing", "ice", "blizzard").any { it in t } -> WeatherKind.Snow
-        listOf("rain", "shower", "drizzle").any { it in t } -> WeatherKind.Rain
-        listOf("fog", "haze", "smoke", "mist", "dust").any { it in t } -> WeatherKind.Fog
-        "cloudy" in t || "overcast" in t -> WeatherKind.Cloudy
-        "partly" in t || "mostly sunny" in t || "mostly clear" in t || "few clouds" in t ->
-            if (isDaytime) WeatherKind.PartlyCloudy else WeatherKind.PartlyCloudyNight
-        "sunny" in t || "clear" in t || "fair" in t -> if (isDaytime) WeatherKind.Sunny else WeatherKind.ClearNight
-        else -> if (isDaytime) WeatherKind.Sunny else WeatherKind.ClearNight
+    fun has(vararg words: String) = words.any { it in t }
+    fun dayOrNight(day: WeatherKind, night: WeatherKind) = if (isDaytime) day else night
+    val snowy = has("snow", "flurr", "blizzard", "ice crystals")
+    // "Snow Showers" are snow, so showers only count as rain when they aren't snow showers.
+    val rainy = has("rain", "drizzle") || Regex("""(?<!snow )shower""").containsMatchIn(t)
+    val broken = has("shower", "chance", "isolated", "scattered", "flurr")
+    val kind = when {
+        has("thunder", "tstm") -> WeatherKind.Storm
+        has("hail") -> WeatherKind.Hail
+        has("freezing rain", "freezing drizzle") -> WeatherKind.FreezingRain
+        has("sleet", "ice pellets", "wintry mix") -> WeatherKind.Sleet
+        snowy && rainy -> WeatherKind.RainAndSnow
+        snowy -> if (broken) dayOrNight(WeatherKind.SnowShowers, WeatherKind.SnowShowersNight) else WeatherKind.Snow
+        has("drizzle") && !has("rain") -> WeatherKind.Drizzle
+        rainy -> if (broken) dayOrNight(WeatherKind.Showers, WeatherKind.ShowersNight) else WeatherKind.Rain
+        has("fog", "mist") -> WeatherKind.Fog
+        Regex("""\b(haze|hazy|smoke|smoky|dust|sand|ash)\b""").containsMatchIn(t) -> WeatherKind.Haze
+        has("mostly cloudy", "considerable cloud", "broken clouds") ->
+            dayOrNight(WeatherKind.MostlyCloudy, WeatherKind.MostlyCloudyNight)
+        has("partly", "mostly sunny", "mostly clear", "few clouds", "scattered clouds") ->
+            dayOrNight(WeatherKind.PartlyCloudy, WeatherKind.PartlyCloudyNight)
+        has("cloudy", "overcast") -> WeatherKind.Cloudy
+        else -> dayOrNight(WeatherKind.Sunny, WeatherKind.ClearNight)
     }
+    val windy = has("windy", "blustery") || (windMph ?: 0) >= WINDY_MPH
+    return if (windy && kind.isDry) WeatherKind.Windy else kind
 }
+
+/** Whether this sky has no rain, snow, fog or haze: only sun, moon and cloud. */
+val WeatherKind.isDry: Boolean
+    get() = this in setOf(
+        WeatherKind.Sunny, WeatherKind.ClearNight, WeatherKind.PartlyCloudy, WeatherKind.PartlyCloudyNight,
+        WeatherKind.MostlyCloudy, WeatherKind.MostlyCloudyNight, WeatherKind.Cloudy,
+    )
+
+/** Whether this is one of the after-dark kinds, drawn with the moon. */
+val WeatherKind.isNight: Boolean
+    get() = this in DAY_FOR_NIGHT
+
+/** Each after-dark kind and its daytime twin. */
+private val DAY_FOR_NIGHT = mapOf(
+    WeatherKind.ClearNight to WeatherKind.Sunny,
+    WeatherKind.PartlyCloudyNight to WeatherKind.PartlyCloudy,
+    WeatherKind.MostlyCloudyNight to WeatherKind.MostlyCloudy,
+    WeatherKind.ShowersNight to WeatherKind.Showers,
+    WeatherKind.SnowShowersNight to WeatherKind.SnowShowers,
+)
+
+/** This kind by day: the daytime twin of an after-dark kind, or the kind itself. */
+fun WeatherKind.byDay(): WeatherKind = DAY_FOR_NIGHT[this] ?: this
+
+/** This kind after dark: the after-dark twin of a daytime kind, or the kind itself. */
+fun WeatherKind.byNight(): WeatherKind = DAY_FOR_NIGHT.entries.firstOrNull { it.value == this }?.key ?: this
 
 /**
  * A short name for a [WeatherKind], shown when the service gave no wording of its own (the
  * fallback when the nearest station has no reading, or a reading with no description).
  */
-fun WeatherKind.label(): String = when (this) {
-    WeatherKind.Sunny -> "Sunny"
-    WeatherKind.ClearNight -> "Clear"
-    WeatherKind.PartlyCloudy, WeatherKind.PartlyCloudyNight -> "Partly cloudy"
+fun WeatherKind.label(): String = when (this.byDay()) {
+    WeatherKind.Sunny -> if (this.isNight) "Clear" else "Sunny"
+    WeatherKind.PartlyCloudy -> "Partly cloudy"
+    WeatherKind.MostlyCloudy -> "Mostly cloudy"
     WeatherKind.Cloudy -> "Cloudy"
+    WeatherKind.Windy -> "Windy"
+    WeatherKind.Fog -> "Fog"
+    WeatherKind.Haze -> "Haze"
+    WeatherKind.Drizzle -> "Drizzle"
     WeatherKind.Rain -> "Rain"
+    WeatherKind.Showers -> "Showers"
     WeatherKind.Storm -> "Thunderstorms"
     WeatherKind.Snow -> "Snow"
-    WeatherKind.Fog -> "Fog"
+    WeatherKind.SnowShowers -> "Snow showers"
+    WeatherKind.Sleet -> "Sleet"
+    WeatherKind.FreezingRain -> "Freezing rain"
+    WeatherKind.RainAndSnow -> "Rain and snow"
+    WeatherKind.Hail -> "Hail"
+    // The after-dark kinds are turned into their daytime twins above.
+    else -> "Clear"
 }
 
 /**

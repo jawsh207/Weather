@@ -1,10 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="-2" android:translateY="-2">
-    <path android:fillColor="#BDC1C6" android:pathData="M7,18H17A4,4 0 0 0 17,10A5,5 0 0 0 7.4,8.8A4,4 0 0 0 7,18Z"/>
-    </group>
-    <group android:translateX="1" android:translateY="1">
-    <path android:fillColor="#E8EAED" android:pathData="M7,18H17A4,4 0 0 0 17,10A5,5 0 0 0 7.4,8.8A4,4 0 0 0 7,18Z"/>
-    </group>
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M24.8,22.8L39.5,22.8A4.2,4.2 0 1,0 39.14,14.42A7,7 0 0,0 25.23,13.02A4.9,4.9 0 1,0 24.8,22.8Z" android:strokeColor="#8C9DB8" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M24.8,22.8L39.5,22.8A4.2,4.2 0 1,0 39.14,14.42A7,7 0 0,0 25.23,13.02A4.9,4.9 0 1,0 24.8,22.8Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="7.05" android:endX="0" android:endY="22.8" android:startColor="#E3E9F3" android:endColor="#B6C3D6"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M12.3,38.3L32.25,38.3A5.7,5.7 0 1,0 31.76,26.92A9.5,9.5 0 0,0 12.88,25.03A6.65,6.65 0 1,0 12.3,38.3Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M12.3,38.3L32.25,38.3A5.7,5.7 0 1,0 31.76,26.92A9.5,9.5 0 0,0 12.88,25.03A6.65,6.65 0 1,0 12.3,38.3Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="16.93" android:endX="0" android:endY="38.3" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+        </aapt:attr>
+    </path>
 </vector>

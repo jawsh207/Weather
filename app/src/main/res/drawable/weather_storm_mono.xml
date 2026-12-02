@@ -1,8 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="0" android:translateY="-2">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M7,18H17A4,4 0 0 0 17,10A5,5 0 0 0 7.4,8.8A4,4 0 0 0 7,18Z"/>
+    android:viewportWidth="48" android:viewportHeight="48">
+    <group>
+        <clip-path android:pathData="M0,0H48V48H0ZM25.15,23.41L17.31,36.24L23.01,36.24L18.74,46.92L32.27,31.25L26.29,31.25L30.14,23.41Z"/>
+        <path android:pathData="M14.88,25.28L34.2,25.28A5.52,5.52 0 1,0 33.73,14.26A9.2,9.2 0 0,0 15.44,12.42A6.44,6.44 0 1,0 14.88,25.28Z" android:fillColor="#FFFFFF"/>
     </group>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M13,12L9,18H12L11,22L15,16H12Z"/>
+    <path android:pathData="M25,26.5L19.77,35.05L23.57,35.05L20.73,42.17L29.75,31.73L25.76,31.73L28.32,26.5Z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M15,35L12.9,40M35,35L32.9,40" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
 </vector>

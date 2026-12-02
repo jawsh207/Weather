@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M14.88,25.28L34.2,25.28A5.52,5.52 0 1,0 33.73,14.26A9.2,9.2 0 0,0 15.44,12.42A6.44,6.44 0 1,0 14.88,25.28Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M14.88,25.28L34.2,25.28A5.52,5.52 0 1,0 33.73,14.26A9.2,9.2 0 0,0 15.44,12.42A6.44,6.44 0 1,0 14.88,25.28Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="4.58" android:endX="0" android:endY="25.28" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M17,32.5L15.11,37M25,32.5L23.11,37M33,32.5L31.11,37" android:strokeColor="#3D9BF0" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M10,39.5H38V41.9H10ZM13,41.9L15,46.5L17,41.9ZM21,41.9L23,46.5L25,41.9ZM29,41.9L31,46.5L33,41.9Z" android:strokeColor="#3D9BF0" android:strokeWidth="1.2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M10,39.5H38V41.9H10ZM13,41.9L15,46.5L17,41.9ZM21,41.9L23,46.5L25,41.9ZM29,41.9L31,46.5L33,41.9Z" android:fillColor="#A6DCFF"/>
+</vector>

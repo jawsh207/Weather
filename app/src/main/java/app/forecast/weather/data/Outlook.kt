@@ -71,9 +71,13 @@ fun rainTiming(hours: List<Hour>): String? {
     val first = hours.first().time.toLocalDate()
     fun at(hour: Hour): String =
         (if (hour.time.toLocalDate() != first) "tomorrow " else "") + hourOfDay(hour.time.hour)
-    fun what(hour: Hour): String = when (hour.kind) {
-        WeatherKind.Snow -> "Snow"
+    fun what(hour: Hour): String = when (hour.kind.byDay()) {
+        WeatherKind.Snow, WeatherKind.SnowShowers -> "Snow"
         WeatherKind.Storm -> "Storms"
+        WeatherKind.Hail -> "Hail"
+        WeatherKind.Sleet -> "Sleet"
+        WeatherKind.FreezingRain -> "Freezing rain"
+        WeatherKind.RainAndSnow -> "Rain and snow"
         else -> "Rain"
     }
     if (wet.first()) {

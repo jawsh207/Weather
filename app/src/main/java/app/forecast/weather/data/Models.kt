@@ -12,9 +12,17 @@ import java.time.LocalDateTime
 /** Where the forecast is for: the coordinates the phone reported, and the name shown on screen. */
 data class Place(val lat: Double, val lon: Double, val name: String)
 
-/** The kind of sky, used to pick the icon. Derived from the forecast's wording. */
-/** The sky kinds. [PartlyCloudyNight] is partly cloudy after dark, drawn with a moon instead of a sun. */
-enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, Cloudy, Rain, Storm, Snow, Fog }
+/**
+ * The kind of sky, used to pick the icon and the sky behind the forecast. Derived from the
+ * forecast's wording (and the wind, for [Windy]). The kinds ending in Night are the same sky after
+ * dark, drawn with the moon instead of the sun. [Showers] and [SnowShowers] are rain or snow that
+ * comes and goes, so the sun or moon shows between; [Rain] and [Snow] are steady.
+ */
+enum class WeatherKind {
+    Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, MostlyCloudy, MostlyCloudyNight, Cloudy,
+    Windy, Fog, Haze, Drizzle, Rain, Showers, ShowersNight, Storm, Snow, SnowShowers, SnowShowersNight,
+    Sleet, FreezingRain, RainAndSnow, Hail,
+}
 
 /**
  * One hour of the forecast. [precipChance], [humidity] and [cloudCover] are percentages. [gustMph],

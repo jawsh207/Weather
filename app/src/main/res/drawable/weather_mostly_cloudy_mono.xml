@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <group>
+        <clip-path android:pathData="M0,0H48V48H0ZM15.5,40.2L36.5,40.2A8.2,8.2 0 0,0 38.1,23.96A12.2,12.2 0 0,0 14.35,21.87A9.2,9.2 0 0,0 15.5,40.2Z"/>
+        <path android:pathData="M9,13A5,5 0 1,1 19,13A5,5 0 1,1 9,13Z" android:fillColor="#FFFFFF"/>
+    </group>
+    <group>
+        <clip-path android:pathData="M0,0H48V48H0ZM15.5,40.2L36.5,40.2A8.2,8.2 0 0,0 38.1,23.96A12.2,12.2 0 0,0 14.35,21.87A9.2,9.2 0 0,0 15.5,40.2Z"/>
+        <path android:pathData="M22.2,13L25.6,13M19.8,18.8L22.2,21.2M14,21.2L14,24.6M8.2,18.8L5.8,21.2M5.8,13L2.4,13M8.2,7.2L5.8,4.8M14,4.8L14,1.4M19.8,7.2L22.2,4.8" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    </group>
+    <path android:pathData="M15.5,38L36.5,38A6,6 0 1,0 35.99,26.02A10,10 0 0,0 16.11,24.03A7,7 0 1,0 15.5,38Z" android:fillColor="#FFFFFF"/>
+</vector>
