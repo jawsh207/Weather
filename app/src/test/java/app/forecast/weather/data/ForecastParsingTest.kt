@@ -118,7 +118,7 @@ class ForecastParsingTest {
         val days = NwsApi.parseDaily(periods)
         assertNull(days[1].low)
         assertEquals(55, days[1].high)
-        assertEquals(WeatherKind.Rain, days[1].kind)
+        assertEquals(WeatherKind.Showers, days[1].kind)
     }
 
     @Test
@@ -148,13 +148,60 @@ class ForecastParsingTest {
     @Test
     fun wordingBecomesAKind() {
         assertEquals(WeatherKind.Storm, kindOf("Thunderstorms", isDaytime = true))
-        assertEquals(WeatherKind.Cloudy, kindOf("Mostly Cloudy", isDaytime = true))
-        assertEquals(WeatherKind.Rain, kindOf("Chance Showers", isDaytime = true))
+        assertEquals(WeatherKind.MostlyCloudy, kindOf("Mostly Cloudy", isDaytime = true))
+        assertEquals(WeatherKind.Showers, kindOf("Chance Showers", isDaytime = true))
         assertEquals(WeatherKind.Fog, kindOf("Patchy Fog", isDaytime = true))
         assertEquals(WeatherKind.PartlyCloudy, kindOf("Mostly Sunny", isDaytime = true))
         assertEquals(WeatherKind.ClearNight, kindOf("Clear", isDaytime = false))
         assertEquals(WeatherKind.PartlyCloudyNight, kindOf("Mostly Clear", isDaytime = false))
         assertEquals(WeatherKind.Sunny, kindOf("Sunny", isDaytime = true))
+    }
+
+    @Test
+    fun wintryAndOtherWeatherGetsItsOwnKind() {
+        fun day(text: String) = kindOf(text, isDaytime = true)
+        fun night(text: String) = kindOf(text, isDaytime = false)
+        assertEquals(WeatherKind.FreezingRain, day("Freezing Rain"))
+        assertEquals(WeatherKind.FreezingRain, day("Chance Freezing Drizzle"))
+        assertEquals(WeatherKind.Sleet, day("Sleet Likely"))
+        assertEquals(WeatherKind.Sleet, day("Wintry Mix"))
+        assertEquals(WeatherKind.RainAndSnow, day("Rain And Snow Likely"))
+        assertEquals(WeatherKind.RainAndSnow, night("Mostly Cloudy then Chance Rain And Snow"))
+        assertEquals(WeatherKind.Hail, day("Hail"))
+        assertEquals(WeatherKind.Storm, day("Showers And Thunderstorms Likely"))
+        assertEquals(WeatherKind.Snow, day("Snow Likely"))
+        assertEquals(WeatherKind.Snow, day("Blowing Snow"))
+        assertEquals(WeatherKind.SnowShowers, day("Snow Showers"))
+        assertEquals(WeatherKind.SnowShowersNight, night("Chance Light Snow"))
+        assertEquals(WeatherKind.Drizzle, day("Patchy Drizzle"))
+        assertEquals(WeatherKind.Rain, day("Rain Likely"))
+        assertEquals(WeatherKind.ShowersNight, night("Slight Chance Rain Showers"))
+        assertEquals(WeatherKind.Haze, day("Areas Of Smoke"))
+        assertEquals(WeatherKind.Haze, day("Haze"))
+        assertEquals(WeatherKind.Fog, night("Freezing Fog"))
+        assertEquals(WeatherKind.MostlyCloudyNight, night("Mostly Cloudy"))
+        assertEquals(WeatherKind.Cloudy, day("Cloudy"))
+        assertEquals(WeatherKind.PartlyCloudy, day("Partly Sunny"))
+    }
+
+    @Test
+    fun aDrySkyTurnsWindyInStrongWind() {
+        assertEquals(WeatherKind.Windy, kindOf("Mostly Cloudy and Windy", isDaytime = true))
+        assertEquals(WeatherKind.Windy, kindOf("Sunny", isDaytime = true, windMph = WINDY_MPH))
+        assertEquals(WeatherKind.Sunny, kindOf("Sunny", isDaytime = true, windMph = WINDY_MPH - 1))
+        // Wind doesn't hide rain or snow.
+        assertEquals(WeatherKind.Rain, kindOf("Rain", isDaytime = true, windMph = 40))
+    }
+
+    @Test
+    fun everyKindWithASunOrMoonHasATwin() {
+        for (kind in WeatherKind.entries) {
+            assertEquals(kind.byDay(), kind.byNight().byDay())
+            assertEquals(kind.byNight(), kind.byDay().byNight())
+        }
+        assertEquals(WeatherKind.ShowersNight, kindAt(WeatherKind.Showers, isDay = false))
+        assertEquals(WeatherKind.MostlyCloudy, kindAt(WeatherKind.MostlyCloudyNight, isDay = true))
+        assertEquals(WeatherKind.Rain, kindAt(WeatherKind.Rain, isDay = false))
     }
 
     @Test

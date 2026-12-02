@@ -15,15 +15,31 @@ fun WeatherIcon(kind: WeatherKind, size: Dp, modifier: Modifier = Modifier) {
     Image(painterResource(kind.colourArtwork()), contentDescription = null, modifier = modifier.size(size))
 }
 
-/** The colour artwork for a sky kind, shared by the screens and the widgets. */
+/**
+ * The colour artwork for a sky kind, shared by the screens and the widgets. The drawables are made
+ * by scripts/weather-icons.py.
+ */
 fun WeatherKind.colourArtwork(): Int = when (this) {
     WeatherKind.Sunny -> R.drawable.weather_sunny
     WeatherKind.ClearNight -> R.drawable.weather_clear_night
     WeatherKind.PartlyCloudy -> R.drawable.weather_partly_cloudy
     WeatherKind.PartlyCloudyNight -> R.drawable.weather_partly_cloudy_night
+    WeatherKind.MostlyCloudy -> R.drawable.weather_mostly_cloudy
+    WeatherKind.MostlyCloudyNight -> R.drawable.weather_mostly_cloudy_night
     WeatherKind.Cloudy -> R.drawable.weather_cloudy
+    WeatherKind.Windy -> R.drawable.weather_windy
+    WeatherKind.Fog -> R.drawable.weather_fog
+    WeatherKind.Haze -> R.drawable.weather_haze
+    WeatherKind.Drizzle -> R.drawable.weather_drizzle
     WeatherKind.Rain -> R.drawable.weather_rain
+    WeatherKind.Showers -> R.drawable.weather_showers
+    WeatherKind.ShowersNight -> R.drawable.weather_showers_night
     WeatherKind.Storm -> R.drawable.weather_storm
     WeatherKind.Snow -> R.drawable.weather_snow
-    WeatherKind.Fog -> R.drawable.weather_fog
+    WeatherKind.SnowShowers -> R.drawable.weather_snow_showers
+    WeatherKind.SnowShowersNight -> R.drawable.weather_snow_showers_night
+    WeatherKind.Sleet -> R.drawable.weather_sleet
+    WeatherKind.FreezingRain -> R.drawable.weather_freezing_rain
+    WeatherKind.RainAndSnow -> R.drawable.weather_rain_and_snow
+    WeatherKind.Hail -> R.drawable.weather_hail
 }

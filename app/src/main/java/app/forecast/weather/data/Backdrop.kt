@@ -19,46 +19,43 @@ enum class Motif { Sun, Stars, Clouds, FewClouds, Rain, Storm, Snow, Fog }
 enum class Body { Sun, Moon, None }
 
 /**
- * The backdrop for a sky, by day or night. Every kind has its own palette for day and for night,
- * and by day the sun sits behind the cloud, rain, snow or fog, while at night the moon does.
- */
-/**
  * The kind to draw at this time of day. The station reports "Clear" or "Partly cloudy" in
  * daylight or at night, so the sun and the moon swap with the time: a clear day shows the sun,
- * a clear night the moon, and the same goes for partly cloudy.
+ * a clear night the moon, and the same goes for every kind that has a sun or moon in it.
  */
-fun kindAt(kind: WeatherKind, isDay: Boolean): WeatherKind = when {
-    kind == WeatherKind.Sunny && !isDay -> WeatherKind.ClearNight
-    kind == WeatherKind.ClearNight && isDay -> WeatherKind.Sunny
-    kind == WeatherKind.PartlyCloudy && !isDay -> WeatherKind.PartlyCloudyNight
-    kind == WeatherKind.PartlyCloudyNight && isDay -> WeatherKind.PartlyCloudy
-    else -> kind
-}
+fun kindAt(kind: WeatherKind, isDay: Boolean): WeatherKind = if (isDay) kind.byDay() else kind.byNight()
 
-/** The sky to draw for a condition at a time of day: the gradient, the sun or moon, and the motif. */
+/**
+ * The sky to draw for a condition at a time of day: the gradient, the sun or moon, and the motif.
+ * Every kind has its own palette for day and for night, and by day the sun sits behind the cloud,
+ * rain, snow or fog, while at night the moon does. Kinds that look alike share a sky: drizzle,
+ * showers and freezing rain have the rain sky, sleet and rain and snow the snow sky, and so on.
+ */
 fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
-    val sky = kindAt(kind, isDay)
+    val sky = kindAt(kind, isDay).byDay()
     val lit = if (isDay) Body.Sun else Body.Moon
     return when (sky) {
-        WeatherKind.Sunny -> Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
-        WeatherKind.ClearNight -> Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
-        WeatherKind.PartlyCloudy ->
+        WeatherKind.Sunny ->
+            if (isDay) Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
+            else Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
+        WeatherKind.PartlyCloudy, WeatherKind.Windy ->
             if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, Motif.FewClouds, lit)
             else Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, lit)
-        WeatherKind.PartlyCloudyNight -> Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, Body.Moon)
-        WeatherKind.Cloudy ->
+        WeatherKind.MostlyCloudy, WeatherKind.Cloudy ->
             if (isDay) Backdrop(0xFF5E6E7EL, 0xFFA3B1BEL, Motif.Clouds, lit)
             else Backdrop(0xFF1E2833L, 0xFF3A4856L, Motif.Clouds, lit)
-        WeatherKind.Rain ->
+        WeatherKind.Rain, WeatherKind.Drizzle, WeatherKind.Showers, WeatherKind.FreezingRain ->
             if (isDay) Backdrop(0xFF2E3D4EL, 0xFF5A6E82L, Motif.Rain, lit)
             else Backdrop(0xFF161F2BL, 0xFF2F3D4EL, Motif.Rain, lit)
-        WeatherKind.Storm -> Backdrop(0xFF1B1D2BL, 0xFF3B3F57L, Motif.Storm, lit)
-        WeatherKind.Snow ->
+        WeatherKind.Storm, WeatherKind.Hail -> Backdrop(0xFF1B1D2BL, 0xFF3B3F57L, Motif.Storm, lit)
+        WeatherKind.Snow, WeatherKind.SnowShowers, WeatherKind.Sleet, WeatherKind.RainAndSnow ->
             if (isDay) Backdrop(0xFF7B90A6L, 0xFFD0DCE7L, Motif.Snow, lit)
             else Backdrop(0xFF3C4E63L, 0xFF7F90A3L, Motif.Snow, lit)
-        WeatherKind.Fog ->
+        WeatherKind.Fog, WeatherKind.Haze ->
             if (isDay) Backdrop(0xFF8C979CL, 0xFFC6CED1L, Motif.Fog, lit)
             else Backdrop(0xFF4E5659L, 0xFF7F878BL, Motif.Fog, lit)
+        // byDay() above leaves no after-dark kinds.
+        else -> Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
     }
 }
 
@@ -128,5 +125,5 @@ fun isDaylight(forecast: Forecast, now: Instant = Instant.now()): Boolean {
     val rise = sun.sunrise
     val set = sun.sunset
     return if (rise != null && set != null) now.isAfter(rise) && now.isBefore(set)
-    else forecast.current.kind != WeatherKind.ClearNight && forecast.current.kind != WeatherKind.PartlyCloudyNight
+    else !forecast.current.kind.isNight
 }

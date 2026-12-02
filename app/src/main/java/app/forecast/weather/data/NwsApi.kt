@@ -282,7 +282,7 @@ object NwsApi {
             // Many automated stations leave the description empty; the caller then takes the
             // condition from the forecast for this hour, so it's left empty here.
             condition = text,
-            kind = kindOf(text, isDaytime = hour in 6..19),
+            kind = kindOf(text, isDaytime = hour in 6..19, windMph = number(props, "windSpeed")?.let { kmhToMph(it) }),
             humidity = number(props, "relativeHumidity")?.let { Math.round(it).toInt() },
             windMph = number(props, "windSpeed")?.let { kmhToMph(it) },
             windDirection = number(props, "windDirection")?.let { compassPoint(it) },
@@ -368,14 +368,14 @@ object NwsApi {
                     high = tempF(p),
                     low = night?.let { tempF(it) },
                     precipChance = precipChance(p) ?: night?.let { precipChance(it) },
-                    kind = kindOf(p.getString("shortForecast"), isDaytime = true),
+                    kind = kindOf(p.getString("shortForecast"), isDaytime = true, windMph = windRange(p)?.highMph),
                     dayText = p.optString("detailedForecast").ifEmpty { null },
                     nightText = night?.optString("detailedForecast")?.ifEmpty { null },
                     dayWind = windRange(p),
                     nightWind = night?.let { windRange(it) },
                     dayCondition = p.optString("shortForecast").ifEmpty { null },
                     nightCondition = night?.optString("shortForecast")?.ifEmpty { null },
-                    nightKind = night?.let { kindOf(it.getString("shortForecast"), isDaytime = false) },
+                    nightKind = night?.let { kindOf(it.getString("shortForecast"), isDaytime = false, windMph = windRange(it)?.highMph) },
                     dayChance = precipChance(p),
                     nightChance = night?.let { precipChance(it) },
                 )
@@ -386,11 +386,11 @@ object NwsApi {
                     high = null,
                     low = tempF(p),
                     precipChance = precipChance(p),
-                    kind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                    kind = kindOf(p.getString("shortForecast"), isDaytime = false, windMph = windRange(p)?.highMph),
                     nightText = p.optString("detailedForecast").ifEmpty { null },
                     nightWind = windRange(p),
                     nightCondition = p.optString("shortForecast").ifEmpty { null },
-                    nightKind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                    nightKind = kindOf(p.getString("shortForecast"), isDaytime = false, windMph = windRange(p)?.highMph),
                     nightChance = precipChance(p),
                 )
                 i += 1
@@ -409,7 +409,7 @@ object NwsApi {
         return (0 until count).map { i ->
             val p = periods.getJSONObject(i)
             val start = p.getString("startTime")
-            val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"))
+            val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"), windFromText(p.optString("windSpeed")))
             Hour(
                 time = localTime(start),
                 tempF = tempF(p),

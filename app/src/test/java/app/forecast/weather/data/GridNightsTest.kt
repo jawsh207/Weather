@@ -43,7 +43,7 @@ class GridNightsTest {
     fun aNightIsWordedFromItsSkyThenItsWeather() {
         val night = NwsApi.parseGridNights(props, eastern).getValue(LocalDate.of(2026, 12, 8))
         assertEquals("Mostly Cloudy then Chance Light Rain And Snow", night.condition)
-        assertEquals(WeatherKind.Snow, night.kind)
+        assertEquals(WeatherKind.RainAndSnow, night.kind)
         assertEquals(40, night.chance)
     }
 

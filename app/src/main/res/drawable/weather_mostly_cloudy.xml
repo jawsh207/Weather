@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M9,13A5,5 0 1,1 19,13A5,5 0 1,1 9,13Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M22.2,13L25.6,13M19.8,18.8L22.2,21.2M14,21.2L14,24.6M8.2,18.8L5.8,21.2M5.8,13L2.4,13M8.2,7.2L5.8,4.8M14,4.8L14,1.4M19.8,7.2L22.2,4.8" android:strokeColor="#FFC53D" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M15.5,38L36.5,38A6,6 0 1,0 35.99,26.02A10,10 0 0,0 16.11,24.03A7,7 0 1,0 15.5,38Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M15.5,38L36.5,38A6,6 0 1,0 35.99,26.02A10,10 0 0,0 16.11,24.03A7,7 0 1,0 15.5,38Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="15.5" android:endX="0" android:endY="38" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+        </aapt:attr>
+    </path>
+</vector>

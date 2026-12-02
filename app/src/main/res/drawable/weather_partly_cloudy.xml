@@ -1,18 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="-3" android:translateY="-3">
-    <path android:fillColor="#FBBC04" android:pathData="M12,8.85A3.15,3.15 0 1 1 12,15.15A3.15,3.15 0 1 1 12,8.85Z"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M12,2V4"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M12,20V22"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M2,12H4"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M20,12H22"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M4.9,4.9L6.3,6.3"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M17.7,17.7L19.1,19.1"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M19.1,4.9L17.7,6.3"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M4.9,19.1L6.3,17.7"/>
-    </group>
-    <group android:translateX="0" android:translateY="1.5">
-    <path android:fillColor="#E8EAED" android:pathData="M7,18H17A4,4 0 0 0 17,10A5,5 0 0 0 7.4,8.8A4,4 0 0 0 7,18Z"/>
-    </group>
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M10,17A7,7 0 1,1 24,17A7,7 0 1,1 10,17Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M27.2,17L30.6,17M24.21,24.21L26.62,26.62M17,27.2L17,30.6M9.79,24.21L7.38,26.62M6.8,17L3.4,17M9.79,9.79L7.38,7.38M17,6.8L17,3.4M24.21,9.79L26.62,7.38" android:strokeColor="#FFC53D" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M17.54,37.74L35.6,37.74A5.16,5.16 0 1,0 35.16,27.44A8.6,8.6 0 0,0 18.06,25.72A6.02,6.02 0 1,0 17.54,37.74Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M17.54,37.74L35.6,37.74A5.16,5.16 0 1,0 35.16,27.44A8.6,8.6 0 0,0 18.06,25.72A6.02,6.02 0 1,0 17.54,37.74Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="18.39" android:endX="0" android:endY="37.74" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+        </aapt:attr>
+    </path>
 </vector>

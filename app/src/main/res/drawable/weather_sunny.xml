@@ -1,15 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <group android:translateX="0" android:translateY="0">
-    <path android:fillColor="#FBBC04" android:pathData="M12,7.0A5.0,5.0 0 1 1 12,17.0A5.0,5.0 0 1 1 12,7.0Z"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M12,2V4"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M12,20V22"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M2,12H4"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M20,12H22"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M4.9,4.9L6.3,6.3"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M17.7,17.7L19.1,19.1"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M19.1,4.9L17.7,6.3"/>
-    <path android:strokeColor="#FBBC04" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M4.9,19.1L6.3,17.7"/>
-    </group>
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M15.5,24A8.5,8.5 0 1,1 32.5,24A8.5,8.5 0 1,1 15.5,24Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M35.7,24L39.1,24M32.27,32.27L34.68,34.68M24,35.7L24,39.1M15.73,32.27L13.32,34.68M12.3,24L8.9,24M15.73,15.73L13.32,13.32M24,12.3L24,8.9M32.27,15.73L34.68,13.32" android:strokeColor="#FFC53D" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
 </vector>

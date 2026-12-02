@@ -35,6 +35,8 @@ class OutlookTest {
         assertEquals("Rain likely from about tomorrow 12 AM.", rainTiming(hours(10, 30, 60, 70)))
         assertEquals("Rain likely until about 11 PM.", rainTiming(hours(80, 10, 0)))
         assertEquals("Snow likely for the next 2 hours.", rainTiming(hours(90, 90, kind = WeatherKind.Snow)))
+        assertEquals("Freezing rain likely for the next 2 hours.", rainTiming(hours(90, 90, kind = WeatherKind.FreezingRain)))
+        assertEquals("Snow likely for the next 2 hours.", rainTiming(hours(90, 90, kind = WeatherKind.SnowShowersNight)))
         assertEquals("A slight chance of rain in the next 3 hours, up to 30%.", rainTiming(hours(0, 30, 10)))
         assertEquals("No rain expected in the next 2 hours.", rainTiming(hours(0, 10)))
         assertNull(rainTiming(emptyList()))

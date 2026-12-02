@@ -36,7 +36,7 @@ again in Settings.
 | Home-screen widgets | Six widgets read the saved forecast: temperature (1×1 up to 1×2), current conditions (5×1), five-day (5×2), hourly (5×1), rain and UV (2×1), sun and moon (2×1). They redraw after each refresh and setting change. Each has its own name and preview in the widget picker. Tapping a widget opens the app | `widget/Widgets.kt`, `widget/WidgetRefresh.kt`, `res/xml/widget_*.xml` |
 | Quick Settings tile | A tile showing the current conditions as a white icon, with the feels-like temperature as its subtitle. Tapping it opens the app. It redraws with the widgets | `widget/WeatherTileService.kt`, `widget/WidgetRefresh.kt`, `AndroidManifest.xml` |
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
-| Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
+| Weather icons | Colour icons in the app icon's style, plus one-colour versions for the Quick Settings tile: vector drawables in `res/drawable/weather_*.xml`, drawn by `scripts/weather-icons.py`. To change or add one, edit the script and run it from the repo root | `ui/components/WeatherIcon.kt`, `widget/WeatherTileService.kt`, `scripts/weather-icons.py` |
 | App icon | An adaptive icon: an orange-to-blue fade behind a sun, a rain cloud and wind, plus a one-colour version for themed icons. The artwork sits inside the safe circle so every launcher shape shows all of it | `res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_background.xml`, `res/drawable-nodpi/ic_launcher_*.png` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped. A day's sheet includes the weather service's full wording and the wind for the day and night. An hour's sheet adds its feels-like temperature, cloud cover, humidity, dew point, wind direction and gusts | `ui/components/DetailSheet.kt` |
 | Detail pages | Full-screen pages for temperature (opened by tapping the big temperature), wind, air quality, visibility, the sun, the moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
@@ -74,7 +74,11 @@ screen, and only a failed basic forecast stops the page from loading.
 
 The weather services describe the sky in words, such as "Mostly Cloudy" or "Chance Showers". The
 app reads those words to choose an icon and to decide between day and night styling:
-`data/WeatherKinds.kt`. The same file holds the air-quality and UV bands and the compass points for
+`data/WeatherKinds.kt`. The most significant weather in the words wins: storms, then hail, freezing
+rain, sleet, rain and snow together, snow, drizzle, rain, fog and haze, and only then the amount of
+cloud. Rain or snow that comes and goes ("Showers", "Chance Rain") is drawn with the sun or moon
+showing between, and a dry sky shows the windy icon when the words say windy or the wind reaches
+25 mph. The same file holds the air-quality and UV bands and the compass points for
 wind direction.
 
 ## Permissions
