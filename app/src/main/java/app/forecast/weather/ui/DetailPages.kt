@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
  * detail pages, but they are the app's own: each one shows only what the app already has. Charts
  * have a labelled scale and say what they show; scales and advice are the app's own wording.
  */
-enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
+enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, Sun, Moon, UvIndex, Humidity, Pressure, Precipitation }
 
 /** The page for [kind], with a back arrow that calls [onBack]. */
 @Composable
@@ -65,7 +65,8 @@ fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBac
         DetailPageKind.Wind -> DetailPage("Wind", onBack) { WindBody(forecast, units) }
         DetailPageKind.AirQuality -> DetailPage("Air quality", onBack) { AirBody(forecast.airQuality) }
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
-        DetailPageKind.SunAndMoon -> DetailPage("Sun & moon", onBack) { SunAndMoonBody(forecast) }
+        DetailPageKind.Sun -> DetailPage("Sun", onBack) { SunBody(forecast) }
+        DetailPageKind.Moon -> DetailPage("Moon", onBack) { MoonBody(forecast) }
         DetailPageKind.UvIndex -> DetailPage("UV index", onBack) { UvBody(forecast.uvToday) }
         DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast, units) }
         DetailPageKind.Pressure -> DetailPage("Pressure", onBack) { PressureBody(forecast, units) }
@@ -453,13 +454,10 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
     Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported. The 3- and 6-hour totals are only sent at set times of day, so they're often missing between those times.")
 }
 
-/** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
+/** Five pills for today and the next four days. Returns the day picked; today until one is tapped. */
 @Composable
-private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
-    val zone = ZoneId.systemDefault()
-    val today = forecast.fetchedAt.atZone(zone).toLocalDate()
+private fun dayPicker(today: java.time.LocalDate): java.time.LocalDate {
     var offset by remember { mutableIntStateOf(0) }
-    val date = today.plusDays(offset.toLong())
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         (0..4).forEach { i ->
             val label = if (i == 0) "Today" else today.plusDays(i.toLong())
@@ -467,14 +465,24 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
             DayPill(label, selected = i == offset) { offset = i }
         }
     }
-    val sun = Astronomy.sun(date, forecast.place.lat, forecast.place.lon)
-    val moon = Astronomy.moon(date.atTime(12, 0).atZone(zone).toInstant())
-    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    return today.plusDays(offset.toLong())
+}
+
+/**
+ * The sun for today or one of the next four days: first and last light, sunrise, solar noon and
+ * sunset, how high it gets, the day length and its change, and the golden hour.
+ */
+@Composable
+private fun ColumnScope.SunBody(forecast: Forecast) {
+    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = dayPicker(today)
     val lat = forecast.place.lat
     val lon = forecast.place.lon
+    val sun = Astronomy.sun(date, lat, lon)
     val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
     val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
     val noon = Astronomy.noon(date, lat, lon)
+    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
     GroupedCard {
         SectionLabel("Sun")
         ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
@@ -491,20 +499,34 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
         ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
         ScaleRow("Evening", span(golden.sunset, sun.sunset))
     }
-    GroupedCard {
-        SectionLabel("Moon")
-        ScaleRow("Phase", moon.name)
-        ScaleRow("Lit", "${moon.illumination}%")
-        val from = date.atTime(12, 0).atZone(zone).toInstant()
-        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
-        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
-    }
     Explanation(
         "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
             "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
-            "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, which is " +
-            "rarely 12:00 on the clock. The moon's phase today is approximate, within about a day; the dates of the next full and new moon are exact.",
+            "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, " +
+            "which is rarely 12:00 on the clock.",
     )
+}
+
+/** The moon for today or one of the next four days: its phase, how much is lit, and the next full and new moon. */
+@Composable
+private fun ColumnScope.MoonBody(forecast: Forecast) {
+    val zone = ZoneId.systemDefault()
+    val date = dayPicker(forecast.fetchedAt.atZone(zone).toLocalDate())
+    val from = date.atTime(12, 0).atZone(zone).toInstant()
+    val moon = Astronomy.moon(from)
+    PageHeader("Moon", moon.name, "${moon.illumination}% lit")
+    GroupedCard {
+        SectionLabel("Phase")
+        ScaleRow("Phase", moon.name)
+        ScaleRow("Lit", "${moon.illumination}%")
+        ScaleRow("Days since new moon", "${(moon.age * 29.53).roundToInt()}")
+    }
+    GroupedCard {
+        SectionLabel("Coming up")
+        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
+        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
+    }
+    Explanation("The phase is worked out from the average lunar cycle, so it can be off by about a day. The dates of the next full and new moon are exact.")
 }
 
 /** A selectable day chip for the sun and moon page. */

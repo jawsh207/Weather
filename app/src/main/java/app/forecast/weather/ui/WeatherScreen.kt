@@ -695,7 +695,8 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
                                 "UV index" -> DetailPageKind.UvIndex
                                 "Humidity" -> DetailPageKind.Humidity
                                 "Pressure" -> DetailPageKind.Pressure
-                                "Sunrise", "Moon" -> DetailPageKind.SunAndMoon
+                                "Sunrise" -> DetailPageKind.Sun
+                                "Moon" -> DetailPageKind.Moon
                                 else -> null
                             }
                             if (kind != null) onPage(kind) else onDetail(tile.detail)
