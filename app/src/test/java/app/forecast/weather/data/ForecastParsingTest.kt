@@ -46,6 +46,36 @@ class ForecastParsingTest {
     }
 
     @Test
+    fun eachDayKeepsItsNightSkyAndChanceApart() {
+        val days = NwsApi.parseDaily(periods)
+        assertEquals("Mostly Sunny", days[0].dayCondition)
+        assertEquals("Mostly Clear", days[0].nightCondition)
+        assertEquals(WeatherKind.PartlyCloudyNight, days[0].nightKind)
+        assertEquals(20, days[0].dayChance)
+        assertNull(days[0].nightChance)
+        // The last day has no night period yet.
+        assertEquals("Rain Showers Likely", days[1].dayCondition)
+        assertNull(days[1].nightCondition)
+        assertNull(days[1].nightKind)
+    }
+
+    @Test
+    fun aListThatStartsAtNightGivesTheFirstDayOnlyItsNight() {
+        val tonight = JSONArray(
+            """[{"number":1,"startTime":"2026-12-01T18:00:00-05:00","isDaytime":false,"temperature":30,
+               "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":40},
+               "windSpeed":"5 mph","shortForecast":"Light Snow Likely"}]"""
+        )
+        val day = NwsApi.parseDaily(tonight).single()
+        assertNull(day.high)
+        assertNull(day.dayCondition)
+        assertNull(day.dayChance)
+        assertEquals("Light Snow Likely", day.nightCondition)
+        assertEquals(WeatherKind.Snow, day.nightKind)
+        assertEquals(40, day.nightChance)
+    }
+
+    @Test
     fun gustsAreReadInMphWithTheirSpan() {
         val props = JSONObject(
             """{"windGust":{"uom":"wmoUnit:km_h-1","values":[
