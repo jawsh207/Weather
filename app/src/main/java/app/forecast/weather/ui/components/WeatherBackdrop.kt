@@ -75,7 +75,7 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
             }
             Motif.Fog -> drawFog(seeds.bands, slow)
             Motif.Haze -> drawFog(seeds.bands, slow, colour = HAZE, height = 90f)
-            Motif.Drizzle -> drawRain(seeds.drops.take(50), fast, length = 7f, width = 1f, alpha = 0.4f, maxCycles = 1f)
+            Motif.Drizzle -> drawRain(seeds.drops.take(65), fast, length = 8f, width = 1.2f, alpha = 0.6f, maxCycles = 1f)
             Motif.Rain -> drawRain(seeds.drops, fast)
             Motif.Showers -> {
                 drawClouds(seeds.clouds.take(3), slow)
