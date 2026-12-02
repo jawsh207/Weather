@@ -89,3 +89,12 @@ The position is used to ask for the forecast. The app keeps the phone's last kno
 Settings are in the Settings screen, opened from the button beside the search bar. They are the
 units and the choice of place (a searched place, or your own location). The AirNow key is set on the
 computer that builds the app (see README.md), not in the app.
+
+## Dev builds
+
+Debug builds install as a separate app, "Weather Dev" (`app.forecast.weather.dev`), so a build from a
+branch can be tried beside the official app. They keep their own settings, saved forecast, widgets
+and tile. They're signed with a throwaway key kept in the repository (`app/dev.keystore`), so each
+dev build updates the last one; releases are signed with the private release key instead. The names
+dev builds show are in `app/src/debug/res/values/strings.xml`, and the setup is in
+`app/build.gradle.kts`.

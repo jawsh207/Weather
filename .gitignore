@@ -13,4 +13,6 @@ captures/
 # Never commit signing keys
 *.jks
 *.keystore
+# The throwaway dev-build key is meant to be shared; the release key never is.
+!app/dev.keystore
 keystore.properties
