@@ -406,9 +406,11 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
     }
     GroupedCard {
         SectionLabel("Measured at the nearest station")
-        ScaleRow("Rain, last hour", formatPrecip(units, forecast.current.rainLastHourInches))
+        // Stations leave the amount out in a dry hour, and stations without a gauge never send it,
+        // so a missing amount is shown as "None reported" rather than as an error.
+        ScaleRow("Rain, last hour", forecast.current.rainLastHourInches?.let { formatPrecip(units, it) } ?: "None reported")
     }
-    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours. The last hour's rain is what the station's gauge caught; many stations don't report it, and it then shows as --.")
+    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
 }
 
 /** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
