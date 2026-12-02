@@ -48,6 +48,19 @@ class GridNightsTest {
     }
 
     @Test
+    fun aDryNightInStrongWindIsWindy() {
+        val windy = JSONObject(
+            """{
+              "skyCover":{"uom":"wmoUnit:percent","values":[{"validTime":"2026-12-08T20:00:00+00:00/PT18H","value":20}]},
+              "windSpeed":{"uom":"wmoUnit:km_h-1","values":[{"validTime":"2026-12-08T20:00:00+00:00/PT18H","value":45}]}
+            }"""
+        )
+        val night = NwsApi.parseGridNights(windy, eastern).getValue(LocalDate.of(2026, 12, 8))
+        assertEquals("Mostly Clear", night.condition)
+        assertEquals(WeatherKind.Windy, night.kind)
+    }
+
+    @Test
     fun aNightTheGridDoesNotFullyCoverIsLeftOut() {
         val nights = NwsApi.parseGridNights(props, eastern)
         assertTrue(LocalDate.of(2026, 12, 8) in nights)
