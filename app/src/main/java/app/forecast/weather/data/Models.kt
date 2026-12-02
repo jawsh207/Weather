@@ -16,22 +16,38 @@ data class Place(val lat: Double, val lon: Double, val name: String)
 /** The sky kinds. [PartlyCloudyNight] is partly cloudy after dark, drawn with a moon instead of a sun. */
 enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, Cloudy, Rain, Storm, Snow, Fog }
 
-/** One hour of the forecast. [precipChance] is a percentage, or null when the service gave none. */
+/**
+ * One hour of the forecast. [precipChance], [humidity] and [cloudCover] are percentages. [gustMph],
+ * [feelsLikeF] and [cloudCover] come from the grid data, the rest from the hourly forecast. Any of
+ * them is null when the service gave none for this hour.
+ */
 data class Hour(
     val time: LocalDateTime,
     val tempF: Int,
     val precipChance: Int?,
     val kind: WeatherKind,
     val windMph: Int?,
+    val gustMph: Int? = null,
+    val windDirection: String? = null,
+    val humidity: Int? = null,
+    val dewPointF: Int? = null,
+    val feelsLikeF: Int? = null,
+    val cloudCover: Int? = null,
 )
 
-/** One day of the forecast. [high] is null for a day that starts at night (a low only). */
+/**
+ * One day of the forecast. [high] is null for a day that starts at night (a low only).
+ * [dayText] and [nightText] are the weather service's full wording for the day and the night,
+ * null for a part the list doesn't include.
+ */
 data class Day(
     val date: LocalDate,
     val high: Int?,
     val low: Int?,
     val precipChance: Int?,
     val kind: WeatherKind,
+    val dayText: String? = null,
+    val nightText: String? = null,
 )
 
 /** The conditions now. Values that a station didn't report are null. */
@@ -51,27 +67,48 @@ data class Current(
      * reports neither, and the screen then shows the air temperature.
      */
     val feelsLikeF: Int? = null,
+    /** The strongest gust in the station's latest reading, in mph. Null when it reported none. */
+    val gustMph: Int? = null,
+    /** The dew point at the station, in °F. Null when it reported none. */
+    val dewPointF: Int? = null,
+    /** Rain the station measured over the last hour, in inches. Null when it reported none. */
+    val rainLastHourInches: Double? = null,
 )
 
-/** A warning or watch issued by the National Weather Service for this place. */
-data class Alert(val event: String, val headline: String?, val severity: String?, val description: String?)
+/**
+ * A warning or watch issued by the National Weather Service for this place. [instruction] is what
+ * the service says to do, [area] the places it covers, and [ends] when it ends (or expires).
+ */
+data class Alert(
+    val event: String,
+    val headline: String?,
+    val severity: String?,
+    val description: String?,
+    val instruction: String? = null,
+    val area: String? = null,
+    val ends: Instant? = null,
+)
 
 /** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
 /** Today's air quality for the area. [aqi] is null when AirNow gives only a category. */
 data class AirQuality(val aqi: Int?, val category: String, val pollutant: String?, val reportingArea: String?)
 
-/** Rain and snow expected over [hours] hours, in inches. A null amount means the service gave no figure. */
-data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)
+/**
+ * Rain, snow and ice expected over [hours] hours, in inches. A null amount means the service gave no
+ * figure. [iceInches] is ice building up on surfaces from freezing rain.
+ */
+data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int, val iceInches: Double? = null)
 
 /**
- * One observation from the nearest station: visibility in miles, relative humidity in percent and
- * pressure in inches of mercury. A value the station didn't report is null.
+ * One observation from the nearest station: visibility in miles, relative humidity in percent,
+ * pressure in inches of mercury and temperature in °F. A value the station didn't report is null.
  */
 data class StationReading(
     val time: LocalDateTime,
     val visibilityMiles: Double?,
     val humidity: Int?,
     val pressureInHg: Double?,
+    val tempF: Int? = null,
 )
 
 /**

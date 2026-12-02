@@ -48,15 +48,13 @@ object NwsApi {
         )
     }
 
-    /** Rain (as liquid) and snow expected over the next [hours] hours, from the NWS grid data at [gridDataUrl]. */
     /**
      * The overnight low for each date that the grid data gives, in °F. Grid data runs further
      * ahead than the period list, so it fills a night the list doesn't reach. Only values that
      * start in the evening count as a night's low; a morning value is the day's, not the night's.
      */
-    fun gridMinimums(gridDataUrl: String): Map<LocalDate, Int> {
-        val layer = JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties")
-            .optJSONObject("minTemperature") ?: return emptyMap()
+    fun parseGridMinimums(props: JSONObject): Map<LocalDate, Int> {
+        val layer = props.optJSONObject("minTemperature") ?: return emptyMap()
         val values = layer.optJSONArray("values") ?: return emptyMap()
         val fahrenheit = layer.optString("uom").endsWith("degF")
         val lows = mutableMapOf<LocalDate, Int>()
@@ -72,11 +70,52 @@ object NwsApi {
         return lows
     }
 
-    fun precipitation(gridDataUrl: String, now: Instant, hours: Int = 24): Precipitation =
-        parsePrecipitation(JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties"), now, hours)
+    /**
+     * The grid data at [gridDataUrl]: the hour-by-hour layers behind the forecast. Downloaded once
+     * per refresh and read by [parseGridMinimums], [parsePrecipitation] and [parseGusts].
+     */
+    fun gridData(gridDataUrl: String): JSONObject =
+        JSONObject(Http.get(gridDataUrl, GEO_JSON)).getJSONObject("properties")
 
     /**
-     * Adds up the rain and snow layers of grid data that start inside the window from [from] for
+     * The forecast wind gust for each stretch of time in the grid data, in mph, as the start, the
+     * end and the gust. A stretch can cover several hours. Empty when the grid data has no gusts.
+     */
+    fun parseGusts(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "windGust") { value, unit ->
+            if (unit.endsWith("mph") || unit.endsWith("mi_h-1")) Math.round(value).toInt() else kmhToMph(value)
+        }
+
+    /** The forecast feels-like temperature for each stretch of time in the grid data, in °F. */
+    fun parseFeelsLike(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "apparentTemperature") { value, unit ->
+            if (unit.endsWith("degF")) Math.round(value).toInt() else celsiusToF(value)
+        }
+
+    /** The forecast share of the sky covered by cloud for each stretch of time, as a percentage. */
+    fun parseCloudCover(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "skyCover") { value, _ -> Math.round(value).toInt() }
+
+    /**
+     * One grid data layer as stretches of time: the start, the end and the value, turned into the
+     * app's unit by [convert], which gets the value and the layer's unit name. A stretch can cover
+     * several hours. Empty when the layer is missing; stretches with no value are left out.
+     */
+    private fun parseLayer(props: JSONObject, name: String, convert: (Double, String) -> Int): List<Triple<Instant, Instant, Int>> {
+        val layer = props.optJSONObject(name) ?: return emptyList()
+        val values = layer.optJSONArray("values") ?: return emptyList()
+        val unit = layer.optString("uom")
+        return (0 until values.length()).mapNotNull { i ->
+            val v = values.getJSONObject(i)
+            if (v.isNull("value")) return@mapNotNull null
+            val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
+            val start = Instant.from(OffsetDateTime.parse(startText))
+            Triple(start, start.plus(java.time.Duration.parse(length)), convert(v.getDouble("value"), unit))
+        }
+    }
+
+    /**
+     * Adds up the rain, snow and ice layers of grid data that start inside the window from [from] for
      * [hours] hours, and returns the totals in inches. Each layer names its own unit: millimetres
      * are converted, inches are used as they are, and millimetres are assumed when no unit is given.
      * A layer missing from the data gives null for that amount, and an empty layer gives 0.
@@ -100,6 +139,7 @@ object NwsApi {
             liquidInches = totalInches("quantitativePrecipitation"),
             snowInches = totalInches("snowfallAmount"),
             hours = hours,
+            iceInches = totalInches("iceAccumulation"),
         )
     }
 
@@ -134,6 +174,9 @@ object NwsApi {
             highF = null,
             lowF = null,
             feelsLikeF = (number(props, "heatIndex") ?: number(props, "windChill"))?.let { celsiusToF(it) },
+            gustMph = number(props, "windGust")?.let { kmhToMph(it) },
+            dewPointF = number(props, "dewpoint")?.let { celsiusToF(it) },
+            rainLastHourInches = number(props, "precipitationLastHour")?.let { it / MM_PER_INCH },
         )
     }
 
@@ -152,7 +195,8 @@ object NwsApi {
 
     /**
      * Reads observation features into readings, oldest first. Visibility is converted from metres to
-     * miles and pressure from pascals to inches of mercury, as in [currentObservation]. A value the
+     * miles, pressure from pascals to inches of mercury and temperature from °C to °F, as in
+     * [currentObservation]. A value the
      * station left out stays null.
      */
     fun parseStationHistory(features: JSONArray): List<StationReading> =
@@ -163,6 +207,7 @@ object NwsApi {
                 visibilityMiles = number(p, "visibility")?.let { metersToMiles(it) },
                 humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
                 pressureInHg = number(p, "barometricPressure")?.let { pascalToInHg(it) },
+                tempF = number(p, "temperature")?.let { celsiusToF(it) },
             )
         }.sortedBy { it.time }
 
@@ -177,6 +222,10 @@ object NwsApi {
                 headline = p.optString("headline").ifEmpty { null },
                 severity = p.optString("severity").ifEmpty { null },
                 description = p.optString("description").ifEmpty { null },
+                instruction = p.optString("instruction").ifEmpty { null },
+                area = p.optString("areaDesc").ifEmpty { null },
+                ends = (p.optString("ends").ifEmpty { null } ?: p.optString("expires").ifEmpty { null })
+                    ?.let { runCatching { Instant.from(OffsetDateTime.parse(it)) }.getOrNull() },
             )
         }
     }
@@ -199,6 +248,8 @@ object NwsApi {
                     low = night?.let { tempF(it) },
                     precipChance = precipChance(p) ?: night?.let { precipChance(it) },
                     kind = kindOf(p.getString("shortForecast"), isDaytime = true),
+                    dayText = p.optString("detailedForecast").ifEmpty { null },
+                    nightText = night?.optString("detailedForecast")?.ifEmpty { null },
                 )
                 i += if (night != null) 2 else 1
             } else {
@@ -208,6 +259,7 @@ object NwsApi {
                     low = tempF(p),
                     precipChance = precipChance(p),
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false),
+                    nightText = p.optString("detailedForecast").ifEmpty { null },
                 )
                 i += 1
             }
@@ -232,6 +284,9 @@ object NwsApi {
                 precipChance = precipChance(p),
                 kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon)?.let { kindAt(kind, it) } ?: kind,
                 windMph = windFromText(p.optString("windSpeed")),
+                windDirection = p.optString("windDirection").ifEmpty { null },
+                humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
+                dewPointF = number(p, "dewpoint")?.let { celsiusToF(it) },
             )
         }
     }

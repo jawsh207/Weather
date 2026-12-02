@@ -25,6 +25,20 @@ class AstronomyTest {
     }
 
     @Test
+    fun firstLightAndTheGoldenHourBracketSunriseAndSunset() {
+        val date = LocalDate.of(2026, 12, 1)
+        val sun = Astronomy.sun(date, 44.80, -68.76)
+        val light = Astronomy.sunAt(date, 44.80, -68.76, -6.0)
+        val golden = Astronomy.sunAt(date, 44.80, -68.76, 6.0)
+        // First light comes about half an hour before sunrise in Maine in December, and last light after sunset.
+        val dawnGap = Duration.between(light.sunrise, sun.sunrise).toMinutes()
+        assertTrue("dawn gap $dawnGap", dawnGap in 25..40)
+        assertTrue(light.sunset!!.isAfter(sun.sunset))
+        // The sun climbs to 6° after sunrise and drops below it before sunset.
+        assertTrue(golden.sunrise!!.isAfter(sun.sunrise) && golden.sunset!!.isBefore(sun.sunset))
+    }
+
+    @Test
     fun aPolarDayHasNoSunrise() {
         val sun = Astronomy.sun(LocalDate.of(2026, 6, 21), 78.0, 15.0)
         assertNull(sun.sunrise)

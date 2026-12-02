@@ -22,19 +22,26 @@ object ForecastJson {
             put("humidity", c.humidity.orNull()).put("windMph", c.windMph.orNull())
             put("windDirection", c.windDirection.orNull()).put("pressureInHg", c.pressureInHg.orNull())
             put("visibilityMiles", c.visibilityMiles.orNull()).put("highF", c.highF.orNull()).put("lowF", c.lowF.orNull())
-                .put("feelsLikeF", c.feelsLikeF.orNull())
+                .put("feelsLikeF", c.feelsLikeF.orNull()).put("gustMph", c.gustMph.orNull())
+                .put("dewPointF", c.dewPointF.orNull()).put("rainLastHourInches", c.rainLastHourInches.orNull())
         })
         put("hourly", JSONArray(f.hourly.map { h ->
             JSONObject().put("time", h.time.toString()).put("tempF", h.tempF)
                 .put("precipChance", h.precipChance.orNull()).put("kind", h.kind.name).put("windMph", h.windMph.orNull())
+                .put("gustMph", h.gustMph.orNull()).put("windDirection", h.windDirection.orNull())
+                .put("humidity", h.humidity.orNull()).put("dewPointF", h.dewPointF.orNull())
+                .put("feelsLikeF", h.feelsLikeF.orNull()).put("cloudCover", h.cloudCover.orNull())
         }))
         put("daily", JSONArray(f.daily.map { d ->
             JSONObject().put("date", d.date.toString()).put("high", d.high.orNull()).put("low", d.low.orNull())
                 .put("precipChance", d.precipChance.orNull()).put("kind", d.kind.name)
+                .put("dayText", d.dayText.orNull()).put("nightText", d.nightText.orNull())
         }))
         put("alerts", JSONArray(f.alerts.map { a ->
             JSONObject().put("event", a.event).put("headline", a.headline.orNull())
                 .put("severity", a.severity.orNull()).put("description", a.description.orNull())
+                .put("instruction", a.instruction.orNull()).put("area", a.area.orNull())
+                .put("ends", a.ends?.toString().orNull())
         }))
         put("uvToday", f.uvToday.orNull())
         put("airQuality", f.airQuality?.let { a ->
@@ -45,11 +52,12 @@ object ForecastJson {
         put("fetchedAt", f.fetchedAt.toString())
         put("precipitation", f.precipitation?.let { p ->
             JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
-                .put("hours", p.hours)
+                .put("hours", p.hours).put("iceInches", p.iceInches.orNull())
         }.orNull())
         put("stationHistory", JSONArray(f.stationHistory.map { r ->
             JSONObject().put("time", r.time.toString()).put("visibilityMiles", r.visibilityMiles.orNull())
                 .put("humidity", r.humidity.orNull()).put("pressureInHg", r.pressureInHg.orNull())
+                .put("tempF", r.tempF.orNull())
         }))
     }.toString()
 
@@ -72,6 +80,9 @@ object ForecastJson {
                 highF = c.intOrNull("highF"),
                 lowF = c.intOrNull("lowF"),
                 feelsLikeF = c.intOrNull("feelsLikeF"),
+                gustMph = c.intOrNull("gustMph"),
+                dewPointF = c.intOrNull("dewPointF"),
+                rainLastHourInches = c.doubleOrNull("rainLastHourInches"),
             ),
             hourly = o.getJSONArray("hourly").objects { h ->
                 Hour(
@@ -80,6 +91,12 @@ object ForecastJson {
                     precipChance = h.intOrNull("precipChance"),
                     kind = WeatherKind.valueOf(h.getString("kind")),
                     windMph = h.intOrNull("windMph"),
+                    gustMph = h.intOrNull("gustMph"),
+                    windDirection = h.stringOrNull("windDirection"),
+                    humidity = h.intOrNull("humidity"),
+                    dewPointF = h.intOrNull("dewPointF"),
+                    feelsLikeF = h.intOrNull("feelsLikeF"),
+                    cloudCover = h.intOrNull("cloudCover"),
                 )
             },
             daily = o.getJSONArray("daily").objects { d ->
@@ -89,6 +106,8 @@ object ForecastJson {
                     low = d.intOrNull("low"),
                     precipChance = d.intOrNull("precipChance"),
                     kind = WeatherKind.valueOf(d.getString("kind")),
+                    dayText = d.stringOrNull("dayText"),
+                    nightText = d.stringOrNull("nightText"),
                 )
             },
             alerts = o.getJSONArray("alerts").objects { a ->
@@ -97,6 +116,9 @@ object ForecastJson {
                     headline = a.stringOrNull("headline"),
                     severity = a.stringOrNull("severity"),
                     description = a.stringOrNull("description"),
+                    instruction = a.stringOrNull("instruction"),
+                    area = a.stringOrNull("area"),
+                    ends = a.stringOrNull("ends")?.let { Instant.parse(it) },
                 )
             },
             uvToday = o.intOrNull("uvToday"),
@@ -115,6 +137,7 @@ object ForecastJson {
                     liquidInches = p.doubleOrNull("liquidInches"),
                     snowInches = p.doubleOrNull("snowInches"),
                     hours = p.getInt("hours"),
+                    iceInches = p.doubleOrNull("iceInches"),
                 )
             },
             stationHistory = o.optJSONArray("stationHistory")?.objects { r ->
@@ -123,6 +146,7 @@ object ForecastJson {
                     visibilityMiles = r.doubleOrNull("visibilityMiles"),
                     humidity = r.intOrNull("humidity"),
                     pressureInHg = r.doubleOrNull("pressureInHg"),
+                    tempF = r.intOrNull("tempF"),
                 )
             } ?: emptyList(),
         )

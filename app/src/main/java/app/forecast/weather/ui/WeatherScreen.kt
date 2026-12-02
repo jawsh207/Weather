@@ -202,7 +202,7 @@ private fun ForecastContent(
     ) {
         val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
         item { Header(forecast, onRefresh, skyText) }
-        item { Hero(forecast, units) }
+        item { Hero(forecast, units) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(forecast.hourly, units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
@@ -235,14 +235,18 @@ private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
     }
 }
 
-/** The big temperature, the sky, and today's high and low. */
+/** The big temperature, the sky, and today's high and low. Tapping it opens the temperature page. */
 @Composable
-private fun Hero(forecast: Forecast, units: Units) {
+private fun Hero(forecast: Forecast, units: Units, onClick: () -> Unit) {
     // The text sits on the sky, not on a card, so its colour follows the sky's brightness.
     val text = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
     val c = forecast.current
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(c.condition, style = MaterialTheme.typography.titleMedium, color = text)
@@ -269,6 +273,22 @@ private fun Hero(forecast: Forecast, units: Units) {
     }
 }
 
+/** When an alert ends, such as "Wed 6:00 AM", in the phone's time zone. */
+private val ALERT_END_FORMAT = DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault())
+
+/**
+ * The full text of [alert] for its sheet: the description, what to do, and the areas it covers.
+ * The weather service wraps its text at fixed widths, so single line breaks are joined back up.
+ */
+private fun alertText(alert: Alert): String? {
+    fun unwrap(text: String) = text.split(Regex("\\n\\s*\\n")).joinToString("\n\n") { it.replace(Regex("\\s*\\n\\s*"), " ").trim() }
+    return listOfNotNull(
+        (alert.description ?: alert.headline)?.let(::unwrap),
+        alert.instruction?.let { "What to do: " + unwrap(it) },
+        alert.area?.let { "Areas: $it" },
+    ).joinToString("\n\n").ifEmpty { null }
+}
+
 /** One active alert from the National Weather Service, in the error colours. Tapping it shows the full text. */
 @Composable
 private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
@@ -280,8 +300,11 @@ private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
                 onDetail(
                     Detail(
                         title = alert.event,
-                        lines = listOfNotNull(alert.severity?.let { "Severity" to it }),
-                        body = alert.description ?: alert.headline,
+                        lines = listOfNotNull(
+                            alert.severity?.let { "Severity" to it },
+                            alert.ends?.let { "Until" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
+                        ),
+                        body = alertText(alert),
                     ),
                 )
             },
@@ -319,9 +342,14 @@ private fun HourlyCard(hours: List<Hour>, units: Units, onDetail: (Detail) -> Un
                             title = if (index == 0) "Now" else hour.time.format(DateTimeFormatter.ofPattern("EEE h a", Locale.getDefault())),
                             lines = listOf(
                                 "Temperature" to formatTemp(units, hour.tempF),
+                                "Feels like" to formatTemp(units, hour.feelsLikeF),
                                 "Sky" to hour.kind.label(),
+                                "Cloud cover" to (hour.cloudCover?.let { "$it%" } ?: "--"),
                                 "Chance of rain" to (hour.precipChance?.let { "$it%" } ?: "--"),
-                                "Wind" to formatWind(units, hour.windMph),
+                                "Humidity" to (hour.humidity?.let { "$it%" } ?: "--"),
+                                "Dew point" to formatTemp(units, hour.dewPointF),
+                                "Wind" to (formatWind(units, hour.windMph) + (hour.windDirection?.let { " from $it" } ?: "")),
+                                "Gusts" to formatWind(units, hour.gustMph),
                             ),
                         ),
                     )
@@ -361,7 +389,7 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
     }
 }
 
-/** Today's chance of rain, and the rain and snow expected over the next 24 hours. */
+/** Today's chance of rain, the rain and snow expected over the next 24 hours, and the cloud cover now. */
 @Composable
 private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailPageKind) -> Unit) {
     val p = forecast.precipitation
@@ -371,6 +399,10 @@ private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailP
         PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
         PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
+        // Ice is rare, so it only takes a line when some is expected.
+        p?.iceInches?.takeIf { it > 0.0 }?.let { PrecipRow("Ice, next 24 hours", formatPrecip(units, it)) }
+        // The current hour's forecast, since stations don't report cloud cover as a percentage.
+        PrecipRow("Cloud cover now", forecast.hourly.firstOrNull()?.cloudCover?.let { "$it%" } ?: "--")
     }
 }
 
@@ -398,6 +430,7 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
                 onDetail(
                     Detail(
                         title = day.date.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())),
+                        body = forecastText(day),
                         lines = listOf(
                             "High" to (day.high?.let { formatTemp(units, it) } ?: "--"),
                             "Low" to (day.low?.let { formatTemp(units, it) } ?: "--"),
@@ -410,6 +443,15 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
         }
     }
 }
+
+/**
+ * The weather service's full wording for [day], day and night, or null when it gave none. The
+ * wording names its own units (°F and mph), whatever the app's units setting is.
+ */
+private fun forecastText(day: Day): String? =
+    listOfNotNull(day.dayText?.let { "Day: $it" }, day.nightText?.let { "Night: $it" })
+        .joinToString("\n\n")
+        .ifEmpty { null }
 
 /** One row of the 7-day list. Tapping it shows the day's details. */
 @Composable
@@ -536,11 +578,16 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         Tile(
             "Wind",
             formatWind(units, c.windMph),
-            c.windDirection?.let { "From $it" },
+            // Gusts matter more than the direction when there are any, and the card has room for one.
+            c.gustMph?.let { "Gusts ${formatWind(units, it)}" } ?: c.windDirection?.let { "From $it" },
             Icons.Rounded.Air,
             Detail(
                 "Wind",
-                listOf("Speed" to formatWind(units, c.windMph), "Direction" to (c.windDirection?.let { "From $it" } ?: "--")),
+                listOf(
+                    "Speed" to formatWind(units, c.windMph),
+                    "Gusts" to formatWind(units, c.gustMph),
+                    "Direction" to (c.windDirection?.let { "From $it" } ?: "--"),
+                ),
                 "Wind at the nearest weather station, or the forecast when no station is reporting.",
             ),
             dial = c.windMph?.let { (it / 40f).coerceIn(0f, 1f) },
@@ -548,11 +595,14 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         Tile(
             "Humidity",
             c.humidity?.let { "$it%" } ?: "--",
-            null,
+            c.dewPointF?.let { "Dew point ${formatTemp(units, it)}" },
             Icons.Rounded.WaterDrop,
             Detail(
                 "Humidity",
-                listOf("Relative humidity" to (c.humidity?.let { "$it%" } ?: "--")),
+                listOf(
+                    "Relative humidity" to (c.humidity?.let { "$it%" } ?: "--"),
+                    "Dew point" to formatTemp(units, c.dewPointF),
+                ),
                 "How much water vapour the air holds, as a share of the most it could hold at this temperature.",
             ),
             fill = c.humidity?.let { it / 100f },

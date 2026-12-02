@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Builds one [Forecast] for a coordinate by asking every service. The National Weather Service
@@ -26,8 +27,8 @@ class WeatherRepository(private val airNowKey: String) {
         val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
         val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
         val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS, lat, lon) }
-        val gridLows = async(Dispatchers.IO) {
-            grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridMinimums(url) }.getOrNull() } ?: emptyMap()
+        val gridData = async(Dispatchers.IO) {
+            grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridData(url) }.getOrNull() }
         }
         val observation = async(Dispatchers.IO) {
             grid.stationsUrl?.let { runCatching { NwsApi.currentObservation(it) }.getOrNull() }
@@ -46,19 +47,25 @@ class WeatherRepository(private val airNowKey: String) {
             if (airNowKey.isBlank()) Result.success(null)
             else runCatching { AirNowApi.current(airNowKey, lat, lon) }
         }
-        val precipitation = async(Dispatchers.IO) {
-            grid.gridDataUrl?.let { url -> runCatching { NwsApi.precipitation(url, Instant.now()) }.getOrNull() }
-        }
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
         // A day the period list doesn't close with a night takes its low from the grid data.
-        val lowsFromGrid = gridLows.await()
+        val gridProps = gridData.await()
+        val lowsFromGrid = gridProps?.let { runCatching { NwsApi.parseGridMinimums(it) }.getOrNull() } ?: emptyMap()
+        fun layer(read: (org.json.JSONObject) -> List<Triple<Instant, Instant, Int>>) =
+            gridProps?.let { runCatching { read(it) }.getOrNull() } ?: emptyList()
+        val gusts = layer(NwsApi::parseGusts)
+        val feelsLike = layer(NwsApi::parseFeelsLike)
+        val cloudCover = layer(NwsApi::parseCloudCover)
         val periodDays = daily.await()
         val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
         val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
         if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
-        val hoursList = hourly.await()
+        val hoursList = hourly.await().map { hour ->
+            val at = hour.time.atZone(ZoneId.systemDefault()).toInstant()
+            hour.copy(gustMph = valueAt(gusts, at), feelsLikeF = valueAt(feelsLike, at), cloudCover = valueAt(cloudCover, at))
+        }
         val today = daysList.firstOrNull()
         val observed = observation.await()
         val current = (observed?.let { reading ->
@@ -78,7 +85,7 @@ class WeatherRepository(private val airNowKey: String) {
         if (grid.city == null) notes += "The weather service didn't name a city here, so UV is unavailable."
         else if (uvToday == null && uvResult.isSuccess) notes += "The EPA has no UV index for this city today."
 
-        val precip = precipitation.await()
+        val precip = gridProps?.let { runCatching { NwsApi.parsePrecipitation(it, Instant.now(), 24) }.getOrNull() }
         if (precip == null) notes += "Precipitation couldn't be loaded."
 
         val historyResult = history.await()
@@ -112,6 +119,13 @@ class WeatherRepository(private val airNowKey: String) {
             stationHistory = stationHistory,
         )
     }
+
+    /**
+     * The value of the grid stretch in [spans] that covers [at], or null when none does. Forecast
+     * hours are read in the phone's time zone before this, as the rest of the app assumes.
+     */
+    private fun valueAt(spans: List<Triple<Instant, Instant, Int>>, at: Instant): Int? =
+        spans.firstOrNull { (start, end, _) -> !at.isBefore(start) && at.isBefore(end) }?.third
 
     /**
      * The station's [reading] with the condition and icon taken from the first forecast hour, for

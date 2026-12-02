@@ -30,6 +30,7 @@ import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Units
 import app.forecast.weather.data.formatPrecip
 import app.forecast.weather.data.formatPressure
+import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
 import app.forecast.weather.data.uvCategory
@@ -52,18 +53,19 @@ import kotlin.math.roundToInt
  * detail pages, but they are the app's own: each one shows only what the app already has. Charts
  * have a labelled scale and say what they show; scales and advice are the app's own wording.
  */
-enum class DetailPageKind { Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
+enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
 
 /** The page for [kind], with a back arrow that calls [onBack]. */
 @Composable
 fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBack: () -> Unit) {
     when (kind) {
+        DetailPageKind.Temperature -> DetailPage("Temperature", onBack) { TemperatureBody(forecast, units) }
         DetailPageKind.Wind -> DetailPage("Wind", onBack) { WindBody(forecast, units) }
         DetailPageKind.AirQuality -> DetailPage("Air quality", onBack) { AirBody(forecast.airQuality) }
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
         DetailPageKind.SunAndMoon -> DetailPage("Sun & moon", onBack) { SunAndMoonBody(forecast) }
         DetailPageKind.UvIndex -> DetailPage("UV index", onBack) { UvBody(forecast.uvToday) }
-        DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast) }
+        DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast, units) }
         DetailPageKind.Pressure -> DetailPage("Pressure", onBack) { PressureBody(forecast, units) }
         DetailPageKind.Precipitation -> DetailPage("Precipitation", onBack) { PrecipitationBody(forecast, units) }
     }
@@ -163,11 +165,82 @@ private fun hourLabels(times: List<LocalDateTime>): List<String> {
     }
 }
 
-/** The wind now, and the next 24 hours of wind speed, with the Beaufort scale. */
+/**
+ * The temperature now and how it compares with this time yesterday, the last 24 hours at the
+ * nearest station, and the forecast temperature and feels-like for the next 24 hours.
+ */
+@Composable
+private fun ColumnScope.TemperatureBody(forecast: Forecast, units: Units) {
+    val c = forecast.current
+    val readings = forecast.stationHistory
+    PageHeader("Now", formatTemp(units, c.tempF), "Feels like ${formatTemp(units, c.feelsLikeF ?: c.tempF)}")
+    yesterdayComparison(c.tempF, readings, units)?.let { Explanation(it) }
+    ChartCard(
+        title = "Temperature, last 24 hours",
+        description = "Each reading from the nearest weather station, from earliest to latest.",
+        values = readings.map { r -> r.tempF?.let { shownTemp(units, it) } },
+        times = readings.map { it.time },
+        axisLabel = { "${it.roundToInt()}°" },
+        fromZero = false,
+    )
+    val hours = forecast.hourly.take(24)
+    ChartCard(
+        title = "Temperature, next 24 hours",
+        description = "The forecast temperature for each hour.",
+        values = hours.map { shownTemp(units, it.tempF) },
+        times = hours.map { it.time },
+        axisLabel = { "${it.roundToInt()}°" },
+        emptyText = "No forecast for these hours.",
+        fromZero = false,
+    )
+    if (hours.any { it.feelsLikeF != null }) {
+        ChartCard(
+            title = "Feels like, next 24 hours",
+            description = "What the forecast expects the air to feel like each hour, counting wind and humidity.",
+            values = hours.map { h -> h.feelsLikeF?.let { shownTemp(units, it) } },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}°" },
+            emptyText = "No forecast for these hours.",
+            fromZero = false,
+        )
+    }
+    Explanation("Feels like counts wind chill in the cold and humidity in the heat. When neither applies it matches the air temperature.")
+}
+
+/** A temperature given in °F, as the number the chosen units show, for charts. */
+private fun shownTemp(units: Units, fahrenheit: Int): Float =
+    if (units == Units.Metric) ((fahrenheit - 32) * 5f / 9f) else fahrenheit.toFloat()
+
+/**
+ * How the temperature now compares with the station's reading closest to 24 hours earlier, such as
+ * "5° colder than this time yesterday". Null when there's no reading from about that time.
+ */
+private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, units: Units): String? {
+    if (nowF == null) return null
+    val latest = readings.lastOrNull()?.time ?: return null
+    val target = latest.minusHours(24)
+    // Only a reading within an hour of this time yesterday is a fair comparison.
+    val then = readings.filter { it.tempF != null }
+        .minByOrNull { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) }
+        ?.takeIf { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) <= 60 }
+        ?.tempF ?: return null
+    val diff = (shownTemp(units, nowF) - shownTemp(units, then)).roundToInt()
+    return when {
+        diff == 0 -> "About the same as this time yesterday."
+        diff > 0 -> "$diff° warmer than this time yesterday."
+        else -> "${-diff}° colder than this time yesterday."
+    }
+}
+
+/** The wind now, and the next 24 hours of wind speed and gusts, with the Beaufort scale. */
 @Composable
 private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
     val c = forecast.current
-    PageHeader("Now", formatWind(units, c.windMph), c.windDirection?.let { "From $it" })
+    val caption = listOfNotNull(c.windDirection?.let { "From $it" }, c.gustMph?.let { "gusts ${formatWind(units, it)}" })
+        .joinToString(" · ")
+        .replaceFirstChar { it.uppercase() }
+        .ifEmpty { null }
+    PageHeader("Now", formatWind(units, c.windMph), caption)
     val hours = forecast.hourly.take(24)
     ChartCard(
         title = "Wind speed, next 24 hours",
@@ -177,11 +250,21 @@ private fun ColumnScope.WindBody(forecast: Forecast, units: Units) {
         axisLabel = { formatWind(units, it.roundToInt()) },
         emptyText = "No forecast for these hours.",
     )
+    if (hours.any { it.gustMph != null }) {
+        ChartCard(
+            title = "Gusts, next 24 hours",
+            description = "The strongest gust forecast for each hour.",
+            values = hours.map { it.gustMph?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { formatWind(units, it.roundToInt()) },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Beaufort scale (mph)")
         BEAUFORT.forEach { (name, range) -> ScaleRow(name, "$range mph") }
     }
-    Explanation("The chart shows the forecast for each hour. Gusts can be much stronger than the average wind.")
+    Explanation("The charts show the forecast for each hour. Gusts are short bursts and can be much stronger than the average wind.")
 }
 
 /** Today's air quality from AirNow, with what it means for health and the AQI scale. */
@@ -241,11 +324,12 @@ private fun ColumnScope.UvBody(uv: Int?) {
     Explanation("This is the EPA's forecast peak for today for the city, not a reading from a sensor. The index is higher when sunburn is more likely.")
 }
 
-/** Relative humidity at the nearest station over the last 24 hours. */
+/** Relative humidity at the nearest station over the last 24 hours, and the forecast for the next 24. */
 @Composable
-private fun ColumnScope.HumidityBody(forecast: Forecast) {
+private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    PageHeader("Now", forecast.current.humidity?.let { "$it%" } ?: "--", null)
+    val dew = forecast.current.dewPointF
+    PageHeader("Now", forecast.current.humidity?.let { "$it%" } ?: "--", dew?.let { "Dew point ${formatTemp(units, it)}" })
     ChartCard(
         title = "Humidity, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -254,7 +338,20 @@ private fun ColumnScope.HumidityBody(forecast: Forecast) {
         axisLabel = { "${it.roundToInt()}%" },
         fromZero = false,
     )
-    Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature.")
+    val hours = forecast.hourly.take(24)
+    if (hours.any { it.humidity != null }) {
+        ChartCard(
+            title = "Humidity, next 24 hours",
+            description = "The forecast relative humidity for each hour.",
+            values = hours.map { it.humidity?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+            fromZero = false,
+        )
+    }
+    dew?.let { Explanation(dewPointFeel(it)) }
+    Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature. The dew point is the temperature the air would need to cool to for dew to form; the higher it is, the more humid it feels.")
 }
 
 /** Air pressure at the nearest station over the last 24 hours. */
@@ -292,12 +389,29 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         axisLabel = { "${it.roundToInt()}%" },
         emptyText = "No forecast for these hours.",
     )
+    if (hours.any { it.cloudCover != null }) {
+        ChartCard(
+            title = "Cloud cover, next 24 hours",
+            description = "How much of the sky the forecast expects cloud to cover each hour.",
+            values = hours.map { it.cloudCover?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Totals, next 24 hours")
         ScaleRow("Rain", formatPrecip(units, p?.liquidInches))
         ScaleRow("Snow", formatPrecip(units, p?.snowInches))
+        ScaleRow("Ice", formatPrecip(units, p?.iceInches))
     }
-    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours.")
+    GroupedCard {
+        SectionLabel("Measured at the nearest station")
+        // Stations leave the amount out in a dry hour, and stations without a gauge never send it,
+        // so a missing amount is shown as "None reported" rather than as an error.
+        ScaleRow("Rain, last hour", forecast.current.rainLastHourInches?.let { formatPrecip(units, it) } ?: "None reported")
+    }
+    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
 }
 
 /** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
@@ -317,16 +431,34 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
     val sun = Astronomy.sun(date, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(date.atTime(12, 0).atZone(zone).toInstant())
     PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    val lat = forecast.place.lat
+    val lon = forecast.place.lon
+    val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
+    val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
     GroupedCard {
         SectionLabel("Sun")
+        ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
+        dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
+    }
+    GroupedCard {
+        SectionLabel("Golden hour")
+        ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
+        ScaleRow("Evening", span(golden.sunset, sun.sunset))
     }
     GroupedCard {
         SectionLabel("Moon")
         ScaleRow("Phase", moon.name)
         ScaleRow("Lit", "${moon.illumination}%")
     }
-    Explanation("Sun times are worked out for this place. The moon's phase is approximate, within about a day.")
+    Explanation(
+        "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
+            "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
+            "light while the sun is less than 6° above the horizon. The moon's phase is approximate, within about a day.",
+    )
 }
 
 /** A selectable day chip for the sun and moon page. */
@@ -344,6 +476,15 @@ private fun DayPill(label: String, selected: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
+}
+
+/** How a dew point of [f] °F feels, in the bands weather services commonly use. */
+private fun dewPointFeel(f: Int): String = when {
+    f < 50 -> "The air feels dry."
+    f < 60 -> "The air feels comfortable."
+    f < 65 -> "The air is starting to feel humid."
+    f < 70 -> "The air feels sticky."
+    else -> "The air feels muggy and oppressive."
 }
 
 /** What the AQI category means for people's health, in plain words. */
@@ -375,6 +516,39 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+
+/** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
+private const val CIVIL_TWILIGHT = -6.0
+
+/** How high the sun is when the golden hour starts or ends, in degrees. */
+private const val GOLDEN_HOUR_TOP = 6.0
+
+/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end], or "--" when either is missing. */
+private fun span(start: Instant?, end: Instant?): String =
+    if (start == null || end == null) "--" else "${clock(start)} – ${clock(end)}"
+
+/**
+ * How much longer or shorter the day on [date] is than the day before at ([lat], [lon]), such as
+ * "2m shorter". Null when either day has no sunrise or sunset.
+ */
+private fun dayLengthChange(date: java.time.LocalDate, lat: Double, lon: Double): String? {
+    fun seconds(d: java.time.LocalDate): Long? {
+        val sun = Astronomy.sun(d, lat, lon)
+        val rise = sun.sunrise ?: return null
+        val set = sun.sunset ?: return null
+        return java.time.Duration.between(rise, set).seconds
+    }
+    val diff = (seconds(date) ?: return null) - (seconds(date.minusDays(1)) ?: return null)
+    val minutes = Math.round(kotlin.math.abs(diff) / 60.0)
+    val seconds = kotlin.math.abs(diff) % 60
+    // Near the solstices the change is under a minute, so seconds are shown then.
+    val amount = if (minutes == 0L) "${seconds}s" else "${minutes}m"
+    return when {
+        diff > 0 -> "$amount longer"
+        diff < 0 -> "$amount shorter"
+        else -> "The same"
+    }
+}
 
 /** The length of the day between sunrise and sunset, or "--" when either is missing. */
 private fun dayLength(sunrise: Instant?, sunset: Instant?): String {

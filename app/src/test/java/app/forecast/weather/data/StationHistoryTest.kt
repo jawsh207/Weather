@@ -35,6 +35,15 @@ class StationHistoryTest {
     }
 
     @Test
+    fun temperaturesAreReadInFahrenheit() {
+        val withTemp = feature("2026-11-30T09:00:00-05:00", null, null, null).also {
+            it.getJSONObject("properties").put("temperature", JSONObject().put("value", -2.8).put("unitCode", "wmoUnit:degC"))
+        }
+        assertEquals(27, NwsApi.parseStationHistory(JSONArray().put(withTemp)).single().tempF)
+        assertNull(NwsApi.parseStationHistory(JSONArray().put(feature("2026-11-30T09:00:00-05:00", null, null, null))).single().tempF)
+    }
+
+    @Test
     fun missingValuesStayNull() {
         val readings = NwsApi.parseStationHistory(JSONArray().put(feature("2026-11-30T09:00:00-05:00", null, null, null)))
         assertEquals(LocalDateTime.of(2026, 11, 30, 9, 0), readings.single().time)

@@ -14,23 +14,33 @@ class ForecastJsonTest {
         current = Current(
             tempF = 44, condition = "Cloudy", kind = WeatherKind.Cloudy, humidity = 89, windMph = 7,
             windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35, feelsLikeF = 58,
+            gustMph = 22, dewPointF = 31, rainLastHourInches = 0.04,
         ),
         hourly = listOf(
-            Hour(LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7),
+            Hour(
+                LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18,
+                windDirection = "NW", humidity = 81, dewPointF = 30, feelsLikeF = 38, cloudCover = 90,
+            ),
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
         daily = listOf(
-            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain),
+            Day(LocalDate.of(2026, 11, 30), 52, 35, 99, WeatherKind.Rain, dayText = "Rain. High near 52.", nightText = "Cloudy. Low around 35."),
             Day(LocalDate.of(2026, 12, 1), null, 31, null, WeatherKind.Fog),
         ),
-        alerts = listOf(Alert("Wind Advisory", "Gusts to 40 mph", "Moderate", "Strong winds.")),
+        alerts = listOf(
+            Alert(
+                "Wind Advisory", "Gusts to 40 mph", "Moderate", "Strong winds.",
+                instruction = "Secure outdoor objects.", area = "Penobscot; Hancock",
+                ends = Instant.parse("2026-12-02T11:00:00Z"),
+            ),
+        ),
         uvToday = 3,
         airQuality = AirQuality(42, "Good", "PM2.5", "Bangor"),
         notes = listOf("Add an AirNow key to see air quality."),
         fetchedAt = Instant.parse("2026-11-30T10:00:00Z"),
-        precipitation = Precipitation(0.12, 1.0, 24),
+        precipitation = Precipitation(0.12, 1.0, 24, iceInches = 0.05),
         stationHistory = listOf(
-            StationReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0, 80, 29.9),
+            StationReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0, 80, 29.9, tempF = 41),
             StationReading(LocalDateTime.of(2026, 11, 30, 10, 0), null, null, null),
         ),
     )
