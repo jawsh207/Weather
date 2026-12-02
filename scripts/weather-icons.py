@@ -247,17 +247,17 @@ def bolt(x, y, s=1.0):
     return [{"d": text(trace(pts, 1.0)), "fill": SUN}], text(hole)
 
 
-def bars(*rows, colour=FOG):
+def bars(*lines, colour=FOG, width=2.6):
     """Horizontal lines, each (x1, x2, y)."""
-    return [{"d": "".join(line(x1, y, x2, y) for x1, x2, y in rows), "stroke": colour, "width": 2.6}]
+    return [{"d": "".join(line(x1, y, x2, y) for x1, x2, y in lines), "stroke": colour, "width": width}]
 
 
 def gusts():
-    """Three wind lines, the top two ending in a curl."""
-    d = ("M6,30H30A4.2,4.2 0 1 0 25.8,25.8"
-         "M9,36H37A4.2,4.2 0 1 1 32.8,40.2"
-         "M6,42H22")
-    return [{"d": d, "stroke": WIND, "width": 2.6}]
+    """Three wind lines filling the icon, the top one curling up and the bottom one curling down."""
+    d = ("M6,18H31A5,5 0 1 0 26,13"
+         "M4,26H42"
+         "M10,34H34A5,5 0 1 1 29,39")
+    return [{"d": d, "stroke": WIND, "width": 2.8}]
 
 
 def icicles(y):
@@ -270,26 +270,44 @@ def icicles(y):
 
 # ---- Icons --------------------------------------------------------------------------------------
 
-UP = BASE_CLOUD.moved(0.92, 2, -6)            # a cloud lifted to leave room for rain or snow
+DROP_GAP = 5.0   # from a cloud's bottom to where the first rain streak starts
+ROW_GAP = 4.4    # from the end of one row of streaks to the start of the next
+
+
+def rows(c, top_xs, length):
+    """
+    Two rows of rain streaks under cloud [c]: one at each of [top_xs], then one centred under each
+    gap between them, with space between the rows. Returns the streak list and the bottom row's start.
+    """
+    y0 = c.bottom + DROP_GAP
+    y1 = y0 + length + ROW_GAP
+    second = [(a + b) / 2 for a, b in zip(top_xs, top_xs[1:])]
+    return [(x, y0, length) for x in top_xs] + [(x, y1, length) for x in second]
+
+
+UP = BASE_CLOUD.moved(0.92, 2, -4)            # a cloud lifted to leave room for rain or snow
 LOW = BASE_CLOUD.moved(0.86, 5.5, 8.5)        # a cloud lower right, in front of the sun or moon
 MOST = BASE_CLOUD.moved(1.0, 1.5, 4)          # a big cloud covering most of the sun or moon
-PEEK_UP = BASE_CLOUD.moved(0.86, 5.5, -2.5)   # a lifted cloud with the sun or moon behind it
+PEEK_UP = BASE_CLOUD.moved(0.86, 5.5, -1)     # a lifted cloud with the sun or moon behind it
 
 
-def peek(night, behind, x=16, y=14, r=6.5):
+def peek(night, behind, x=16, y=15.5, r=6.5):
     """The sun or moon peeking out at the top left."""
     return moon(x, y, r + 1.5, behind) if night else sun(x, y, r - 1.5, True, behind)
 
 
 def icons():
     """Every icon: file name, then its layers from back to front."""
-    storm_cloud = UP
     # The bolt is cut out of the storm cloud in the mono icon.
-    bolt_layers, storm_hole = bolt(25, 26.5, 0.95)
+    bolt_layers, storm_hole = bolt(25, UP.bottom + 1.2, 0.95)
     haze_rows = ((8, 40, 31), (12, 36, 37), (16, 32, 43))
     haze_sun = sun(24, 19, 7.5)
     for layer in haze_sun:  # the haze lines are cut out of the mono sun
         layer["holes"] = [rect_path(x1 - 3, y - 2.8, x2 + 3, y + 2.8, clockwise=False) for x1, x2, y in haze_rows]
+    top = UP.bottom + DROP_GAP          # where the first row of rain or snow starts
+    peek_top = PEEK_UP.bottom + DROP_GAP
+    showers = streaks(*rows(PEEK_UP, (20, 29), 2.6))
+    flake_r = 3.3
     return {
         "weather_sunny": sun(24, 24, 8.5),
         "weather_clear_night": moon(22, 25, 13) + stars((37, 10, 3.2), (40, 20, 2)),
@@ -300,24 +318,27 @@ def icons():
         "weather_cloudy": cloud(BASE_CLOUD.moved(0.7, 15, -1), BACK_CLOUD,
                                 [BASE_CLOUD.moved(0.95, -1, 6).grown(2.2).path()])
                           + cloud(BASE_CLOUD.moved(0.95, -1, 6)),
-        "weather_windy": cloud(BASE_CLOUD.moved(0.72, 9, -6)) + gusts(),
-        "weather_fog": cloud(BASE_CLOUD.moved(0.82, 4.5, -5)) + bars((9, 33, 31), (13, 39, 37), (9, 29, 43)),
+        "weather_windy": gusts(),
+        "weather_fog": bars((8, 34, 14), (14, 40, 21), (8, 36, 28), (12, 40, 35), width=3),
         "weather_haze": haze_sun + bars(*haze_rows),
-        "weather_drizzle": cloud(UP) + streaks((15, 35, 2.6), (23, 35, 2.6), (31, 35, 2.6),
-                                               (19, 42, 2.6), (27, 42, 2.6)),
-        "weather_rain": cloud(UP) + streaks((16, 34, 6), (24.5, 34, 6), (33, 34, 6),
-                                            (20, 42.5, 3.5), (28.5, 42.5, 3.5)),
-        "weather_showers": peek(False, PEEK_UP) + cloud(PEEK_UP) + streaks((20, 37, 6), (29, 37, 6), (24, 44.5, 1.6)),
-        "weather_showers_night": peek(True, PEEK_UP) + cloud(PEEK_UP) + streaks((20, 37, 6), (29, 37, 6), (24, 44.5, 1.6)),
-        "weather_storm": cloud(storm_cloud, STORM_CLOUD, [storm_hole]) + bolt_layers
-                         + streaks((15, 35, 5), (35, 35, 5)),
-        "weather_snow": cloud(UP) + flakes((14.5, 37, 3.3), (33.5, 37, 3.3), (24, 42.5, 3.3)),
-        "weather_snow_showers": peek(False, PEEK_UP) + cloud(PEEK_UP) + flakes((20, 40, 3.6), (30, 40, 3.6)),
-        "weather_snow_showers_night": peek(True, PEEK_UP) + cloud(PEEK_UP) + flakes((20, 40, 3.6), (30, 40, 3.6)),
-        "weather_sleet": cloud(UP) + streaks((16, 34, 5.5), (32, 34, 5.5)) + pellets((24, 36.5), (19, 43.5), (29, 43.5)),
-        "weather_freezing_rain": cloud(UP) + streaks((17, 32.5, 4.5), (25, 32.5, 4.5), (33, 32.5, 4.5)) + icicles(39.5),
-        "weather_rain_and_snow": cloud(UP) + streaks((17, 34, 6), (33, 34, 6)) + flakes((24, 39, 3.6)),
-        "weather_hail": cloud(UP) + pellets((16, 36), (24, 37.5), (32, 36), (20, 43.5), (28, 43.5), r=2.4),
+        "weather_drizzle": cloud(UP) + streaks(*rows(UP, (15, 23.5, 32), 2.6)),
+        "weather_rain": cloud(UP) + streaks(*rows(UP, (15.5, 24.5, 33.5), 4.5)),
+        "weather_showers": peek(False, PEEK_UP) + cloud(PEEK_UP) + showers,
+        "weather_showers_night": peek(True, PEEK_UP) + cloud(PEEK_UP) + showers,
+        "weather_storm": cloud(UP, STORM_CLOUD, [storm_hole]) + bolt_layers
+                         + streaks((15, top, 4.5), (35.5, top, 4.5)),
+        "weather_snow": cloud(UP) + flakes((15, top + flake_r, flake_r), (33, top + flake_r, flake_r),
+                                           (24, top + flake_r * 3 + 2, flake_r)),
+        "weather_snow_showers": peek(False, PEEK_UP) + cloud(PEEK_UP)
+                                + flakes((20, peek_top + flake_r, flake_r), (30, peek_top + flake_r, flake_r)),
+        "weather_snow_showers_night": peek(True, PEEK_UP) + cloud(PEEK_UP)
+                                      + flakes((20, peek_top + flake_r, flake_r), (30, peek_top + flake_r, flake_r)),
+        "weather_sleet": cloud(UP) + streaks((16, top, 4.5), (32, top, 4.5))
+                         + pellets((24, top + 2.2), (20, top + 9), (28, top + 9)),
+        "weather_freezing_rain": cloud(UP) + streaks((17, top, 4.5), (25, top, 4.5), (33, top, 4.5)) + icicles(top + 7),
+        "weather_rain_and_snow": cloud(UP) + streaks((16, top, 4.5), (33, top, 4.5)) + flakes((24, top + flake_r, flake_r)),
+        "weather_hail": cloud(UP) + pellets((16, top + 1.5), (24, top + 1.5), (32, top + 1.5),
+                                            (20, top + 8.3), (28, top + 8.3), r=2.4),
     }
 
 
