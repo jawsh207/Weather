@@ -88,6 +88,8 @@ private const val SEED = 20261130
 private const val STARS = 70
 private const val CLOUDS = 9
 private const val FEW_CLOUDS = 3
+private const val MOSTLY_CLOUDS = 6
+private const val GUSTS = 14
 private const val DROPS = 90
 private const val FLAKES = 60
 private const val BANDS = 5
@@ -147,52 +149,148 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
         }
         Body.None -> Unit
     }
+    val sky = StillSky(canvas, w, h, density, paint, rnd)
     when (b.motif) {
         Motif.Sun -> paintSunGlow(canvas, w, h, paint)
-        Motif.Stars -> repeat(STARS) {
-            paint.style = Paint.Style.FILL
-            paint.color = Color.argb(((0.4f + 0.6f * rnd.nextFloat()) * 255).toInt(), 255, 255, 255)
-            canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.6f, (1f + rnd.nextFloat()) * density, paint)
+        Motif.Stars -> sky.stars(STARS)
+        Motif.FewClouds -> sky.clouds(FEW_CLOUDS)
+        Motif.MostlyClouds -> sky.clouds(MOSTLY_CLOUDS)
+        Motif.Clouds -> sky.clouds(CLOUDS)
+        Motif.Wind -> {
+            sky.clouds(FEW_CLOUDS)
+            sky.wind(GUSTS)
         }
-        Motif.Clouds, Motif.FewClouds -> repeat(if (b.motif == Motif.Clouds) CLOUDS else FEW_CLOUDS) {
-            paint.style = Paint.Style.FILL
-            paint.color = Color.argb(56, 255, 255, 255)
-            val x = rnd.nextFloat() * w
-            val y = rnd.nextFloat() * h * 0.5f
-            val width = (160f + rnd.nextFloat() * 120f) * density
-            drawCloudShape(canvas, x - width / 2f, y, width, paint)
+        Motif.Fog -> sky.bands(BANDS, Color.argb(64, 255, 255, 255), 60f)
+        Motif.Haze -> sky.bands(BANDS, Color.argb(56, 243, 226, 192), 90f)
+        Motif.Drizzle -> sky.rain(DROPS / 2, Color.argb(102, 207, 230, 255), length = 7f, width = 1f)
+        Motif.Rain, Motif.Storm -> sky.rain(DROPS)
+        Motif.Showers -> {
+            sky.clouds(FEW_CLOUDS)
+            sky.rain(DROPS * 4 / 9)
         }
-        Motif.Rain, Motif.Storm -> repeat(DROPS) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 1.5f * density
-            paint.color = Color.argb(128, 207, 230, 255)
-            val x = rnd.nextFloat() * w
-            val y = rnd.nextFloat() * h
-            canvas.drawLine(x, y, x - 6f * density, y + 16f * density, paint)
+        Motif.FreezingRain -> {
+            sky.rain(DROPS, Color.argb(128, 230, 248, 255))
+            sky.glaze()
         }
-        Motif.Snow -> repeat(FLAKES) {
-            paint.style = Paint.Style.FILL
-            paint.color = Color.argb(217, 255, 255, 255)
-            canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (1.5f + rnd.nextFloat() * 2.5f) * density, paint)
+        Motif.Hail -> {
+            sky.rain(DROPS / 2)
+            sky.pellets(FLAKES / 2, 2.5f, 4f)
         }
-        Motif.Fog -> repeat(BANDS) {
-            paint.style = Paint.Style.FILL
-            val x = rnd.nextFloat() * w
-            val y = h * (0.15f + rnd.nextFloat() * 0.7f)
-            val band = w * 0.8f
-            paint.shader = LinearGradient(
-                x, 0f, x + band, 0f,
-                intArrayOf(Color.TRANSPARENT, Color.argb(64, 255, 255, 255), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawRect(x, y, x + band, y + 60f * density, paint)
-            paint.shader = null
+        Motif.Snow -> sky.snow(FLAKES)
+        Motif.SnowShowers -> {
+            sky.clouds(FEW_CLOUDS)
+            sky.snow(FLAKES / 2)
+        }
+        Motif.Sleet -> {
+            sky.rain(DROPS / 2)
+            sky.pellets(FLAKES * 2 / 3, 1.2f, 2.2f)
+        }
+        Motif.Mix -> {
+            sky.rain(DROPS / 2)
+            sky.snow(FLAKES / 2)
         }
     }
     paint.style = Paint.Style.FILL
     paint.color = Color.argb((SKY_SCRIM * 255).roundToInt(), 0, 0, 0)
     canvas.drawRect(0f, 0f, w, h, paint)
+}
+
+/**
+ * The still wallpaper's motifs, each painted at random spots from [rnd] so the picture stays the
+ * same between redraws. They match the app's animated sky, frozen at one moment.
+ */
+private class StillSky(
+    val canvas: Canvas,
+    val w: Float,
+    val h: Float,
+    val density: Float,
+    val paint: Paint,
+    val rnd: Random,
+) {
+    /** [count] stars in the upper part of the sky. */
+    fun stars(count: Int) = repeat(count) {
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(((0.4f + 0.6f * rnd.nextFloat()) * 255).toInt(), 255, 255, 255)
+        canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.6f, (1f + rnd.nextFloat()) * density, paint)
+    }
+
+    /** [count] soft clouds in the upper half. */
+    fun clouds(count: Int) = repeat(count) {
+        val x = rnd.nextFloat() * w
+        val y = rnd.nextFloat() * h * 0.5f
+        val width = (160f + rnd.nextFloat() * 120f) * density
+        drawCloudShape(canvas, x - width / 2f, y, width, paint)
+    }
+
+    /** [count] rain streaks in [colour], each [length] dp long and [width] dp thick. */
+    fun rain(count: Int, colour: Int = Color.argb(128, 207, 230, 255), length: Float = 16f, width: Float = 1.5f) =
+        repeat(count) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = width * density
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.color = colour
+            val x = rnd.nextFloat() * w
+            val y = rnd.nextFloat() * h
+            canvas.drawLine(x, y, x - length * 0.375f * density, y + length * density, paint)
+        }
+
+    /** [count] snowflakes. */
+    fun snow(count: Int) = repeat(count) {
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(217, 255, 255, 255)
+        canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, (1.5f + rnd.nextFloat() * 2.5f) * density, paint)
+    }
+
+    /** [count] ice pellets or hailstones, between [minRadius] and [maxRadius] dp across. */
+    fun pellets(count: Int, minRadius: Float, maxRadius: Float) = repeat(count) {
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(217, 244, 251, 255)
+        val r = (minRadius + rnd.nextFloat() * (maxRadius - minRadius)) * density
+        canvas.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, r, paint)
+    }
+
+    /** [count] soft horizontal bands in [colour], [height] dp tall: mist, or warm haze. */
+    fun bands(count: Int, colour: Int, height: Float) = repeat(count) {
+        paint.style = Paint.Style.FILL
+        val x = rnd.nextFloat() * w
+        val y = h * (0.15f + rnd.nextFloat() * 0.7f)
+        val band = w * 0.8f
+        paint.shader = LinearGradient(
+            x, 0f, x + band, 0f,
+            intArrayOf(Color.TRANSPARENT, colour, Color.TRANSPARENT),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(x, y, x + band, y + height * density, paint)
+        paint.shader = null
+    }
+
+    /** [count] thin streaks of wind, each fading in and out along its length. */
+    fun wind(count: Int) = repeat(count) {
+        val length = (60f + rnd.nextFloat() * 90f) * density
+        val x = rnd.nextFloat() * w - length / 2f
+        val y = h * (0.08f + rnd.nextFloat() * 0.8f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.5f * density
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.shader = LinearGradient(
+            x, 0f, x + length, 0f,
+            intArrayOf(Color.TRANSPARENT, Color.argb(115, 255, 255, 255), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawLine(x, y, x + length, y, paint)
+        paint.shader = null
+    }
+
+    /** A pale glaze of ice along the bottom, for freezing rain. */
+    fun glaze() {
+        paint.style = Paint.Style.FILL
+        val top = h * 0.85f
+        paint.shader = LinearGradient(0f, top, 0f, h, Color.TRANSPARENT, Color.argb(77, 230, 248, 255), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, top, w, h, paint)
+        paint.shader = null
+    }
 }
 
 /** One cloud, the same shape as the app's: three bumps on a flat base, about [width] wide. */

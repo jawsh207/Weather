@@ -12,8 +12,17 @@ import kotlin.math.roundToInt
  */
 data class Backdrop(val top: Long, val bottom: Long, val motif: Motif, val body: Body = Body.None)
 
-/** What is drawn over the sky colours, such as clouds, rain or stars. */
-enum class Motif { Sun, Stars, Clouds, FewClouds, Rain, Storm, Snow, Fog }
+/**
+ * What is drawn over the sky colours, such as clouds, rain or stars. [FewClouds], [MostlyClouds]
+ * and [Clouds] are three, six and nine clouds. [Wind] is a few fast clouds with streaks of wind;
+ * [Showers] and [SnowShowers] are lighter rain or snow under a few clouds; [Drizzle] is fine,
+ * sparse rain; [FreezingRain] is icy rain with a glaze at the bottom; [Sleet] is rain with ice
+ * pellets; [Mix] is rain and snow; [Hail] is rain, hailstones and lightning; [Haze] is warm bands.
+ */
+enum class Motif {
+    Sun, Stars, FewClouds, MostlyClouds, Clouds, Wind, Fog, Haze, Drizzle, Rain, Showers, FreezingRain,
+    Storm, Hail, Snow, SnowShowers, Sleet, Mix,
+}
 
 /** The light in the sky behind the motif: the sun by day, the moon at night, or nothing. */
 enum class Body { Sun, Moon, None }
@@ -27,9 +36,9 @@ fun kindAt(kind: WeatherKind, isDay: Boolean): WeatherKind = if (isDay) kind.byD
 
 /**
  * The sky to draw for a condition at a time of day: the gradient, the sun or moon, and the motif.
- * Every kind has its own palette for day and for night, and by day the sun sits behind the cloud,
- * rain, snow or fog, while at night the moon does. Kinds that look alike share a sky: drizzle,
- * showers and freezing rain have the rain sky, sleet and rain and snow the snow sky, and so on.
+ * Every kind has its own sky, with colours for day and for night, and by day the sun sits behind
+ * the cloud, rain, snow or fog, while at night the moon does. Windy shares the partly cloudy
+ * colours, and sleet shares rain and snow's, each with its own motif.
  */
 fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
     val sky = kindAt(kind, isDay).byDay()
@@ -38,22 +47,48 @@ fun backdropFor(kind: WeatherKind, isDay: Boolean): Backdrop {
         WeatherKind.Sunny ->
             if (isDay) Backdrop(0xFF2D7FE0L, 0xFF9CD3FFL, Motif.Sun)
             else Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
-        WeatherKind.PartlyCloudy, WeatherKind.Windy ->
-            if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, Motif.FewClouds, lit)
-            else Backdrop(0xFF0E1A36L, 0xFF35496FL, Motif.FewClouds, lit)
-        WeatherKind.MostlyCloudy, WeatherKind.Cloudy ->
+        WeatherKind.PartlyCloudy, WeatherKind.Windy -> {
+            val motif = if (sky == WeatherKind.Windy) Motif.Wind else Motif.FewClouds
+            if (isDay) Backdrop(0xFF3F86CFL, 0xFFB9DDF7L, motif, lit)
+            else Backdrop(0xFF0E1A36L, 0xFF35496FL, motif, lit)
+        }
+        WeatherKind.MostlyCloudy ->
+            if (isDay) Backdrop(0xFF4A6F96L, 0xFFA7BDD0L, Motif.MostlyClouds, lit)
+            else Backdrop(0xFF15202FL, 0xFF384658L, Motif.MostlyClouds, lit)
+        WeatherKind.Cloudy ->
             if (isDay) Backdrop(0xFF5E6E7EL, 0xFFA3B1BEL, Motif.Clouds, lit)
             else Backdrop(0xFF1E2833L, 0xFF3A4856L, Motif.Clouds, lit)
-        WeatherKind.Rain, WeatherKind.Drizzle, WeatherKind.Showers, WeatherKind.FreezingRain ->
+        WeatherKind.Rain ->
             if (isDay) Backdrop(0xFF2E3D4EL, 0xFF5A6E82L, Motif.Rain, lit)
             else Backdrop(0xFF161F2BL, 0xFF2F3D4EL, Motif.Rain, lit)
-        WeatherKind.Storm, WeatherKind.Hail -> Backdrop(0xFF1B1D2BL, 0xFF3B3F57L, Motif.Storm, lit)
-        WeatherKind.Snow, WeatherKind.SnowShowers, WeatherKind.Sleet, WeatherKind.RainAndSnow ->
+        WeatherKind.Drizzle ->
+            if (isDay) Backdrop(0xFF3F5164L, 0xFF7C8FA2L, Motif.Drizzle, lit)
+            else Backdrop(0xFF18212CL, 0xFF34414FL, Motif.Drizzle, lit)
+        WeatherKind.Showers ->
+            if (isDay) Backdrop(0xFF41658AL, 0xFF93AFC8L, Motif.Showers, lit)
+            else Backdrop(0xFF15213AL, 0xFF33445EL, Motif.Showers, lit)
+        WeatherKind.FreezingRain ->
+            if (isDay) Backdrop(0xFF35566EL, 0xFF86AFC6L, Motif.FreezingRain, lit)
+            else Backdrop(0xFF10202FL, 0xFF2A4558L, Motif.FreezingRain, lit)
+        WeatherKind.Storm -> Backdrop(0xFF1B1D2BL, 0xFF3B3F57L, Motif.Storm, lit)
+        WeatherKind.Hail -> Backdrop(0xFF1E2230L, 0xFF444B63L, Motif.Hail, lit)
+        WeatherKind.Snow ->
             if (isDay) Backdrop(0xFF7B90A6L, 0xFFD0DCE7L, Motif.Snow, lit)
             else Backdrop(0xFF3C4E63L, 0xFF7F90A3L, Motif.Snow, lit)
-        WeatherKind.Fog, WeatherKind.Haze ->
+        WeatherKind.SnowShowers ->
+            if (isDay) Backdrop(0xFF6A8CB0L, 0xFFD0E0EEL, Motif.SnowShowers, lit)
+            else Backdrop(0xFF33465EL, 0xFF76889EL, Motif.SnowShowers, lit)
+        WeatherKind.Sleet, WeatherKind.RainAndSnow -> {
+            val motif = if (sky == WeatherKind.Sleet) Motif.Sleet else Motif.Mix
+            if (isDay) Backdrop(0xFF5A6C80L, 0xFFA9B7C5L, motif, lit)
+            else Backdrop(0xFF2A3644L, 0xFF5B6878L, motif, lit)
+        }
+        WeatherKind.Fog ->
             if (isDay) Backdrop(0xFF8C979CL, 0xFFC6CED1L, Motif.Fog, lit)
             else Backdrop(0xFF4E5659L, 0xFF7F878BL, Motif.Fog, lit)
+        WeatherKind.Haze ->
+            if (isDay) Backdrop(0xFF8E7E62L, 0xFFD6C39EL, Motif.Haze, lit)
+            else Backdrop(0xFF2F2A22L, 0xFF5E5240L, Motif.Haze, lit)
         // byDay() above leaves no after-dark kinds.
         else -> Backdrop(0xFF07102AL, 0xFF1C2D57L, Motif.Stars, Body.Moon)
     }

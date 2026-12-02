@@ -35,8 +35,8 @@ import kotlin.random.Random
 
 /**
  * The animated sky behind the forecast: a gradient in the sky's colours with its motif drawn over
- * it. Clouds, stars and the sun move slowly over a minute; rain, snow and fog use the same minute
- * but at their own pace. Every motion loops back to where it started, so it never jumps. A dark
+ * it. Clouds, stars and the sun move slowly over a minute; rain, snow, ice, wind and fog use the
+ * same minute or a three-second loop, at their own pace. Every motion loops back to where it started, so it never jumps. A dark
  * scrim keeps the text readable on the lighter skies. [backdrop] comes from backdropFor().
  */
 @Composable
@@ -65,15 +65,48 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
         when (backdrop.motif) {
             Motif.Sun -> drawSun(slow)
             Motif.Stars -> drawStars(seeds.stars, slow)
-            Motif.Clouds -> drawClouds(seeds.clouds, slow)
             Motif.FewClouds -> drawClouds(seeds.clouds.take(3), slow)
+            Motif.MostlyClouds -> drawClouds(seeds.clouds.take(6), slow)
+            Motif.Clouds -> drawClouds(seeds.clouds, slow)
+            Motif.Wind -> {
+                // The clouds race across four times a minute, with gusts streaking past.
+                drawClouds(seeds.clouds.take(3), (slow * 4f) % 1f)
+                drawWind(seeds.gusts, fast)
+            }
+            Motif.Fog -> drawFog(seeds.bands, slow)
+            Motif.Haze -> drawFog(seeds.bands, slow, colour = HAZE, height = 90f)
+            Motif.Drizzle -> drawRain(seeds.drops.take(50), fast, length = 7f, width = 1f, alpha = 0.4f, maxCycles = 1f)
             Motif.Rain -> drawRain(seeds.drops, fast)
+            Motif.Showers -> {
+                drawClouds(seeds.clouds.take(3), slow)
+                drawRain(seeds.drops.take(40), fast)
+            }
+            Motif.FreezingRain -> {
+                drawRain(seeds.drops, fast, colour = ICE)
+                drawGlaze()
+            }
             Motif.Storm -> {
                 drawRain(seeds.drops, fast)
                 drawFlash(slow)
             }
+            Motif.Hail -> {
+                drawRain(seeds.drops.take(45), fast)
+                drawPellets(seeds.flakes.take(30), fast, minRadius = 2.5f, maxRadius = 4f)
+                drawFlash(slow)
+            }
             Motif.Snow -> drawSnow(seeds.flakes, slow)
-            Motif.Fog -> drawFog(seeds.bands, slow)
+            Motif.SnowShowers -> {
+                drawClouds(seeds.clouds.take(3), slow)
+                drawSnow(seeds.flakes.take(30), slow)
+            }
+            Motif.Sleet -> {
+                drawRain(seeds.drops.take(45), fast)
+                drawPellets(seeds.flakes.take(40), fast, minRadius = 1.2f, maxRadius = 2.2f)
+            }
+            Motif.Mix -> {
+                drawRain(seeds.drops.take(45), fast)
+                drawSnow(seeds.flakes.take(30), slow)
+            }
         }
         drawRect(Color.Black.copy(alpha = SKY_SCRIM))
     }
@@ -88,7 +121,14 @@ private class SkySeeds {
     val drops = points(90)
     val flakes = points(60)
     val bands = points(5)
+    val gusts = points(14)
 }
+
+/** Light rain streaks for freezing rain, paler and bluer than ordinary rain. */
+private val ICE = Color(0xFFE6F8FFL)
+
+/** The warm tint of haze, smoke and dust. */
+private val HAZE = Color(0xFFF3E2C0L)
 
 private val TWO_PI = (2 * PI).toFloat()
 
@@ -207,16 +247,73 @@ private fun DrawScope.drawCloudShape(left: Float, top: Float, width: Float) {
     }
 }
 
-/** Falling streaks of rain. Some fall one screen in three seconds, others twice as fast. */
-private fun DrawScope.drawRain(drops: List<FloatArray>, phase: Float) {
+/**
+ * Falling streaks of rain, each [length] dp long and [width] dp thick. Some fall one screen in
+ * three seconds, others twice as fast; [maxCycles] of 1 keeps them all at the slower pace.
+ */
+private fun DrawScope.drawRain(
+    drops: List<FloatArray>,
+    phase: Float,
+    colour: Color = Color(0xFFCFE6FFL),
+    length: Float = 16f,
+    width: Float = 1.5f,
+    alpha: Float = 0.5f,
+    maxCycles: Float = 2f,
+) {
     drops.forEach { d ->
-        val cycles = if (d[2] < 0.5f) 1f else 2f
+        val cycles = if (d[2] < 0.5f) 1f else maxCycles
         val y = ((d[1] + phase * cycles) % 1f) * size.height
         val x = d[0] * size.width
         drawLine(
-            color = Color(0xFFCFE6FFL).copy(alpha = 0.5f),
+            color = colour.copy(alpha = alpha),
             start = Offset(x, y),
-            end = Offset(x - 6.dp.toPx(), y + 16.dp.toPx()),
+            end = Offset(x - (length * 0.375f).dp.toPx(), y + length.dp.toPx()),
+            strokeWidth = width.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * Ice pellets or hailstones: small white beads falling straight down, a screen every three
+ * seconds, between [minRadius] and [maxRadius] dp across.
+ */
+private fun DrawScope.drawPellets(pellets: List<FloatArray>, phase: Float, minRadius: Float, maxRadius: Float) {
+    pellets.forEach { p ->
+        val y = ((p[1] + phase) % 1f) * size.height
+        drawCircle(
+            color = Color(0xFFF4FBFFL).copy(alpha = 0.85f),
+            radius = (minRadius + p[2] * (maxRadius - minRadius)).dp.toPx(),
+            center = Offset(p[0] * size.width, y),
+        )
+    }
+}
+
+/** A pale glaze of ice along the bottom of the sky, for freezing rain. */
+private fun DrawScope.drawGlaze() {
+    val top = size.height * 0.85f
+    drawRect(
+        brush = Brush.verticalGradient(listOf(Color.Transparent, ICE.copy(alpha = 0.3f)), startY = top, endY = size.height),
+        topLeft = Offset(0f, top),
+        size = Size(size.width, size.height - top),
+    )
+}
+
+/** Thin streaks of wind racing from left to right, each fading in and out along its length. */
+private fun DrawScope.drawWind(gusts: List<FloatArray>, phase: Float) {
+    gusts.forEach { g ->
+        val length = (60f + g[2] * 90f).dp.toPx()
+        val cycles = if (g[2] < 0.5f) 1f else 2f
+        val x = ((g[0] + phase * cycles) % 1f) * (size.width + length) - length
+        val y = (0.08f + g[1] * 0.8f) * size.height
+        drawLine(
+            brush = Brush.horizontalGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
+                startX = x,
+                endX = x + length,
+            ),
+            start = Offset(x, y),
+            end = Offset(x + length, y),
             strokeWidth = 1.5f.dp.toPx(),
             cap = StrokeCap.Round,
         )
@@ -242,20 +339,20 @@ private fun DrawScope.drawSnow(flakes: List<FloatArray>, phase: Float) {
     }
 }
 
-/** Soft bands of mist drifting across the sky. */
-private fun DrawScope.drawFog(bands: List<FloatArray>, phase: Float) {
+/** Soft bands of mist drifting across the sky, [height] dp tall; warm-tinted for haze. */
+private fun DrawScope.drawFog(bands: List<FloatArray>, phase: Float, colour: Color = Color.White, height: Float = 60f) {
     val band = size.width * 0.8f
     bands.forEach { b ->
         val y = (0.15f + b[1] * 0.7f) * size.height
         val x = ((b[0] + phase) % 1f) * (size.width + band) - band
         drawRect(
             brush = Brush.horizontalGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent),
+                listOf(Color.Transparent, colour.copy(alpha = 0.22f), Color.Transparent),
                 startX = x,
                 endX = x + band,
             ),
             topLeft = Offset(x, y),
-            size = Size(band, 60.dp.toPx()),
+            size = Size(band, height.dp.toPx()),
         )
     }
 }

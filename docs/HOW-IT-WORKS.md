@@ -45,8 +45,8 @@ again in Settings.
 | Pressure trend and rain timing | Which way the station's pressure moved over the last three hours and the weather that tends to follow, on the pressure card and page; and a line on when rain is likely in the next 24 hours, on the precipitation card and page | `data/Outlook.kt` |
 | Sun and moon | Sunrise, sunset, first and last light, the golden hour, solar noon and how high the sun gets, day length and how it changed since the day before, the moon's phase, and the dates of the next full and new moon, worked out on the phone from the place and date, on separate sun and moon pages. Sunrise and sunset also decide whether each forecast hour shows the sun or the moon, since the weather service marks day and night on a fixed clock | `data/Astronomy.kt`, `data/NwsApi.kt` |
 | Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
-| Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night. Cards are see-through over it | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
-| Live wallpaper | A still picture of the saved sky for the home screen, repainted every ten minutes. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |
+| Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night: each sky type has its own colours and motif, such as racing clouds and wind streaks for windy, ice pellets for sleet, hailstones and lightning for hail, and warm bands for haze. Cards are see-through over it | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
+| Live wallpaper | A still picture of the saved sky for the home screen, the same skies as the forecast screen, repainted every ten minutes. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |
 
 ## Where the data comes from
 
