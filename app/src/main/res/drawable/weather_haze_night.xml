@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by scripts/weather-icons.py; edit that and run it again rather than this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M21.87,9.06A11,11 0 1,0 33.5,23.27A9.35,9.35 0 0,1 21.87,9.06Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M8,31L40,31M12,37L36,37M16,43L32,43" android:strokeColor="#99A7BC" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

@@ -302,7 +302,8 @@ def icons():
     bolt_layers, storm_hole = bolt(25, UP.bottom + 1.2, 0.95)
     haze_rows = ((8, 40, 31), (12, 36, 37), (16, 32, 43))
     haze_sun = sun(24, 19, 7.5)
-    for layer in haze_sun:  # the haze lines are cut out of the mono sun
+    haze_moon = moon(23, 20, 11)
+    for layer in haze_sun + haze_moon:  # the haze lines are cut out of the mono sun and moon
         layer["holes"] = [rect_path(x1 - 3, y - 2.8, x2 + 3, y + 2.8, clockwise=False) for x1, x2, y in haze_rows]
     top = UP.bottom + DROP_GAP          # where the first row of rain or snow starts
     peek_top = PEEK_UP.bottom + DROP_GAP
@@ -321,6 +322,7 @@ def icons():
         "weather_windy": gusts(),
         "weather_fog": bars((8, 34, 14), (14, 40, 21), (8, 36, 28), (12, 40, 35), width=3),
         "weather_haze": haze_sun + bars(*haze_rows),
+        "weather_haze_night": haze_moon + bars(*haze_rows),
         "weather_drizzle": cloud(UP) + streaks(*rows(UP, (15, 23.5, 32), 2.6)),
         "weather_rain": cloud(UP) + streaks(*rows(UP, (15.5, 24.5, 33.5), 4.5)),
         "weather_showers": peek(False, PEEK_UP) + cloud(PEEK_UP) + showers,

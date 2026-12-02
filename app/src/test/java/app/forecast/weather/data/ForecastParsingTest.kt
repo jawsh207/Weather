@@ -178,6 +178,7 @@ class ForecastParsingTest {
         assertEquals(WeatherKind.ShowersNight, night("Slight Chance Rain Showers"))
         assertEquals(WeatherKind.Haze, day("Areas Of Smoke"))
         assertEquals(WeatherKind.Haze, day("Haze"))
+        assertEquals(WeatherKind.HazeNight, night("Areas Of Smoke"))
         assertEquals(WeatherKind.Fog, night("Freezing Fog"))
         assertEquals(WeatherKind.MostlyCloudyNight, night("Mostly Cloudy"))
         assertEquals(WeatherKind.Cloudy, day("Cloudy"))
