@@ -76,6 +76,12 @@ data class Day(
     val nightChance: Int? = null,
 )
 
+/**
+ * A night from the grid data, for a day the period list ends before the night of: its wording,
+ * such as "Mostly Cloudy then Chance Snow", its icon kind, and its highest chance of rain.
+ */
+data class GridNight(val condition: String, val kind: WeatherKind, val chance: Int?)
+
 /** The conditions now. Values that a station didn't report are null. */
 data class Current(
     val tempF: Int?,
