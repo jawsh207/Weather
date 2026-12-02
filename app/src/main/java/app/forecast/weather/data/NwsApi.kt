@@ -81,17 +81,36 @@ object NwsApi {
      * The forecast wind gust for each stretch of time in the grid data, in mph, as the start, the
      * end and the gust. A stretch can cover several hours. Empty when the grid data has no gusts.
      */
-    fun parseGusts(props: JSONObject): List<Triple<Instant, Instant, Int>> {
-        val layer = props.optJSONObject("windGust") ?: return emptyList()
+    fun parseGusts(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "windGust") { value, unit ->
+            if (unit.endsWith("mph") || unit.endsWith("mi_h-1")) Math.round(value).toInt() else kmhToMph(value)
+        }
+
+    /** The forecast feels-like temperature for each stretch of time in the grid data, in °F. */
+    fun parseFeelsLike(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "apparentTemperature") { value, unit ->
+            if (unit.endsWith("degF")) Math.round(value).toInt() else celsiusToF(value)
+        }
+
+    /** The forecast share of the sky covered by cloud for each stretch of time, as a percentage. */
+    fun parseCloudCover(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "skyCover") { value, _ -> Math.round(value).toInt() }
+
+    /**
+     * One grid data layer as stretches of time: the start, the end and the value, turned into the
+     * app's unit by [convert], which gets the value and the layer's unit name. A stretch can cover
+     * several hours. Empty when the layer is missing; stretches with no value are left out.
+     */
+    private fun parseLayer(props: JSONObject, name: String, convert: (Double, String) -> Int): List<Triple<Instant, Instant, Int>> {
+        val layer = props.optJSONObject(name) ?: return emptyList()
         val values = layer.optJSONArray("values") ?: return emptyList()
-        val mph = layer.optString("uom").endsWith("mph") || layer.optString("uom").endsWith("mi_h-1")
+        val unit = layer.optString("uom")
         return (0 until values.length()).mapNotNull { i ->
             val v = values.getJSONObject(i)
             if (v.isNull("value")) return@mapNotNull null
             val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
             val start = Instant.from(OffsetDateTime.parse(startText))
-            val value = v.getDouble("value")
-            Triple(start, start.plus(java.time.Duration.parse(length)), if (mph) Math.round(value).toInt() else kmhToMph(value))
+            Triple(start, start.plus(java.time.Duration.parse(length)), convert(v.getDouble("value"), unit))
         }
     }
 
@@ -257,6 +276,9 @@ object NwsApi {
                 precipChance = precipChance(p),
                 kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon)?.let { kindAt(kind, it) } ?: kind,
                 windMph = windFromText(p.optString("windSpeed")),
+                windDirection = p.optString("windDirection").ifEmpty { null },
+                humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
+                dewPointF = number(p, "dewpoint")?.let { celsiusToF(it) },
             )
         }
     }

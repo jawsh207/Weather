@@ -52,13 +52,20 @@ class WeatherRepository(private val airNowKey: String) {
         // A day the period list doesn't close with a night takes its low from the grid data.
         val gridProps = gridData.await()
         val lowsFromGrid = gridProps?.let { runCatching { NwsApi.parseGridMinimums(it) }.getOrNull() } ?: emptyMap()
-        val gusts = gridProps?.let { runCatching { NwsApi.parseGusts(it) }.getOrNull() } ?: emptyList()
+        fun layer(read: (org.json.JSONObject) -> List<Triple<Instant, Instant, Int>>) =
+            gridProps?.let { runCatching { read(it) }.getOrNull() } ?: emptyList()
+        val gusts = layer(NwsApi::parseGusts)
+        val feelsLike = layer(NwsApi::parseFeelsLike)
+        val cloudCover = layer(NwsApi::parseCloudCover)
         val periodDays = daily.await()
         val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
         val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
         if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
-        val hoursList = withGusts(hourly.await(), gusts)
+        val hoursList = hourly.await().map { hour ->
+            val at = hour.time.atZone(ZoneId.systemDefault()).toInstant()
+            hour.copy(gustMph = valueAt(gusts, at), feelsLikeF = valueAt(feelsLike, at), cloudCover = valueAt(cloudCover, at))
+        }
         val today = daysList.firstOrNull()
         val observed = observation.await()
         val current = (observed?.let { reading ->
@@ -114,17 +121,11 @@ class WeatherRepository(private val airNowKey: String) {
     }
 
     /**
-     * The [hours] with each one's forecast gust from the grid data: the gust of the stretch that
-     * covers the hour's start. Hours are in the phone's time zone, as the rest of the app assumes.
+     * The value of the grid stretch in [spans] that covers [at], or null when none does. Forecast
+     * hours are read in the phone's time zone before this, as the rest of the app assumes.
      */
-    private fun withGusts(hours: List<Hour>, gusts: List<Triple<Instant, Instant, Int>>): List<Hour> {
-        if (gusts.isEmpty()) return hours
-        return hours.map { hour ->
-            val at = hour.time.atZone(ZoneId.systemDefault()).toInstant()
-            val gust = gusts.firstOrNull { (start, end, _) -> !at.isBefore(start) && at.isBefore(end) }?.third
-            hour.copy(gustMph = gust)
-        }
-    }
+    private fun valueAt(spans: List<Triple<Instant, Instant, Int>>, at: Instant): Int? =
+        spans.firstOrNull { (start, end, _) -> !at.isBefore(start) && at.isBefore(end) }?.third
 
     /**
      * The station's [reading] with the condition and icon taken from the first forecast hour, for

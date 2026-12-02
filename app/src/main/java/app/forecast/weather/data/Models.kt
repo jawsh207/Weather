@@ -17,8 +17,9 @@ data class Place(val lat: Double, val lon: Double, val name: String)
 enum class WeatherKind { Sunny, ClearNight, PartlyCloudy, PartlyCloudyNight, Cloudy, Rain, Storm, Snow, Fog }
 
 /**
- * One hour of the forecast. [precipChance] is a percentage, or null when the service gave none.
- * [gustMph] comes from the grid data and is null when it gave none for this hour.
+ * One hour of the forecast. [precipChance], [humidity] and [cloudCover] are percentages. [gustMph],
+ * [feelsLikeF] and [cloudCover] come from the grid data, the rest from the hourly forecast. Any of
+ * them is null when the service gave none for this hour.
  */
 data class Hour(
     val time: LocalDateTime,
@@ -27,6 +28,11 @@ data class Hour(
     val kind: WeatherKind,
     val windMph: Int?,
     val gustMph: Int? = null,
+    val windDirection: String? = null,
+    val humidity: Int? = null,
+    val dewPointF: Int? = null,
+    val feelsLikeF: Int? = null,
+    val cloudCover: Int? = null,
 )
 
 /**

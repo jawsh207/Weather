@@ -256,7 +256,7 @@ private fun ColumnScope.UvBody(uv: Int?) {
     Explanation("This is the EPA's forecast peak for today for the city, not a reading from a sensor. The index is higher when sunburn is more likely.")
 }
 
-/** Relative humidity at the nearest station over the last 24 hours. */
+/** Relative humidity at the nearest station over the last 24 hours, and the forecast for the next 24. */
 @Composable
 private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
@@ -270,6 +270,18 @@ private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
         axisLabel = { "${it.roundToInt()}%" },
         fromZero = false,
     )
+    val hours = forecast.hourly.take(24)
+    if (hours.any { it.humidity != null }) {
+        ChartCard(
+            title = "Humidity, next 24 hours",
+            description = "The forecast relative humidity for each hour.",
+            values = hours.map { it.humidity?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+            fromZero = false,
+        )
+    }
     dew?.let { Explanation(dewPointFeel(it)) }
     Explanation("Relative humidity is how much water vapour the air holds, as a share of the most it could hold at this temperature. The dew point is the temperature the air would need to cool to for dew to form; the higher it is, the more humid it feels.")
 }
@@ -309,6 +321,16 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         axisLabel = { "${it.roundToInt()}%" },
         emptyText = "No forecast for these hours.",
     )
+    if (hours.any { it.cloudCover != null }) {
+        ChartCard(
+            title = "Cloud cover, next 24 hours",
+            description = "How much of the sky the forecast expects cloud to cover each hour.",
+            values = hours.map { it.cloudCover?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Totals, next 24 hours")
         ScaleRow("Rain", formatPrecip(units, p?.liquidInches))

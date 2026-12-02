@@ -18,7 +18,8 @@ class ForecastParsingTest {
         """[
           {"number":1,"startTime":"2026-11-30T06:00:00-05:00","isDaytime":true,"temperature":52,
            "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":20},
-           "windSpeed":"5 to 10 mph","shortForecast":"Mostly Sunny","detailedForecast":"Mostly sunny, with a high near 52."},
+           "windSpeed":"5 to 10 mph","windDirection":"NW","relativeHumidity":{"unitCode":"wmoUnit:percent","value":81},
+           "dewpoint":{"unitCode":"wmoUnit:degC","value":-1.1},"shortForecast":"Mostly Sunny","detailedForecast":"Mostly sunny, with a high near 52."},
           {"number":2,"startTime":"2026-11-30T18:00:00-05:00","isDaytime":false,"temperature":38,
            "temperatureUnit":"F","probabilityOfPrecipitation":{"unitCode":"wmoUnit:percent","value":null},
            "windSpeed":"3 mph","shortForecast":"Mostly Clear","detailedForecast":"Mostly clear, with a low around 38."},
@@ -59,6 +60,18 @@ class ForecastParsingTest {
     }
 
     @Test
+    fun feelsLikeAndCloudCoverAreRead() {
+        val props = JSONObject(
+            """{"apparentTemperature":{"uom":"wmoUnit:degC","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":-5.0}]},
+               "skyCover":{"uom":"wmoUnit:percent","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT2H","value":64.6}]}}"""
+        )
+        assertEquals(23, NwsApi.parseFeelsLike(props).single().third)
+        val cloud = NwsApi.parseCloudCover(props).single()
+        assertEquals(65, cloud.third)
+        assertEquals(java.time.Instant.parse("2026-12-01T23:00:00Z"), cloud.second)
+    }
+
+    @Test
     fun dayWithoutNightHasNoLow() {
         val days = NwsApi.parseDaily(periods)
         assertNull(days[1].low)
@@ -75,6 +88,10 @@ class ForecastParsingTest {
         assertEquals(10, hours[0].windMph)
         assertEquals(20, hours[0].precipChance)
         assertNull(hours[1].precipChance)
+        assertEquals("NW", hours[0].windDirection)
+        assertEquals(81, hours[0].humidity)
+        assertEquals(30, hours[0].dewPointF)
+        assertNull(hours[1].humidity)
     }
 
     @Test

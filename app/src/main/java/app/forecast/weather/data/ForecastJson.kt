@@ -28,7 +28,9 @@ object ForecastJson {
         put("hourly", JSONArray(f.hourly.map { h ->
             JSONObject().put("time", h.time.toString()).put("tempF", h.tempF)
                 .put("precipChance", h.precipChance.orNull()).put("kind", h.kind.name).put("windMph", h.windMph.orNull())
-                .put("gustMph", h.gustMph.orNull())
+                .put("gustMph", h.gustMph.orNull()).put("windDirection", h.windDirection.orNull())
+                .put("humidity", h.humidity.orNull()).put("dewPointF", h.dewPointF.orNull())
+                .put("feelsLikeF", h.feelsLikeF.orNull()).put("cloudCover", h.cloudCover.orNull())
         }))
         put("daily", JSONArray(f.daily.map { d ->
             JSONObject().put("date", d.date.toString()).put("high", d.high.orNull()).put("low", d.low.orNull())
@@ -86,6 +88,11 @@ object ForecastJson {
                     kind = WeatherKind.valueOf(h.getString("kind")),
                     windMph = h.intOrNull("windMph"),
                     gustMph = h.intOrNull("gustMph"),
+                    windDirection = h.stringOrNull("windDirection"),
+                    humidity = h.intOrNull("humidity"),
+                    dewPointF = h.intOrNull("dewPointF"),
+                    feelsLikeF = h.intOrNull("feelsLikeF"),
+                    cloudCover = h.intOrNull("cloudCover"),
                 )
             },
             daily = o.getJSONArray("daily").objects { d ->

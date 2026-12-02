@@ -17,7 +17,10 @@ class ForecastJsonTest {
             gustMph = 22, dewPointF = 31,
         ),
         hourly = listOf(
-            Hour(LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18),
+            Hour(
+                LocalDateTime.of(2026, 11, 30, 5, 0), 44, 1, WeatherKind.Cloudy, 7, gustMph = 18,
+                windDirection = "NW", humidity = 81, dewPointF = 30, feelsLikeF = 38, cloudCover = 90,
+            ),
             Hour(LocalDateTime.of(2026, 11, 30, 6, 0), 44, null, WeatherKind.Snow, null),
         ),
         daily = listOf(
