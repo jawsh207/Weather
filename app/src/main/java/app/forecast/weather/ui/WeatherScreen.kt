@@ -366,7 +366,7 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
     }
 }
 
-/** Today's chance of rain, and the rain and snow expected over the next 24 hours. */
+/** Today's chance of rain, the rain and snow expected over the next 24 hours, and the cloud cover now. */
 @Composable
 private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailPageKind) -> Unit) {
     val p = forecast.precipitation
@@ -376,6 +376,8 @@ private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailP
         PrecipRow("Chance today", todayChance)
         PrecipRow("Rain, next 24 hours", formatPrecip(units, p?.liquidInches))
         PrecipRow("Snow, next 24 hours", formatPrecip(units, p?.snowInches))
+        // The current hour's forecast, since stations don't report cloud cover as a percentage.
+        PrecipRow("Cloud cover now", forecast.hourly.firstOrNull()?.cloudCover?.let { "$it%" } ?: "--")
     }
 }
 
