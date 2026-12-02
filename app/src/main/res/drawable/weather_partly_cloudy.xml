@@ -4,12 +4,12 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <path android:pathData="M10,17A7,7 0 1,1 24,17A7,7 0 1,1 10,17Z" android:fillColor="#FFC53D"/>
-    <path android:pathData="M27.2,17L30.6,17M24.21,24.21L26.62,26.62M17,27.2L17,30.6M9.79,24.21L7.38,26.62M6.8,17L3.4,17M9.79,9.79L7.38,7.38M17,6.8L17,3.4M24.21,9.79L26.62,7.38" android:strokeColor="#FFC53D" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M17.54,37.74L35.6,37.74A5.16,5.16 0 1,0 35.16,27.44A8.6,8.6 0 0,0 18.06,25.72A6.02,6.02 0 1,0 17.54,37.74Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
-    <path android:pathData="M17.54,37.74L35.6,37.74A5.16,5.16 0 1,0 35.16,27.44A8.6,8.6 0 0,0 18.06,25.72A6.02,6.02 0 1,0 17.54,37.74Z">
+    <path android:pathData="M10,17.5A8,8 0 1,1 26,17.5A8,8 0 1,1 10,17.5Z" android:fillColor="#FFC53D"/>
+    <path android:pathData="M29.2,17.5L32.6,17.5M25.92,25.42L28.32,27.82M18,28.7L18,32.1M10.08,25.42L7.68,27.82M6.8,17.5L3.4,17.5M10.08,9.58L7.68,7.18M18,6.3L18,2.9M25.92,9.58L28.32,7.18" android:strokeColor="#FFC53D" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M23.02,38.62L37.3,38.62A4.08,4.08 0 1,0 36.95,30.47A6.8,6.8 0 0,0 23.43,29.12A4.76,4.76 0 1,0 23.02,38.62Z" android:strokeColor="#9DAEC6" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M23.02,38.62L37.3,38.62A4.08,4.08 0 1,0 36.95,30.47A6.8,6.8 0 0,0 23.43,29.12A4.76,4.76 0 1,0 23.02,38.62Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="18.39" android:endX="0" android:endY="37.74" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
+            <gradient android:type="linear" android:startX="0" android:startY="23.32" android:endX="0" android:endY="38.62" android:startColor="#FFFFFF" android:endColor="#D9E2EF"/>
         </aapt:attr>
     </path>
 </vector>

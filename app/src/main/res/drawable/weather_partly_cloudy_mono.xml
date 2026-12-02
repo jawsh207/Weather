@@ -4,12 +4,12 @@
     android:width="24dp" android:height="24dp"
     android:viewportWidth="48" android:viewportHeight="48">
     <group>
-        <clip-path android:pathData="M0,0H48V48H0ZM17.54,39.94L35.6,39.94A7.36,7.36 0 0,0 37.25,25.41A10.8,10.8 0 0,0 16.32,23.59A8.22,8.22 0 0,0 17.54,39.94Z"/>
-        <path android:pathData="M10,17A7,7 0 1,1 24,17A7,7 0 1,1 10,17Z" android:fillColor="#FFFFFF"/>
+        <clip-path android:pathData="M0,0H48V48H0ZM23.02,40.82L37.3,40.82A6.28,6.28 0 0,0 39.01,28.5A9,9 0 0,0 21.71,27.02A6.96,6.96 0 0,0 23.02,40.82Z"/>
+        <path android:pathData="M10,17.5A8,8 0 1,1 26,17.5A8,8 0 1,1 10,17.5Z" android:fillColor="#FFFFFF"/>
     </group>
     <group>
-        <clip-path android:pathData="M0,0H48V48H0ZM17.54,39.94L35.6,39.94A7.36,7.36 0 0,0 37.25,25.41A10.8,10.8 0 0,0 16.32,23.59A8.22,8.22 0 0,0 17.54,39.94Z"/>
-        <path android:pathData="M27.2,17L30.6,17M24.21,24.21L26.62,26.62M17,27.2L17,30.6M9.79,24.21L7.38,26.62M6.8,17L3.4,17M9.79,9.79L7.38,7.38M17,6.8L17,3.4M24.21,9.79L26.62,7.38" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <clip-path android:pathData="M0,0H48V48H0ZM23.02,40.82L37.3,40.82A6.28,6.28 0 0,0 39.01,28.5A9,9 0 0,0 21.71,27.02A6.96,6.96 0 0,0 23.02,40.82Z"/>
+        <path android:pathData="M29.2,17.5L32.6,17.5M25.92,25.42L28.32,27.82M18,28.7L18,32.1M10.08,25.42L7.68,27.82M6.8,17.5L3.4,17.5M10.08,9.58L7.68,7.18M18,6.3L18,2.9M25.92,9.58L28.32,7.18" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
     </group>
-    <path android:pathData="M17.54,37.74L35.6,37.74A5.16,5.16 0 1,0 35.16,27.44A8.6,8.6 0 0,0 18.06,25.72A6.02,6.02 0 1,0 17.54,37.74Z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M23.02,38.62L37.3,38.62A4.08,4.08 0 1,0 36.95,30.47A6.8,6.8 0 0,0 23.43,29.12A4.76,4.76 0 1,0 23.02,38.62Z" android:fillColor="#FFFFFF"/>
 </vector>
