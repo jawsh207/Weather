@@ -71,6 +71,8 @@ data class Current(
     val gustMph: Int? = null,
     /** The dew point at the station, in °F. Null when it reported none. */
     val dewPointF: Int? = null,
+    /** Rain the station measured over the last hour, in inches. Null when it reported none. */
+    val rainLastHourInches: Double? = null,
 )
 
 /** A warning or watch issued by the National Weather Service for this place. */
@@ -84,14 +86,15 @@ data class AirQuality(val aqi: Int?, val category: String, val pollutant: String
 data class Precipitation(val liquidInches: Double?, val snowInches: Double?, val hours: Int)
 
 /**
- * One observation from the nearest station: visibility in miles, relative humidity in percent and
- * pressure in inches of mercury. A value the station didn't report is null.
+ * One observation from the nearest station: visibility in miles, relative humidity in percent,
+ * pressure in inches of mercury and temperature in °F. A value the station didn't report is null.
  */
 data class StationReading(
     val time: LocalDateTime,
     val visibilityMiles: Double?,
     val humidity: Int?,
     val pressureInHg: Double?,
+    val tempF: Int? = null,
 )
 
 /**

@@ -14,7 +14,7 @@ class ForecastJsonTest {
         current = Current(
             tempF = 44, condition = "Cloudy", kind = WeatherKind.Cloudy, humidity = 89, windMph = 7,
             windDirection = "SE", pressureInHg = 29.89, visibilityMiles = 10.0, highF = 52, lowF = 35, feelsLikeF = 58,
-            gustMph = 22, dewPointF = 31,
+            gustMph = 22, dewPointF = 31, rainLastHourInches = 0.04,
         ),
         hourly = listOf(
             Hour(
@@ -34,7 +34,7 @@ class ForecastJsonTest {
         fetchedAt = Instant.parse("2026-11-30T10:00:00Z"),
         precipitation = Precipitation(0.12, 1.0, 24),
         stationHistory = listOf(
-            StationReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0, 80, 29.9),
+            StationReading(LocalDateTime.of(2026, 11, 30, 9, 0), 10.0, 80, 29.9, tempF = 41),
             StationReading(LocalDateTime.of(2026, 11, 30, 10, 0), null, null, null),
         ),
     )

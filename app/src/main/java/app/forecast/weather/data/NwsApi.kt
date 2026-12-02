@@ -175,6 +175,7 @@ object NwsApi {
             feelsLikeF = (number(props, "heatIndex") ?: number(props, "windChill"))?.let { celsiusToF(it) },
             gustMph = number(props, "windGust")?.let { kmhToMph(it) },
             dewPointF = number(props, "dewpoint")?.let { celsiusToF(it) },
+            rainLastHourInches = number(props, "precipitationLastHour")?.let { it / MM_PER_INCH },
         )
     }
 
@@ -193,7 +194,8 @@ object NwsApi {
 
     /**
      * Reads observation features into readings, oldest first. Visibility is converted from metres to
-     * miles and pressure from pascals to inches of mercury, as in [currentObservation]. A value the
+     * miles, pressure from pascals to inches of mercury and temperature from °C to °F, as in
+     * [currentObservation]. A value the
      * station left out stays null.
      */
     fun parseStationHistory(features: JSONArray): List<StationReading> =
@@ -204,6 +206,7 @@ object NwsApi {
                 visibilityMiles = number(p, "visibility")?.let { metersToMiles(it) },
                 humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
                 pressureInHg = number(p, "barometricPressure")?.let { pascalToInHg(it) },
+                tempF = number(p, "temperature")?.let { celsiusToF(it) },
             )
         }.sortedBy { it.time }
 

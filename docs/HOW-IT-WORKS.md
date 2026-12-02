@@ -38,7 +38,7 @@ again in Settings.
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
 | Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped. A day's sheet includes the weather service's full wording for the day and night. An hour's sheet adds its feels-like temperature, cloud cover, humidity, dew point, wind direction and gusts | `ui/components/DetailSheet.kt` |
-| Detail pages | Full-screen pages for wind, air quality, visibility, sun and moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
+| Detail pages | Full-screen pages for temperature (opened by tapping the big temperature), wind, air quality, visibility, sun and moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
 | Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
 | Sun and moon | Sunrise, sunset and the moon's phase, worked out on the phone from the place and date. Sunrise and sunset also decide whether each forecast hour shows the sun or the moon, since the weather service marks day and night on a fixed clock | `data/Astronomy.kt`, `data/NwsApi.kt` |
@@ -53,7 +53,7 @@ again in Settings.
 | Forecast for the next 7 days with its full day and night wording, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
 | Rain and snow totals, overnight lows the 7-day list doesn't reach, and each hour's wind gusts, feels-like temperature and cloud cover | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
-| Visibility, humidity and pressure for the last 24 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
+| Visibility, humidity, pressure and temperature for the last 24 hours, and rain in the last hour | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
 | Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |

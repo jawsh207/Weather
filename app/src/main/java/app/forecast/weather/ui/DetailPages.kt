@@ -53,12 +53,13 @@ import kotlin.math.roundToInt
  * detail pages, but they are the app's own: each one shows only what the app already has. Charts
  * have a labelled scale and say what they show; scales and advice are the app's own wording.
  */
-enum class DetailPageKind { Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
+enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
 
 /** The page for [kind], with a back arrow that calls [onBack]. */
 @Composable
 fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBack: () -> Unit) {
     when (kind) {
+        DetailPageKind.Temperature -> DetailPage("Temperature", onBack) { TemperatureBody(forecast, units) }
         DetailPageKind.Wind -> DetailPage("Wind", onBack) { WindBody(forecast, units) }
         DetailPageKind.AirQuality -> DetailPage("Air quality", onBack) { AirBody(forecast.airQuality) }
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
@@ -161,6 +162,73 @@ private fun hourLabels(times: List<LocalDateTime>): List<String> {
     return times.map { t ->
         val hour = t.truncatedTo(ChronoUnit.HOURS)
         if (t.hour % 6 == 0 && named.add(hour)) t.format(HOUR_FORMAT) else ""
+    }
+}
+
+/**
+ * The temperature now and how it compares with this time yesterday, the last 24 hours at the
+ * nearest station, and the forecast temperature and feels-like for the next 24 hours.
+ */
+@Composable
+private fun ColumnScope.TemperatureBody(forecast: Forecast, units: Units) {
+    val c = forecast.current
+    val readings = forecast.stationHistory
+    PageHeader("Now", formatTemp(units, c.tempF), "Feels like ${formatTemp(units, c.feelsLikeF ?: c.tempF)}")
+    yesterdayComparison(c.tempF, readings, units)?.let { Explanation(it) }
+    ChartCard(
+        title = "Temperature, last 24 hours",
+        description = "Each reading from the nearest weather station, from earliest to latest.",
+        values = readings.map { r -> r.tempF?.let { shownTemp(units, it) } },
+        times = readings.map { it.time },
+        axisLabel = { "${it.roundToInt()}°" },
+        fromZero = false,
+    )
+    val hours = forecast.hourly.take(24)
+    ChartCard(
+        title = "Temperature, next 24 hours",
+        description = "The forecast temperature for each hour.",
+        values = hours.map { shownTemp(units, it.tempF) },
+        times = hours.map { it.time },
+        axisLabel = { "${it.roundToInt()}°" },
+        emptyText = "No forecast for these hours.",
+        fromZero = false,
+    )
+    if (hours.any { it.feelsLikeF != null }) {
+        ChartCard(
+            title = "Feels like, next 24 hours",
+            description = "What the forecast expects the air to feel like each hour, counting wind and humidity.",
+            values = hours.map { h -> h.feelsLikeF?.let { shownTemp(units, it) } },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}°" },
+            emptyText = "No forecast for these hours.",
+            fromZero = false,
+        )
+    }
+    Explanation("Feels like counts wind chill in the cold and humidity in the heat. When neither applies it matches the air temperature.")
+}
+
+/** A temperature given in °F, as the number the chosen units show, for charts. */
+private fun shownTemp(units: Units, fahrenheit: Int): Float =
+    if (units == Units.Metric) ((fahrenheit - 32) * 5f / 9f) else fahrenheit.toFloat()
+
+/**
+ * How the temperature now compares with the station's reading closest to 24 hours earlier, such as
+ * "5° colder than this time yesterday". Null when there's no reading from about that time.
+ */
+private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, units: Units): String? {
+    if (nowF == null) return null
+    val latest = readings.lastOrNull()?.time ?: return null
+    val target = latest.minusHours(24)
+    // Only a reading within an hour of this time yesterday is a fair comparison.
+    val then = readings.filter { it.tempF != null }
+        .minByOrNull { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) }
+        ?.takeIf { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) <= 60 }
+        ?.tempF ?: return null
+    val diff = (shownTemp(units, nowF) - shownTemp(units, then)).roundToInt()
+    return when {
+        diff == 0 -> "About the same as this time yesterday."
+        diff > 0 -> "$diff° warmer than this time yesterday."
+        else -> "${-diff}° colder than this time yesterday."
     }
 }
 
@@ -336,7 +404,11 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         ScaleRow("Rain", formatPrecip(units, p?.liquidInches))
         ScaleRow("Snow", formatPrecip(units, p?.snowInches))
     }
-    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours.")
+    GroupedCard {
+        SectionLabel("Measured at the nearest station")
+        ScaleRow("Rain, last hour", formatPrecip(units, forecast.current.rainLastHourInches))
+    }
+    Explanation("The rain and snow totals come from the weather service's grid data, for the whole 24 hours. The last hour's rain is what the station's gauge caught; many stations don't report it, and it then shows as --.")
 }
 
 /** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */

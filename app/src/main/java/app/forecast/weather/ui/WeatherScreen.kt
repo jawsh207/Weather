@@ -202,7 +202,7 @@ private fun ForecastContent(
     ) {
         val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
         item { Header(forecast, onRefresh, skyText) }
-        item { Hero(forecast, units) }
+        item { Hero(forecast, units) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(forecast.hourly, units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
@@ -235,14 +235,18 @@ private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
     }
 }
 
-/** The big temperature, the sky, and today's high and low. */
+/** The big temperature, the sky, and today's high and low. Tapping it opens the temperature page. */
 @Composable
-private fun Hero(forecast: Forecast, units: Units) {
+private fun Hero(forecast: Forecast, units: Units, onClick: () -> Unit) {
     // The text sits on the sky, not on a card, so its colour follows the sky's brightness.
     val text = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
     val c = forecast.current
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(c.condition, style = MaterialTheme.typography.titleMedium, color = text)
