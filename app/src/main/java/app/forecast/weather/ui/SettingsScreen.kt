@@ -49,6 +49,8 @@ fun SettingsScreen(
     refreshMinutes: Int,
     widgetTransparent: Boolean,
     onWidgetTransparent: (Boolean) -> Unit,
+    widgetWhiteIcons: Boolean,
+    onWidgetWhiteIcons: (Boolean) -> Unit,
     showNotes: Boolean,
     onShowNotes: (Boolean) -> Unit,
     searchedPlace: Place?,
@@ -86,6 +88,13 @@ fun SettingsScreen(
                 GroupedCard {
                     ChoiceRow("Card", selected = !widgetTransparent) { onWidgetTransparent(false) }
                     ChoiceRow("Transparent", selected = widgetTransparent) { onWidgetTransparent(true) }
+                }
+            }
+            item {
+                SectionLabel("Widget icons")
+                GroupedCard {
+                    ChoiceRow("Colour", selected = !widgetWhiteIcons) { onWidgetWhiteIcons(false) }
+                    ChoiceRow("White", selected = widgetWhiteIcons) { onWidgetWhiteIcons(true) }
                 }
             }
             item {

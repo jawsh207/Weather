@@ -62,6 +62,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val units by vm.units.collectAsStateWithLifecycle()
     val refreshMinutes by vm.refreshMinutes.collectAsStateWithLifecycle()
     val widgetTransparent by vm.widgetTransparent.collectAsStateWithLifecycle()
+    val widgetWhiteIcons by vm.widgetWhiteIcons.collectAsStateWithLifecycle()
     val showNotes by vm.showNotes.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -124,6 +125,8 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                 showNotes = showNotes,
                 onShowNotes = { vm.setShowNotes(it) },
                 onWidgetTransparent = { vm.setWidgetTransparent(it) },
+                widgetWhiteIcons = widgetWhiteIcons,
+                onWidgetWhiteIcons = { vm.setWidgetWhiteIcons(it) },
                 searchedPlace = vm.searchedPlace,
                 airNowConfigured = BuildConfig.AIRNOW_API_KEY.isNotBlank(),
                 versionName = BuildConfig.VERSION_NAME,

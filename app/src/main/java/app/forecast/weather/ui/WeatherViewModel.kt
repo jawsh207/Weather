@@ -49,6 +49,11 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     /** Whether home-screen widgets draw without a card behind them, changed from Settings. */
     val widgetTransparent: StateFlow<Boolean> = _widgetTransparent.asStateFlow()
 
+    private val _widgetWhiteIcons = MutableStateFlow(prefs.widgetWhiteIcons)
+
+    /** Whether widget icons are white instead of colour, changed from Settings. */
+    val widgetWhiteIcons: StateFlow<Boolean> = _widgetWhiteIcons.asStateFlow()
+
     private val _showNotes = MutableStateFlow(prefs.showNotes)
 
     /** Whether the forecast shows its Notes card, changed by eight taps on the About card. */
@@ -64,6 +69,13 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun setWidgetTransparent(transparent: Boolean) {
         prefs.widgetTransparent = transparent
         _widgetTransparent.value = transparent
+        WidgetRefresh.request(getApplication<Application>())
+    }
+
+    /** Changes whether widget icons are white or colour, saves it and redraws the widgets. */
+    fun setWidgetWhiteIcons(white: Boolean) {
+        prefs.widgetWhiteIcons = white
+        _widgetWhiteIcons.value = white
         WidgetRefresh.request(getApplication<Application>())
     }
 

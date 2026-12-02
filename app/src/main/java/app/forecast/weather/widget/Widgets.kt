@@ -47,6 +47,7 @@ import app.forecast.weather.data.kindAt
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
+import app.forecast.weather.ui.components.monoArtwork
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -129,12 +130,12 @@ private fun Line(text: String, size: Int = 14, bold: Boolean = false) {
     )
 }
 
-/** A weather icon from the app's colour artwork, drawn at [size] dp. */
+/** A weather icon at [size] dp: the app's colour artwork, or its white artwork when [white]. */
 @GlanceComposable
 @Composable
-private fun Icon(kind: WeatherKind, size: Int) {
+private fun Icon(kind: WeatherKind, size: Int, white: Boolean) {
     Image(
-        provider = ImageProvider(kind.colourArtwork()),
+        provider = ImageProvider(if (white) kind.monoArtwork() else kind.colourArtwork()),
         contentDescription = null,
         modifier = GlanceModifier.size(size.dp),
     )
@@ -174,10 +175,10 @@ class TemperatureWidget : GlanceAppWidget() {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 3) {
                 if (size.width < 100.dp) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(currentKind(forecast), scaled(size.height, 0.4f, 24, 60))
+                    Icon(currentKind(forecast), scaled(size.height, 0.4f, 24, 60), prefs.widgetWhiteIcons)
                     Line(formatTemp(prefs.units, forecast.current.tempF), scaled(size.height, 0.3f, 16, 34), bold = true)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(currentKind(forecast), scaled(size.height, 0.5f, 28, 80))
+                    Icon(currentKind(forecast), scaled(size.height, 0.5f, 28, 80), prefs.widgetWhiteIcons)
                     Spacer(GlanceModifier.width(6.dp))
                     Line(formatTemp(prefs.units, forecast.current.tempF), scaled(size.height, 0.45f, 22, 60), bold = true)
                 }
@@ -208,7 +209,7 @@ class CurrentWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(currentKind(forecast), scaled(size.height, 0.75f, 36, 84))
+                    Icon(currentKind(forecast), scaled(size.height, 0.75f, 36, 84), prefs.widgetWhiteIcons)
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
                         Line("${c.condition} ${formatTemp(prefs.units, c.tempF)}", scaled(size.height, 0.26f, 14, 28), bold = true)
@@ -260,7 +261,7 @@ class FiveDayWidget : GlanceAppWidget() {
                 // height, leaving a small even margin above and below. The side inset matches the hourly widget.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(currentKind(forecast), scaled(size.height, 0.28f, 30, 72))
+                        Icon(currentKind(forecast), scaled(size.height, 0.28f, 30, 72), prefs.widgetWhiteIcons)
                         Spacer(GlanceModifier.width(8.dp))
                         Column {
                             Line("${forecast.current.condition} ${formatTemp(prefs.units, forecast.current.tempF)}", scaled(size.height, 0.12f, 14, 26), bold = true)
@@ -272,7 +273,7 @@ class FiveDayWidget : GlanceAppWidget() {
                         fiveDays(forecast).forEach { day ->
                             Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Line(day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), scaled(size.height, 0.09f, 11, 20))
-                                Icon(day.kind, scaled(size.height, 0.16f, 20, 44))
+                                Icon(day.kind, scaled(size.height, 0.16f, 20, 44), prefs.widgetWhiteIcons)
                                 day.high?.let { Line(formatTemp(prefs.units, it), scaled(size.height, 0.1f, 12, 22), bold = true) }
                                 Line(day.low?.let { formatTemp(prefs.units, it) } ?: "--", scaled(size.height, 0.1f, 12, 22))
                             }
@@ -299,7 +300,7 @@ class HourlyWidget : GlanceAppWidget() {
                     forecast.hourly.take(count).forEach { hour ->
                         Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                             Line(hour.time.format(DateTimeFormatter.ofPattern("ha", Locale.getDefault())), scaled(size.height, 0.17f, 11, 18))
-                            Icon(hour.kind, scaled(size.height, 0.36f, 24, 52))
+                            Icon(hour.kind, scaled(size.height, 0.36f, 24, 52), prefs.widgetWhiteIcons)
                             Line(formatTemp(prefs.units, hour.tempF), scaled(size.height, 0.19f, 12, 20))
                         }
                     }
