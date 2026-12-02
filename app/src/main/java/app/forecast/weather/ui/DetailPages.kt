@@ -474,12 +474,15 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
     val lon = forecast.place.lon
     val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
     val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
+    val noon = Astronomy.noon(date, lat, lon)
     GroupedCard {
         SectionLabel("Sun")
         ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
         ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Solar noon", clock(noon.time))
         ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
         ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("Highest in the sky", "${noon.elevation.roundToInt()}°")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
         dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
     }
@@ -492,11 +495,15 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
         SectionLabel("Moon")
         ScaleRow("Phase", moon.name)
         ScaleRow("Lit", "${moon.illumination}%")
+        val from = date.atTime(12, 0).atZone(zone).toInstant()
+        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
+        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
     }
     Explanation(
         "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
             "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
-            "light while the sun is less than 6° above the horizon. The moon's phase is approximate, within about a day.",
+            "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, which is " +
+            "rarely 12:00 on the clock. The moon's phase today is approximate, within about a day; the dates of the next full and new moon are exact.",
     )
 }
 
@@ -561,6 +568,10 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+
+/** A moon phase's date such as "Wed, Dec 23", in the phone's time zone. */
+private fun moonDate(instant: Instant): String =
+    DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
 /** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
 private const val CIVIL_TWILIGHT = -6.0

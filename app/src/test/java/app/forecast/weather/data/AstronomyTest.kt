@@ -39,6 +39,23 @@ class AstronomyTest {
     }
 
     @Test
+    fun nextFullAndNewMoonMatchThePublishedTimes() {
+        val from = Instant.parse("2026-12-01T17:00:00Z")
+        // Published: full moon 24 Dec 2026 01:28 UTC, new moon 9 Dec 2026 00:52 UTC.
+        assertWithin(ZonedDateTime.parse("2026-12-24T01:28:00Z"), Astronomy.nextPhase(from, Astronomy.FULL).atZone(ZoneId.of("UTC")), 5)
+        assertWithin(ZonedDateTime.parse("2026-12-09T00:52:00Z"), Astronomy.nextPhase(from, Astronomy.NEW).atZone(ZoneId.of("UTC")), 5)
+    }
+
+    @Test
+    fun solarNoonInMaineInDecemberIsLowAndBeforeMidday() {
+        val noon = Astronomy.noon(LocalDate.of(2026, 12, 1), 44.80, -68.76)
+        val local = noon.time.atZone(newYork)
+        // Brewer is east of the time zone's middle, so the sun peaks well before 12:00.
+        assertWithin(ZonedDateTime.of(2026, 12, 1, 11, 24, 0, 0, newYork), local, 3)
+        assertTrue("elevation ${noon.elevation}", noon.elevation in 22.0..24.0)
+    }
+
+    @Test
     fun aPolarDayHasNoSunrise() {
         val sun = Astronomy.sun(LocalDate.of(2026, 6, 21), 78.0, 15.0)
         assertNull(sun.sunrise)
