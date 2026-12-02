@@ -57,6 +57,8 @@ class WeatherRepository(private val airNowKey: String) {
         val gusts = layer(NwsApi::parseGusts)
         val feelsLike = layer(NwsApi::parseFeelsLike)
         val cloudCover = layer(NwsApi::parseCloudCover)
+        val thunder = layer(NwsApi::parseThunder)
+        val visibility = layer(NwsApi::parseVisibility)
         val periodDays = daily.await()
         val daysList = periodDays.map { day -> if (day.low == null) day.copy(low = lowsFromGrid[day.date]) else day }
         val fromGrid = periodDays.filter { it.low == null && lowsFromGrid[it.date] != null }
@@ -64,7 +66,14 @@ class WeatherRepository(private val airNowKey: String) {
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
         val hoursList = hourly.await().map { hour ->
             val at = hour.time.atZone(ZoneId.systemDefault()).toInstant()
-            hour.copy(gustMph = valueAt(gusts, at), feelsLikeF = valueAt(feelsLike, at), cloudCover = valueAt(cloudCover, at))
+            hour.copy(
+                gustMph = valueAt(gusts, at),
+                feelsLikeF = valueAt(feelsLike, at),
+                cloudCover = valueAt(cloudCover, at),
+                thunderChance = valueAt(thunder, at),
+                // Tenths of a mile, as the station readings use.
+                visibilityMiles = valueAt(visibility, at)?.let { Math.round(it / 1609.344 * 10) / 10.0 },
+            )
         }
         val today = daysList.firstOrNull()
         val observed = observation.await()

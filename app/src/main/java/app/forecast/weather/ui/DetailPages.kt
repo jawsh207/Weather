@@ -33,6 +33,8 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.pressureTendency
+import app.forecast.weather.data.rainTiming
 import app.forecast.weather.data.uvCategory
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
@@ -53,7 +55,7 @@ import kotlin.math.roundToInt
  * detail pages, but they are the app's own: each one shows only what the app already has. Charts
  * have a labelled scale and say what they show; scales and advice are the app's own wording.
  */
-enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, SunAndMoon, UvIndex, Humidity, Pressure, Precipitation }
+enum class DetailPageKind { Temperature, Wind, AirQuality, Visibility, Sun, Moon, UvIndex, Humidity, Pressure, Precipitation }
 
 /** The page for [kind], with a back arrow that calls [onBack]. */
 @Composable
@@ -63,7 +65,8 @@ fun DetailPageView(kind: DetailPageKind, forecast: Forecast, units: Units, onBac
         DetailPageKind.Wind -> DetailPage("Wind", onBack) { WindBody(forecast, units) }
         DetailPageKind.AirQuality -> DetailPage("Air quality", onBack) { AirBody(forecast.airQuality) }
         DetailPageKind.Visibility -> DetailPage("Visibility", onBack) { VisibilityBody(forecast, units) }
-        DetailPageKind.SunAndMoon -> DetailPage("Sun & moon", onBack) { SunAndMoonBody(forecast) }
+        DetailPageKind.Sun -> DetailPage("Sun", onBack) { SunBody(forecast) }
+        DetailPageKind.Moon -> DetailPage("Moon", onBack) { MoonBody(forecast) }
         DetailPageKind.UvIndex -> DetailPage("UV index", onBack) { UvBody(forecast.uvToday) }
         DetailPageKind.Humidity -> DetailPage("Humidity", onBack) { HumidityBody(forecast, units) }
         DetailPageKind.Pressure -> DetailPage("Pressure", onBack) { PressureBody(forecast, units) }
@@ -300,6 +303,17 @@ private fun ColumnScope.VisibilityBody(forecast: Forecast, units: Units) {
         times = readings.map { it.time },
         axisLabel = { formatVisibility(units, it.toDouble()) },
     )
+    val hours = forecast.hourly.take(24)
+    if (hours.any { it.visibilityMiles != null }) {
+        ChartCard(
+            title = "Visibility, next 24 hours",
+            description = "How far the forecast expects you to see each hour. A dip means fog or heavy rain or snow.",
+            values = hours.map { it.visibilityMiles?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { formatVisibility(units, it.toDouble()) },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     GroupedCard {
         SectionLabel("Visibility scale (miles)")
         VISIBILITY_SCALE.forEach { (name, range) -> ScaleRow(name, "$range mi") }
@@ -358,7 +372,19 @@ private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), null)
+    val tendency = pressureTendency(readings)
+    PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), tendency?.trend?.label)
+    tendency?.let { t ->
+        GroupedCard {
+            SectionLabel("What it may mean")
+            Text(t.trend.outlook, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Changed by ${formatPressureChange(units, t.changeInHg)} over the last 3 hours.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
     ChartCard(
         title = "Pressure, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -367,7 +393,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
         axisLabel = { formatPressure(units, it.toDouble()) },
         fromZero = false,
     )
-    Explanation("Air pressure at the nearest weather station. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies.")
+    Explanation("Air pressure at the nearest weather station. The trend compares the latest reading with the one three hours earlier. A falling reading often comes before unsettled weather, and a rising one often comes with clearer skies; it's a rule of thumb, so check the forecast too.")
 }
 
 /** The chance of rain or snow for each of the next 24 hours, and the totals from the grid data. */
@@ -381,6 +407,7 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         todayChance?.let { "$it%" } ?: "--",
         "Rain ${formatPrecip(units, p?.liquidInches)}, next 24 hours",
     )
+    rainTiming(hours)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
     ChartCard(
         title = "Chance of precipitation, next 24 hours",
         description = "The forecast chance of precipitation for each hour.",
@@ -389,6 +416,17 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         axisLabel = { "${it.roundToInt()}%" },
         emptyText = "No forecast for these hours.",
     )
+    // Thunder is rare, so its chart only appears when some is possible.
+    if (hours.any { (it.thunderChance ?: 0) > 0 }) {
+        ChartCard(
+            title = "Chance of thunder, next 24 hours",
+            description = "The forecast chance of thunder for each hour.",
+            values = hours.map { it.thunderChance?.toFloat() },
+            times = hours.map { it.time },
+            axisLabel = { "${it.roundToInt()}%" },
+            emptyText = "No forecast for these hours.",
+        )
+    }
     if (hours.any { it.cloudCover != null }) {
         ChartCard(
             title = "Cloud cover, next 24 hours",
@@ -410,17 +448,16 @@ private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
         // Stations leave the amount out in a dry hour, and stations without a gauge never send it,
         // so a missing amount is shown as "None reported" rather than as an error.
         ScaleRow("Rain, last hour", forecast.current.rainLastHourInches?.let { formatPrecip(units, it) } ?: "None reported")
+        ScaleRow("Rain, last 3 hours", forecast.current.rainLast3HoursInches?.let { formatPrecip(units, it) } ?: "None reported")
+        ScaleRow("Rain, last 6 hours", forecast.current.rainLast6HoursInches?.let { formatPrecip(units, it) } ?: "None reported")
     }
-    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported.")
+    Explanation("The rain, snow and ice totals come from the weather service's grid data, for the whole 24 hours. Ice is the coating freezing rain leaves on surfaces. The last hour's rain is what the station's gauge caught. Stations leave it out when no rain fell, and some have no gauge, so either shows as None reported. The 3- and 6-hour totals are only sent at set times of day, so they're often missing between those times.")
 }
 
-/** The Sun and moon page: sunrise, sunset and the moon for today and the next four days. */
+/** Five pills for today and the next four days. Returns the day picked; today until one is tapped. */
 @Composable
-private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
-    val zone = ZoneId.systemDefault()
-    val today = forecast.fetchedAt.atZone(zone).toLocalDate()
+private fun dayPicker(today: java.time.LocalDate): java.time.LocalDate {
     var offset by remember { mutableIntStateOf(0) }
-    val date = today.plusDays(offset.toLong())
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         (0..4).forEach { i ->
             val label = if (i == 0) "Today" else today.plusDays(i.toLong())
@@ -428,19 +465,32 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
             DayPill(label, selected = i == offset) { offset = i }
         }
     }
-    val sun = Astronomy.sun(date, forecast.place.lat, forecast.place.lon)
-    val moon = Astronomy.moon(date.atTime(12, 0).atZone(zone).toInstant())
-    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    return today.plusDays(offset.toLong())
+}
+
+/**
+ * The sun for today or one of the next four days: first and last light, sunrise, solar noon and
+ * sunset, how high it gets, the day length and its change, and the golden hour.
+ */
+@Composable
+private fun ColumnScope.SunBody(forecast: Forecast) {
+    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = dayPicker(today)
     val lat = forecast.place.lat
     val lon = forecast.place.lon
+    val sun = Astronomy.sun(date, lat, lon)
     val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
     val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
+    val noon = Astronomy.noon(date, lat, lon)
+    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
     GroupedCard {
         SectionLabel("Sun")
         ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
         ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
+        ScaleRow("Solar noon", clock(noon.time))
         ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
         ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("Highest in the sky", "${noon.elevation.roundToInt()}°")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
         dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
     }
@@ -449,16 +499,34 @@ private fun ColumnScope.SunAndMoonBody(forecast: Forecast) {
         ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
         ScaleRow("Evening", span(golden.sunset, sun.sunset))
     }
-    GroupedCard {
-        SectionLabel("Moon")
-        ScaleRow("Phase", moon.name)
-        ScaleRow("Lit", "${moon.illumination}%")
-    }
     Explanation(
         "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
             "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
-            "light while the sun is less than 6° above the horizon. The moon's phase is approximate, within about a day.",
+            "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, " +
+            "which is rarely 12:00 on the clock.",
     )
+}
+
+/** The moon for today or one of the next four days: its phase, how much is lit, and the next full and new moon. */
+@Composable
+private fun ColumnScope.MoonBody(forecast: Forecast) {
+    val zone = ZoneId.systemDefault()
+    val date = dayPicker(forecast.fetchedAt.atZone(zone).toLocalDate())
+    val from = date.atTime(12, 0).atZone(zone).toInstant()
+    val moon = Astronomy.moon(from)
+    PageHeader("Moon", moon.name, "${moon.illumination}% lit")
+    GroupedCard {
+        SectionLabel("Phase")
+        ScaleRow("Phase", moon.name)
+        ScaleRow("Lit", "${moon.illumination}%")
+        ScaleRow("Days since new moon", "${(moon.age * 29.53).roundToInt()}")
+    }
+    GroupedCard {
+        SectionLabel("Coming up")
+        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
+        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
+    }
+    Explanation("The phase is worked out from the average lunar cycle, so it can be off by about a day. The dates of the next full and new moon are exact.")
 }
 
 /** A selectable day chip for the sun and moon page. */
@@ -476,6 +544,12 @@ private fun DayPill(label: String, selected: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
+}
+
+/** A pressure change in inches of mercury, with its sign, such as "+0.04 inHg" or "-1.4 hPa". */
+private fun formatPressureChange(units: Units, inHg: Double): String {
+    val sign = if (inHg >= 0) "+" else "-"
+    return sign + formatPressure(units, kotlin.math.abs(inHg))
 }
 
 /** How a dew point of [f] °F feels, in the bands weather services commonly use. */
@@ -516,6 +590,10 @@ private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm 
 /** A time of day in the phone's time zone, such as "6:52 AM". */
 private fun clock(instant: Instant): String =
     DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+
+/** A moon phase's date such as "Wed, Dec 23", in the phone's time zone. */
+private fun moonDate(instant: Instant): String =
+    DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
 
 /** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
 private const val CIVIL_TWILIGHT = -6.0

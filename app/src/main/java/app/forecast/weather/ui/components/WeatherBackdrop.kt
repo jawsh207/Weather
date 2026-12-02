@@ -95,7 +95,7 @@ private val TWO_PI = (2 * PI).toFloat()
 /** A soft sun that breathes in and out over a minute, high on the right. */
 private fun DrawScope.drawSun(phase: Float) {
     val pulse = 1f + 0.04f * sin(phase * TWO_PI)
-    val centre = Offset(size.width * 0.8f, size.height * 0.14f)
+    val centre = Offset(size.width * BODY_X, size.height * BODY_Y)
     val radius = size.width * 0.55f * pulse
     drawCircle(
         brush = Brush.radialGradient(
@@ -110,7 +110,7 @@ private fun DrawScope.drawSun(phase: Float) {
 
 /** A pale moon with a soft halo, high on the right where the sun sits by day. */
 private fun DrawScope.drawMoon() {
-    val centre = Offset(size.width * 0.8f, size.height * 0.14f)
+    val centre = Offset(size.width * BODY_X, size.height * BODY_Y)
     val radius = size.width * 0.09f
     drawCircle(
         brush = Brush.radialGradient(
@@ -153,6 +153,15 @@ private fun DrawScope.drawMoonPhase(centre: Offset, radius: Float, age: Double) 
         }
     }
 }
+
+/**
+ * Where the sun and moon sit, as fractions of the screen's width and height: low enough to clear the
+ * search bar and left enough to clear the refresh button. The wallpaper uses the same position.
+ */
+private const val BODY_X = 0.75f
+
+/** See [BODY_X]. */
+private const val BODY_Y = 0.2f
 
 /** Crater positions and sizes on the moon, as fractions of its radius from the centre. */
 private val MOON_CRATERS = listOf(Triple(-0.35f, -0.2f, 0.22f), Triple(0.12f, 0.28f, 0.16f), Triple(0.3f, -0.38f, 0.1f))

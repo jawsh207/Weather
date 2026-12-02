@@ -112,6 +112,15 @@ private fun paintMoonPhase(canvas: Canvas, cx: Float, cy: Float, r: Float, age: 
     canvas.restore()
 }
 
+/**
+ * Where the sun and moon sit, as fractions of the screen's width and height, matching the sky
+ * behind the forecast (low enough to clear the app's search bar).
+ */
+private const val BODY_X = 0.75f
+
+/** See [BODY_X]. */
+private const val BODY_Y = 0.2f
+
 /** Crater positions and sizes on the moon, as fractions of its radius from the centre. */
 private val MOON_CRATERS = listOf(Triple(-0.35f, -0.2f, 0.22f), Triple(0.12f, 0.28f, 0.16f), Triple(0.3f, -0.38f, 0.1f))
 
@@ -128,8 +137,8 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
         Body.Sun -> paintSunGlow(canvas, w, h, paint)
         Body.Moon -> {
             paint.style = Paint.Style.FILL
-            val cx = w * 0.8f
-            val cy = h * 0.14f
+            val cx = w * BODY_X
+            val cy = h * BODY_Y
             val r = w * 0.09f
             paint.color = Color.argb(46, 239, 243, 255)
             canvas.drawCircle(cx, cy, r, paint)
@@ -199,8 +208,8 @@ private fun drawCloudShape(canvas: Canvas, left: Float, top: Float, width: Float
 
 /** The sun's glow, high on the right, as in the app's sky. */
 private fun paintSunGlow(canvas: Canvas, w: Float, h: Float, paint: Paint) {
-    val cx = w * 0.8f
-    val cy = h * 0.14f
+    val cx = w * BODY_X
+    val cy = h * BODY_Y
     val r = w * 0.55f
     paint.shader = RadialGradient(
         cx, cy, r,

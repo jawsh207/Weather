@@ -92,6 +92,16 @@ object NwsApi {
             if (unit.endsWith("degF")) Math.round(value).toInt() else celsiusToF(value)
         }
 
+    /** The forecast chance of thunder for each stretch of time, as a percentage. */
+    fun parseThunder(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "probabilityOfThunder") { value, _ -> Math.round(value).toInt() }
+
+    /** The forecast visibility for each stretch of time, in metres (miles are worked out by the caller). */
+    fun parseVisibility(props: JSONObject): List<Triple<Instant, Instant, Int>> =
+        parseLayer(props, "visibility") { value, unit ->
+            if (unit.endsWith("km")) Math.round(value * 1000).toInt() else Math.round(value).toInt()
+        }
+
     /** The forecast share of the sky covered by cloud for each stretch of time, as a percentage. */
     fun parseCloudCover(props: JSONObject): List<Triple<Instant, Instant, Int>> =
         parseLayer(props, "skyCover") { value, _ -> Math.round(value).toInt() }
@@ -177,6 +187,8 @@ object NwsApi {
             gustMph = number(props, "windGust")?.let { kmhToMph(it) },
             dewPointF = number(props, "dewpoint")?.let { celsiusToF(it) },
             rainLastHourInches = number(props, "precipitationLastHour")?.let { it / MM_PER_INCH },
+            rainLast3HoursInches = number(props, "precipitationLast3Hours")?.let { it / MM_PER_INCH },
+            rainLast6HoursInches = number(props, "precipitationLast6Hours")?.let { it / MM_PER_INCH },
         )
     }
 
@@ -224,8 +236,10 @@ object NwsApi {
                 description = p.optString("description").ifEmpty { null },
                 instruction = p.optString("instruction").ifEmpty { null },
                 area = p.optString("areaDesc").ifEmpty { null },
-                ends = (p.optString("ends").ifEmpty { null } ?: p.optString("expires").ifEmpty { null })
-                    ?.let { runCatching { Instant.from(OffsetDateTime.parse(it)) }.getOrNull() },
+                ends = instantOrNull(p.optString("ends").ifEmpty { null } ?: p.optString("expires")),
+                urgency = p.optString("urgency").ifEmpty { null }?.takeIf { it != "Unknown" },
+                certainty = p.optString("certainty").ifEmpty { null }?.takeIf { it != "Unknown" },
+                onset = instantOrNull(p.optString("onset")),
             )
         }
     }
@@ -250,6 +264,8 @@ object NwsApi {
                     kind = kindOf(p.getString("shortForecast"), isDaytime = true),
                     dayText = p.optString("detailedForecast").ifEmpty { null },
                     nightText = night?.optString("detailedForecast")?.ifEmpty { null },
+                    dayWind = windRange(p),
+                    nightWind = night?.let { windRange(it) },
                 )
                 i += if (night != null) 2 else 1
             } else {
@@ -260,6 +276,7 @@ object NwsApi {
                     precipChance = precipChance(p),
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false),
                     nightText = p.optString("detailedForecast").ifEmpty { null },
+                    nightWind = windRange(p),
                 )
                 i += 1
             }
@@ -338,9 +355,23 @@ object NwsApi {
         return if (prob.isNull("value")) null else prob.getInt("value")
     }
 
+    /**
+     * A period's wind as a [WindRange], from a phrase such as "5 to 10 mph" and its direction.
+     * Null when the phrase has no number.
+     */
+    private fun windRange(p: JSONObject): WindRange? {
+        val speeds = Regex("""\d+""").findAll(p.optString("windSpeed")).map { it.value.toInt() }.toList()
+        if (speeds.isEmpty()) return null
+        return WindRange(p.optString("windDirection").ifEmpty { null }, speeds.min(), speeds.max())
+    }
+
     /** The highest mph figure in a wind phrase such as "5 to 10 mph". */
     private fun windFromText(text: String): Int? =
         Regex("""\d+""").findAll(text).map { it.value.toInt() }.maxOrNull()
+
+    /** An NWS time with its offset as an [Instant], or null when it's empty or can't be read. */
+    private fun instantOrNull(text: String?): Instant? =
+        text?.ifEmpty { null }?.let { runCatching { Instant.from(OffsetDateTime.parse(it)) }.getOrNull() }
 
     /** A numeric field inside an observation's `{ "value": … }` object, or null when it's empty. */
     private fun number(props: JSONObject, key: String): Double? {

@@ -39,6 +39,8 @@ class ForecastParsingTest {
         assertEquals(20, days[0].precipChance)
         assertEquals("Mostly sunny, with a high near 52.", days[0].dayText)
         assertEquals("Mostly clear, with a low around 38.", days[0].nightText)
+        assertEquals(WindRange("NW", 5, 10), days[0].dayWind)
+        assertEquals(WindRange(null, 3, 3), days[0].nightWind)
         assertNull(days[1].dayText)
         assertNull(days[1].nightText)
     }
@@ -57,6 +59,16 @@ class ForecastParsingTest {
         assertEquals(java.time.Instant.parse("2026-12-02T00:00:00Z"), gusts[0].second)
         assertEquals(25, gusts[0].third)
         assertEquals(emptyList<Any>(), NwsApi.parseGusts(JSONObject("{}")))
+    }
+
+    @Test
+    fun thunderAndVisibilityAreRead() {
+        val props = JSONObject(
+            """{"probabilityOfThunder":{"uom":"wmoUnit:percent","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":20}]},
+               "visibility":{"uom":"wmoUnit:m","values":[{"validTime":"2026-12-01T21:00:00+00:00/PT1H","value":1609.34}]}}"""
+        )
+        assertEquals(20, NwsApi.parseThunder(props).single().third)
+        assertEquals(1609, NwsApi.parseVisibility(props).single().third)
     }
 
     @Test

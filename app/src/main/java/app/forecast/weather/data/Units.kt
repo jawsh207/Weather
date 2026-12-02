@@ -22,6 +22,14 @@ fun formatWind(units: Units, mph: Int?): String {
     return if (units == Units.Metric) "${Math.round(mph * 1.609344).toInt()} km/h" else "$mph mph"
 }
 
+/** A day's wind such as "NW 10–15 mph", or "--" when there's none, in the chosen units. */
+fun formatWindRange(units: Units, wind: WindRange?): String {
+    if (wind == null) return "--"
+    val speed = if (wind.lowMph == wind.highMph) formatWind(units, wind.highMph)
+    else formatWind(units, wind.lowMph).substringBefore(' ') + "–" + formatWind(units, wind.highMph)
+    return listOfNotNull(wind.direction, speed).joinToString(" ")
+}
+
 /** Visibility given in miles, shown as miles or kilometres to one decimal place. */
 fun formatVisibility(units: Units, miles: Double?): String {
     if (miles == null) return "--"

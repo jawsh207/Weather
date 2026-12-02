@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -40,14 +41,35 @@ object Astronomy {
     fun sunAt(date: LocalDate, lat: Double, lon: Double, elevation: Double): SunTimes =
         crossings(date, lat, lon, 90.0 - elevation)
 
-    /** The times on [date] when the sun is [zenith] degrees from straight overhead, by the NOAA equations. */
-    private fun crossings(date: LocalDate, lat: Double, lon: Double, zenith: Double): SunTimes {
+    /** When the sun is highest at a place on a day, and how high it gets there, in degrees. */
+    data class SolarNoon(val time: Instant, val elevation: Double)
+
+    /** Solar noon at ([lat], [lon]) on [date]: when the sun is highest, and its height then. */
+    fun noon(date: LocalDate, lat: Double, lon: Double): SolarNoon {
+        val (eqTime, decl) = solarTerms(date)
+        return SolarNoon(
+            time = utc(date, 720 - 4 * lon - eqTime),
+            elevation = 90.0 - abs(lat - Math.toDegrees(decl)),
+        )
+    }
+
+    /**
+     * The equation of time (minutes) and the sun's declination (radians) for [date], from the
+     * NOAA approximations. Shared by the sunrise, twilight and noon calculations.
+     */
+    private fun solarTerms(date: LocalDate): Pair<Double, Double> {
         val g = 2 * PI / 365.0 * (date.dayOfYear - 1)
         val eqTime = 229.18 * (
             0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g)
             )
         val decl = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) +
             0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g)
+        return eqTime to decl
+    }
+
+    /** The times on [date] when the sun is [zenith] degrees from straight overhead, by the NOAA equations. */
+    private fun crossings(date: LocalDate, lat: Double, lon: Double, zenith: Double): SunTimes {
+        val (eqTime, decl) = solarTerms(date)
         val latRad = Math.toRadians(lat)
         val cosHour = cos(Math.toRadians(zenith)) / (cos(latRad) * cos(decl)) - tan(latRad) * tan(decl)
         if (cosHour > 1 || cosHour < -1) return SunTimes(null, null)
@@ -65,6 +87,49 @@ object Astronomy {
         val age = ((days / SYNODIC_DAYS) % 1 + 1) % 1
         val lit = (1 - cos(2 * PI * age)) / 2 * 100
         return MoonPhase(nameOf(age), lit.roundToInt(), age)
+    }
+
+    /** The cycle position of a full moon, halfway between new moons. */
+    const val FULL = 0.5
+
+    /** The cycle position of a new moon. */
+    const val NEW = 0.0
+
+    /**
+     * The next time after [from] that the moon is new ([NEW]) or full ([FULL]). Uses Jean Meeus'
+     * phase formula with its largest corrections, which lands within a few minutes of the published
+     * times, unlike the average cycle, which can be half a day out.
+     */
+    fun nextPhase(from: Instant, age: Double): Instant {
+        // Lunations since the new moon of 6 January 2000, the count Meeus' formula is based on.
+        val lunations = (from.toEpochMilli() - NEW_MOON_2000_MS) / (SYNODIC_DAYS * DAY_MS)
+        var k = kotlin.math.floor(lunations) - 1 + age
+        while (true) {
+            val time = phaseTime(k, age == FULL)
+            if (time.isAfter(from)) return time
+            k += 1.0
+        }
+    }
+
+    /** The time of lunation [k]'s new moon, or its full moon when [full] (k then ends in .5). */
+    private fun phaseTime(k: Double, full: Boolean): Instant {
+        val t = k / 1236.85
+        val e = 1 - 0.002516 * t
+        val m = Math.toRadians(2.5534 + 29.10535670 * k)
+        val mm = Math.toRadians(201.5643 + 385.81693528 * k)
+        val f = Math.toRadians(160.7108 + 390.67050284 * k)
+        var jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * t * t
+        jde += if (full) {
+            -0.40614 * sin(mm) + 0.17302 * e * sin(m) + 0.01614 * sin(2 * mm) + 0.01043 * sin(2 * f) +
+                0.00734 * e * sin(mm - m) - 0.00515 * e * sin(mm + m) + 0.00209 * e * e * sin(2 * m) -
+                0.00111 * sin(mm - 2 * f) - 0.00057 * sin(mm + 2 * f) + 0.00056 * e * sin(2 * mm + m)
+        } else {
+            -0.40720 * sin(mm) + 0.17241 * e * sin(m) + 0.01608 * sin(2 * mm) + 0.01039 * sin(2 * f) +
+                0.00739 * e * sin(mm - m) - 0.00514 * e * sin(mm + m) + 0.00208 * e * e * sin(2 * m) -
+                0.00111 * sin(mm - 2 * f) - 0.00057 * sin(mm + 2 * f) + 0.00056 * e * sin(2 * mm + m)
+        }
+        // Julian days to Unix time. The formula gives terrestrial time, about a minute off UTC.
+        return Instant.ofEpochMilli(((jde - 2440587.5) * DAY_MS).toLong())
     }
 
     /** The UTC instant [minutes] after midnight UTC on [date]. */

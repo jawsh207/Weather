@@ -33,12 +33,22 @@ data class Hour(
     val dewPointF: Int? = null,
     val feelsLikeF: Int? = null,
     val cloudCover: Int? = null,
+    /** The chance of thunder this hour, as a percentage, from the grid data. */
+    val thunderChance: Int? = null,
+    /** How far the forecast expects you to see this hour, in miles, from the grid data. */
+    val visibilityMiles: Double? = null,
 )
+
+/**
+ * The wind for part of a day as the forecast words it, such as "NW 10 to 15 mph": the direction it
+ * comes from, and the lowest and highest speeds in mph (the same when only one is given).
+ */
+data class WindRange(val direction: String?, val lowMph: Int, val highMph: Int)
 
 /**
  * One day of the forecast. [high] is null for a day that starts at night (a low only).
  * [dayText] and [nightText] are the weather service's full wording for the day and the night,
- * null for a part the list doesn't include.
+ * null for a part the list doesn't include. [dayWind] and [nightWind] are the forecast wind for each.
  */
 data class Day(
     val date: LocalDate,
@@ -48,6 +58,8 @@ data class Day(
     val kind: WeatherKind,
     val dayText: String? = null,
     val nightText: String? = null,
+    val dayWind: WindRange? = null,
+    val nightWind: WindRange? = null,
 )
 
 /** The conditions now. Values that a station didn't report are null. */
@@ -73,11 +85,19 @@ data class Current(
     val dewPointF: Int? = null,
     /** Rain the station measured over the last hour, in inches. Null when it reported none. */
     val rainLastHourInches: Double? = null,
+    /**
+     * Rain over the last 3 and 6 hours, in inches. Stations only send these at set hours of the day
+     * (every 3 or 6 hours UTC), so they're often null.
+     */
+    val rainLast3HoursInches: Double? = null,
+    val rainLast6HoursInches: Double? = null,
 )
 
 /**
  * A warning or watch issued by the National Weather Service for this place. [instruction] is what
  * the service says to do, [area] the places it covers, and [ends] when it ends (or expires).
+ * [urgency] says how soon to act (such as Immediate or Expected), [certainty] how sure the service
+ * is (such as Observed or Likely), and [onset] when the weather is expected to start.
  */
 data class Alert(
     val event: String,
@@ -87,6 +107,9 @@ data class Alert(
     val instruction: String? = null,
     val area: String? = null,
     val ends: Instant? = null,
+    val urgency: String? = null,
+    val certainty: String? = null,
+    val onset: Instant? = null,
 )
 
 /** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
