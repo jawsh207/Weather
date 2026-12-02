@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launcher icon background: a diagonal fade from orange at the bottom left to blue at the top
+  right. It fills the whole 108dp layer so any launcher shape is covered; the fade runs corner to
+  corner of the 72dp area a launcher shows, and holds its end colors beyond that.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18"
+                android:startY="90"
+                android:endX="90"
+                android:endY="18"
+                android:tileMode="clamp">
+                <item android:offset="0" android:color="#FFFF9B29" />
+                <item android:offset="0.125" android:color="#FFF7A13D" />
+                <item android:offset="0.25" android:color="#FFD79E58" />
+                <item android:offset="0.375" android:color="#FFA89475" />
+                <item android:offset="0.5" android:color="#FF758690" />
+                <item android:offset="0.625" android:color="#FF4576A3" />
+                <item android:offset="0.75" android:color="#FF2168AA" />
+                <item android:offset="1" android:color="#FF125EA1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

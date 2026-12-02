@@ -37,6 +37,7 @@ again in Settings.
 | Quick Settings tile | A tile showing the current conditions as a white icon, with the feels-like temperature as its subtitle. Tapping it opens the app. It redraws with the widgets | `widget/WeatherTileService.kt`, `widget/WidgetRefresh.kt`, `AndroidManifest.xml` |
 | Widget background | Settings chooses a card or a transparent background for all widgets | `ui/SettingsScreen.kt`, `data/Prefs.kt` |
 | Weather icons | Colour icons, the app's own vector drawables in `res/drawable/weather_*.xml` | `ui/components/WeatherIcon.kt` |
+| App icon | An adaptive icon: an orange-to-blue fade behind a sun, a rain cloud and wind, plus a one-colour version for themed icons. The artwork sits inside the safe circle so every launcher shape shows all of it | `res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_background.xml`, `res/drawable-nodpi/ic_launcher_*.png` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped. A day's sheet includes the weather service's full wording and the wind for the day and night. An hour's sheet adds its feels-like temperature, cloud cover, humidity, dew point, wind direction and gusts | `ui/components/DetailSheet.kt` |
 | Detail pages | Full-screen pages for temperature (opened by tapping the big temperature), wind, air quality, visibility, the sun, the moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
 | Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
