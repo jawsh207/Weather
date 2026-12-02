@@ -45,6 +45,13 @@ class Prefs(context: Context) {
             prefs.edit().putBoolean(KEY_WIDGET_TRANSPARENT, value).apply()
         }
 
+    /** Whether home-screen widgets draw their weather icons in white instead of colour. Defaults to colour. */
+    var widgetWhiteIcons: Boolean
+        get() = prefs.getBoolean(KEY_WIDGET_WHITE_ICONS, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_WIDGET_WHITE_ICONS, value).apply()
+        }
+
     /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
     /** Whether the forecast shows its Notes card. Hidden by default; eight taps on the About card in Settings toggle it. */
     var showNotes: Boolean
@@ -79,6 +86,7 @@ class Prefs(context: Context) {
     private companion object {
         const val KEY_UNITS = "units"
         const val KEY_WIDGET_TRANSPARENT = "widget_transparent"
+        const val KEY_WIDGET_WHITE_ICONS = "widget_white_icons"
         const val KEY_SHOW_NOTES = "show_notes"
         const val KEY_REFRESH = "refresh_minutes"
         const val KEY_DEVICE_LAT = "device_lat"
