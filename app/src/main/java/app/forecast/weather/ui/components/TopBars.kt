@@ -1,5 +1,6 @@
 package app.forecast.weather.ui.components
 
+import app.forecast.weather.ui.theme.searchBar
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +38,7 @@ fun SearchPill(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.searchBar,
         modifier = modifier.fillMaxWidth().height(56.dp),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
