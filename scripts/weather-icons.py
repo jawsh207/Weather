@@ -172,9 +172,16 @@ def rect_path(x1, y1, x2, y2, clockwise=True):
 # (top, bottom, y0, y1) gradient), or "stroke" with "width"; "holes" are anticlockwise paths cut
 # out of it in the mono icon only, where shapes would otherwise run together.
 
+def _clouds(behind):
+    """[behind] as a list: nothing, one cloud, or several."""
+    if behind is None:
+        return []
+    return list(behind) if isinstance(behind, (list, tuple)) else [behind]
+
+
 def sun(cx, cy, r, rays=True, behind=None):
-    """A sun with eight rays; [behind] is a cloud in front of it, for the mono gap."""
-    holes = [behind.grown(2.2).path()] if behind else []
+    """A sun with eight rays; [behind] is the cloud or clouds in front of it, for the mono gap."""
+    holes = [c.grown(2.2).path() for c in _clouds(behind)]
     layers = [{"d": circle(cx, cy, r), "fill": SUN, "holes": holes}]
     if rays:
         d = "".join(line(*point(cx, cy, r + 3.2, a), *point(cx, cy, r + 6.6, a))
@@ -184,8 +191,8 @@ def sun(cx, cy, r, rays=True, behind=None):
 
 
 def moon(cx, cy, r, behind=None):
-    """A crescent moon; [behind] is a cloud in front of it, for the mono gap."""
-    holes = [behind.grown(2.2).path()] if behind else []
+    """A crescent moon; [behind] is the cloud or clouds in front of it, for the mono gap."""
+    holes = [c.grown(2.2).path() for c in _clouds(behind)]
     return [{"d": crescent(cx, cy, r), "fill": SUN, "holes": holes}]
 
 
@@ -286,8 +293,21 @@ def rows(c, top_xs, length):
 
 
 UP = BASE_CLOUD.moved(0.92, 2, -4)            # a cloud lifted to leave room for rain or snow
-LOW = BASE_CLOUD.moved(0.86, 5.5, 8.5)        # a cloud lower right, in front of the sun or moon
-MOST = BASE_CLOUD.moved(1.0, 1.5, 4)          # a big cloud covering most of the sun or moon
+# Partly cloudy: one small cloud at the lower right of a big sun or moon.
+PARTLY = BASE_CLOUD.moved(0.68, 13.5, 15.5)
+# Mostly cloudy: two clouds, one behind at the upper right and a big one in front, lower left.
+MOSTLY_BACK = BASE_CLOUD.moved(0.62, 17.7, 4.9)
+MOSTLY_FRONT = BASE_CLOUD.moved(0.9, -3.3, 10.4)
+# Cloudy: three clouds, two behind and a big one in front.
+CLOUDY_LEFT = BASE_CLOUD.moved(0.6, -0.2, 4.6)
+CLOUDY_RIGHT = BASE_CLOUD.moved(0.6, 18.8, 2.6)
+CLOUDY_FRONT = BASE_CLOUD.moved(0.92, 1.9, 9.7)
+
+
+def back_cloud(c, *front):
+    """A grey cloud behind [front] clouds, cut away around them in the mono icon."""
+    return cloud(c, BACK_CLOUD, [f.grown(2.2).path() for f in front])
+
 PEEK_UP = BASE_CLOUD.moved(0.86, 5.5, -1)     # a lifted cloud with the sun or moon behind it
 
 
@@ -312,13 +332,14 @@ def icons():
     return {
         "weather_sunny": sun(24, 24, 8.5),
         "weather_clear_night": moon(22, 25, 13) + stars((37, 10, 3.2), (40, 20, 2)),
-        "weather_partly_cloudy": sun(17, 17, 7, True, LOW) + cloud(LOW),
-        "weather_partly_cloudy_night": moon(17, 17, 9.5, LOW) + stars((34, 9, 2.4)) + cloud(LOW),
-        "weather_mostly_cloudy": peek(False, MOST, 14, 13) + cloud(MOST),
-        "weather_mostly_cloudy_night": peek(True, MOST, 14, 13) + cloud(MOST),
-        "weather_cloudy": cloud(BASE_CLOUD.moved(0.7, 15, -1), BACK_CLOUD,
-                                [BASE_CLOUD.moved(0.95, -1, 6).grown(2.2).path()])
-                          + cloud(BASE_CLOUD.moved(0.95, -1, 6)),
+        "weather_partly_cloudy": sun(18, 17.5, 8, True, PARTLY) + cloud(PARTLY),
+        "weather_partly_cloudy_night": moon(19, 19, 11.5, PARTLY) + stars((37, 9, 2.6)) + cloud(PARTLY),
+        "weather_mostly_cloudy": sun(19, 16.5, 5, True, [MOSTLY_BACK, MOSTLY_FRONT])
+                                 + back_cloud(MOSTLY_BACK, MOSTLY_FRONT) + cloud(MOSTLY_FRONT),
+        "weather_mostly_cloudy_night": moon(19, 15.5, 7.5, [MOSTLY_BACK, MOSTLY_FRONT])
+                                       + back_cloud(MOSTLY_BACK, MOSTLY_FRONT) + cloud(MOSTLY_FRONT),
+        "weather_cloudy": back_cloud(CLOUDY_LEFT, CLOUDY_FRONT) + back_cloud(CLOUDY_RIGHT, CLOUDY_FRONT, CLOUDY_LEFT)
+                          + cloud(CLOUDY_FRONT),
         "weather_windy": gusts(),
         "weather_fog": bars((8, 34, 14), (14, 40, 21), (8, 36, 28), (12, 40, 35), width=3),
         "weather_haze": haze_sun + bars(*haze_rows),
