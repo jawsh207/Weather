@@ -162,7 +162,7 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
         }
         Motif.Fog -> sky.bands(BANDS, Color.argb(64, 255, 255, 255), 60f)
         Motif.Haze -> sky.bands(BANDS, Color.argb(56, 243, 226, 192), 90f)
-        Motif.Drizzle -> sky.rain(DROPS / 2, Color.argb(102, 207, 230, 255), length = 7f, width = 1f)
+        Motif.Drizzle -> sky.rain(DROPS * 2 / 3, Color.argb(153, 207, 230, 255), length = 8f, width = 1.2f)
         Motif.Rain, Motif.Storm -> sky.rain(DROPS)
         Motif.Showers -> {
             sky.clouds(FEW_CLOUDS)
