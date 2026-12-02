@@ -2,6 +2,33 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.6
+
+Current conditions
+- The pressure card and page show whether the pressure is rising, steady or falling over the last 3 hours, and the weather that tends to follow.
+
+Forecast
+- The precipitation card and page say when rain, snow or storms are likely in the next 24 hours, or that none is expected.
+- Tapping a day shows the forecast wind for the day and the night.
+- Tapping an hour shows its chance of thunder and forecast visibility.
+- Tapped cards open their sheet all the way, so nothing is hidden.
+
+Precipitation
+- A chance of thunder chart appears on the precipitation page when thunder is possible.
+- The precipitation page lists the rain the nearest station measured over the last 3 and 6 hours.
+
+Visibility
+- The visibility page adds a forecast chart for the next 24 hours.
+
+Alerts
+- Tapping an alert also shows how urgent and how certain it is, and when it starts if it hasn't yet.
+
+Sun and moon
+- The sun and the moon each have their own page.
+- The sun page shows solar noon and how high the sun gets.
+- The moon page shows the days since the new moon and the dates of the next full and new moon.
+- The sun and moon behind the forecast and on the wallpaper sit lower, clear of the search bar.
+
 ## 0.1.5
 
 Current conditions
