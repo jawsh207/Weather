@@ -436,8 +436,10 @@ private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit)
     val span = (high - low).coerceAtLeast(1)
     GroupedCard {
         SectionLabel("7-day forecast")
+        // Drop past days: a night period that began yesterday still lists yesterday's date after midnight.
         // The first entry at night is only the overnight low, which today's row already covers.
-        days.filterNot { it.high == null && it.date == LocalDate.now() }.forEach { day ->
+        val today = LocalDate.now()
+        days.filterNot { it.date.isBefore(today) || (it.high == null && it.date == today) }.forEach { day ->
             val label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
             DayRow(day, label, units, low, span) {
                 onDetail(
