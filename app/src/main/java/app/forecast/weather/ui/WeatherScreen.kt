@@ -47,6 +47,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +96,9 @@ import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.WeatherIcon
 import java.time.Duration
 import java.time.Instant
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -134,9 +139,13 @@ fun WeatherScreen(
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val forecast = (state as? UiState.Ready)?.forecast
         val skyShown = forecast != null && page == null
-        val skyText = if (forecast != null) Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast)))) else null
-        if (skyShown) {
-            WeatherBackdrop(backdropFor(forecast!!.current.kind, isDaylight(forecast)), Modifier.fillMaxSize())
+        // Worked out once here and handed down, so the sky, the text on it and the "Now" hour
+        // always agree on whether it's day or night.
+        val isDay = rememberDaylight(forecast)
+        val sky = forecast?.let { backdropFor(it.current.kind, isDay) }
+        val skyText = sky?.let { Color(onSkyText(it)) }
+        if (skyShown && sky != null) {
+            WeatherBackdrop(sky, Modifier.fillMaxSize())
         }
         // The status bar icons follow the sky: light icons on a dark sky, dark icons on a light one.
         // Without a sky they follow the phone's theme.
@@ -178,7 +187,7 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, units, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(state.forecast, isDay, units, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
@@ -189,10 +198,14 @@ fun WeatherScreen(
     detail?.let { shown -> DetailSheet(shown) { detail = null } }
 }
 
-/** The scrolling forecast for a loaded [Forecast]. [onDetail] opens the sheet for a tapped card. */
+/**
+ * The scrolling forecast for a loaded [Forecast]. [isDay] is whether the sun is up, from
+ * [rememberDaylight]. [onDetail] opens the sheet for a tapped card.
+ */
 @Composable
 private fun ForecastContent(
     forecast: Forecast,
+    isDay: Boolean,
     units: Units,
     onRefresh: () -> Unit,
     listState: LazyListState,
@@ -205,11 +218,11 @@ private fun ForecastContent(
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
+        val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDay)))
         item { Header(forecast, onRefresh, skyText) }
-        item { Hero(forecast, units) { onPage(DetailPageKind.Temperature) } }
+        item { Hero(forecast, units, skyText) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
-        item { HourlyCard(listOfNotNull(nowHour(forecast)) + forecast.hourly.drop(1), units, onDetail) }
+        item { HourlyCard(listOfNotNull(nowHour(forecast, isDay)) + forecast.hourly.drop(1), units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
         item { DailyCard(forecast.daily, units, onDetail) }
         item { DetailGrid(forecast, units, onDetail, onPage) }
@@ -240,11 +253,12 @@ private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
     }
 }
 
-/** The big temperature, the sky, and today's high and low. Tapping it opens the temperature page. */
+/**
+ * The big temperature, the sky, and today's high and low, in [text], the colour that reads on the
+ * sky behind it. Tapping it opens the temperature page.
+ */
 @Composable
-private fun Hero(forecast: Forecast, units: Units, onClick: () -> Unit) {
-    // The text sits on the sky, not on a card, so its colour follows the sky's brightness.
-    val text = Color(onSkyText(backdropFor(forecast.current.kind, isDaylight(forecast))))
+private fun Hero(forecast: Forecast, units: Units, text: Color, onClick: () -> Unit) {
     val c = forecast.current
     Column(
         Modifier
@@ -769,4 +783,29 @@ private fun Message(text: String, action: String, onAction: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Button(onClick = onAction) { Text(action) }
     }
+}
+
+/** How often the forecast screen checks whether the sun has risen or set while it's open. */
+private const val DAYLIGHT_CHECK_MS = 60_000L
+
+/**
+ * Whether the sun is up at the place of [forecast], kept current while the screen is showing.
+ * Checked again each time the app comes back to the screen and once a minute while it stays there,
+ * so the sky and the "Now" hour turn to night at sunset like the live wallpaper does, instead of
+ * keeping whatever was true when the screen was last drawn. Only changes when day turns to night or
+ * back, so the screen isn't redrawn every minute. True when there's no forecast yet.
+ */
+@Composable
+private fun rememberDaylight(forecast: Forecast?): Boolean {
+    var isDay by remember(forecast) { mutableStateOf(forecast?.let { isDaylight(it) } ?: true) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(forecast, started) {
+        if (forecast == null || !started) return@LaunchedEffect
+        while (true) {
+            isDay = isDaylight(forecast)
+            delay(DAYLIGHT_CHECK_MS)
+        }
+    }
+    return isDay
 }

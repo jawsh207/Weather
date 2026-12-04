@@ -123,6 +123,17 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Shows the saved forecast when it's newer than the one on screen. The background refresh saves
+     * new forecasts while the app is closed, and the live wallpaper and widgets draw from that saved
+     * copy, so this is called each time the app comes back to the screen to keep it in step with them.
+     */
+    fun showLatestSaved() {
+        val saved = store.load() ?: return
+        val shown = (_state.value as? UiState.Ready)?.forecast
+        if (shown == null || saved.fetchedAt.isAfter(shown.fetchedAt)) _state.value = UiState.Ready(saved)
+    }
+
     /** Runs the address search for [query]. An empty query clears the results. */
     fun search(query: String) {
         val text = query.trim()

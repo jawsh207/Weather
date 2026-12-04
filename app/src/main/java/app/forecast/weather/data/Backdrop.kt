@@ -171,16 +171,24 @@ fun currentKind(forecast: Forecast, now: Instant = Instant.now()): WeatherKind =
     kindAt(forecast.current.kind, isDaylight(forecast, now))
 
 /**
+ * The first hour of the hourly list, shown as "Now", for the time [now]. See the other [nowHour],
+ * which takes whether the sun is up instead of the time.
+ */
+fun nowHour(forecast: Forecast, now: Instant = Instant.now()): Hour? = nowHour(forecast, isDaylight(forecast, now))
+
+/**
  * The first hour of the hourly list, shown as "Now": the station's current reading wherever it has
  * one, so its icon, wording and temperature match the top of the screen and the widgets, and the
- * forecast hour for the rest, such as the chance of rain and the cloud cover.
+ * forecast hour for the rest, such as the chance of rain and the cloud cover. [isDay] picks the sun
+ * or the moon; the forecast screen passes the same value it draws its sky with, so the two always
+ * agree.
  */
-fun nowHour(forecast: Forecast, now: Instant = Instant.now()): Hour? {
+fun nowHour(forecast: Forecast, isDay: Boolean): Hour? {
     val hour = forecast.hourly.firstOrNull() ?: return null
     val c = forecast.current
     return hour.copy(
         tempF = c.tempF ?: hour.tempF,
-        kind = currentKind(forecast, now),
+        kind = kindAt(c.kind, isDay),
         condition = c.condition,
         feelsLikeF = c.feelsLikeF ?: c.tempF ?: hour.feelsLikeF,
         humidity = c.humidity ?: hour.humidity,
