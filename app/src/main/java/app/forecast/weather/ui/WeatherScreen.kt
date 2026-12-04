@@ -407,7 +407,7 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
             maxLines = 1,
         )
         Spacer(Modifier.height(8.dp))
-        WeatherIcon(hour.kind, 28.dp)
+        WeatherIcon(hour.kind, 40.dp)
         Spacer(Modifier.height(8.dp))
         Text(formatTemp(units, hour.tempF), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -550,7 +550,7 @@ private fun HalfDayLine(lead: String, kind: WeatherKind?, words: String?, chance
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(lead, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(56.dp), maxLines = 1)
-        if (kind != null) WeatherIcon(kind, 24.dp) else Spacer(Modifier.size(24.dp))
+        if (kind != null) WeatherIcon(kind, 32.dp) else Spacer(Modifier.size(32.dp))
         Text(
             words ?: "",
             style = MaterialTheme.typography.bodyMedium,
