@@ -67,6 +67,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val widgetTransparent by vm.widgetTransparent.collectAsStateWithLifecycle()
     val widgetWhiteIcons by vm.widgetWhiteIcons.collectAsStateWithLifecycle()
     val showNotes by vm.showNotes.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Forecast) }
@@ -116,6 +117,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                 onSearch = { screen = Screen.Search },
                 onSettings = { screen = Screen.Settings },
                 showNotes = showNotes,
+                refreshing = refreshing,
             )
             Screen.Search -> SearchScreen(
                 state = searchState,

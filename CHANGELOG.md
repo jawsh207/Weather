@@ -10,6 +10,8 @@ Sky and wallpaper
 
 Forecast
 - Bigger weather icons in the next 24 hours and the 7-day forecast.
+- Pull down from the top of the forecast to refresh it.
+- The refresh arrow spins while the forecast loads, so you can see a refresh is happening.
 
 ## 0.1.8
 
