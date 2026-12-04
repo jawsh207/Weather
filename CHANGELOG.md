@@ -8,6 +8,9 @@ Sky and wallpaper
 - The sky behind the forecast and the Now hour turn to night at sunset, even when the app was already open or left in the background, so they match the live wallpaper.
 - Coming back to the app shows the newest forecast that was fetched in the background, the same one the wallpaper and widgets show.
 
+Forecast
+- Bigger weather icons in the next 24 hours and the 7-day forecast.
+
 ## 0.1.8
 
 Look
