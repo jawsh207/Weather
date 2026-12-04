@@ -19,7 +19,7 @@ a 7-day list, and cards for UV, air quality, wind, humidity, visibility and pres
 ## Using it
 
 On first launch the app asks for location. Without it the app can't know where to forecast, so
-it shows a button to allow it. Use the refresh button to reload the forecast.
+it shows a button to allow it. Pull down from the top of the forecast, or use the refresh button, to reload it. The refresh arrow spins while the forecast loads, and a short note says so if it couldn't refresh.
 
 - **Top:** a search bar and a Settings button, as in Calendar. Tap the search bar, type a street
   address in the United States and press search on the keyboard. Tap a match to forecast for that

@@ -46,6 +46,14 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -99,6 +108,7 @@ import java.time.Instant
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import kotlin.math.ceil
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -127,6 +137,8 @@ fun WeatherScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     showNotes: Boolean = false,
+    refreshing: Boolean = false,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
     var page by remember { mutableStateOf<DetailPageKind?>(null) }
@@ -187,11 +199,21 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, isDay, units, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(state.forecast, isDay, units, refreshing, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
             }
+        }
+        // Notes such as a failed refresh, above the navigation bar.
+        snackbarHostState?.let {
+            SnackbarHost(
+                it,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(16.dp),
+            )
         }
         }
     }
@@ -200,26 +222,40 @@ fun WeatherScreen(
 
 /**
  * The scrolling forecast for a loaded [Forecast]. [isDay] is whether the sun is up, from
- * [rememberDaylight]. [onDetail] opens the sheet for a tapped card.
+ * [rememberDaylight]. Pulling down from the top runs [onRefresh], and [refreshing] says whether a
+ * load is running. [onDetail] opens the sheet for a tapped card.
  */
 @Composable
 private fun ForecastContent(
     forecast: Forecast,
     isDay: Boolean,
     units: Units,
+    refreshing: Boolean,
     onRefresh: () -> Unit,
     listState: LazyListState,
     showNotes: Boolean,
     onDetail: (Detail) -> Unit,
     onPage: (DetailPageKind) -> Unit,
 ) {
+    // The pull indicator shows only for a refresh started by pulling; the refresh icon spins for
+    // every refresh, so a tap on it doesn't also bring the indicator down.
+    var pulled by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshing) { if (!refreshing) pulled = false }
+    PullToRefreshBox(
+        isRefreshing = pulled && refreshing,
+        onRefresh = {
+            pulled = true
+            onRefresh()
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDay)))
-        item { Header(forecast, onRefresh, skyText) }
+        item { Header(forecast, refreshing, onRefresh, skyText) }
         item { Hero(forecast, units, skyText) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(listOfNotNull(nowHour(forecast, isDay)) + forecast.hourly.drop(1), units, onDetail) }
@@ -231,11 +267,24 @@ private fun ForecastContent(
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
+    }
 }
 
-/** The place name, when the forecast was last updated, and the refresh button. */
+/**
+ * The place name, when the forecast was last updated, and the refresh button. The button's arrow
+ * spins while [refreshing], and finishes its turn when the load ends instead of jumping back.
+ */
 @Composable
-private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
+private fun Header(forecast: Forecast, refreshing: Boolean, onRefresh: () -> Unit, text: Color) {
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(refreshing) {
+        if (refreshing) {
+            while (true) turn.animateTo(turn.value + 360f, tween(REFRESH_TURN_MS, easing = LinearEasing))
+        } else if (turn.value % 360f != 0f) {
+            turn.animateTo(ceil(turn.value / 360f) * 360f, tween(REFRESH_SETTLE_MS, easing = FastOutSlowInEasing))
+            turn.snapTo(0f)
+        }
+    }
     val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
         .format(forecast.fetchedAt.atZone(ZoneId.systemDefault()))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -248,7 +297,12 @@ private fun Header(forecast: Forecast, onRefresh: () -> Unit, text: Color) {
             )
         }
         IconButton(onClick = onRefresh) {
-            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = text)
+            Icon(
+                Icons.Rounded.Refresh,
+                contentDescription = if (refreshing) "Refreshing" else "Refresh",
+                tint = text,
+                modifier = Modifier.rotate(turn.value),
+            )
         }
     }
 }
@@ -784,6 +838,12 @@ private fun Message(text: String, action: String, onAction: () -> Unit) {
         Button(onClick = onAction) { Text(action) }
     }
 }
+
+/** How long one full turn of the refresh arrow takes while a refresh runs. */
+private const val REFRESH_TURN_MS = 900
+
+/** How long the refresh arrow takes to finish its turn once the refresh is done. */
+private const val REFRESH_SETTLE_MS = 400
 
 /** How often the forecast screen checks whether the sun has risen or set while it's open. */
 private const val DAYLIGHT_CHECK_MS = 60_000L

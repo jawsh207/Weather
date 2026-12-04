@@ -16,6 +16,10 @@ import app.forecast.weather.data.Units
 import app.forecast.weather.data.WeatherRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,28 +102,67 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val searchedPlace: Place?
         get() = prefs.searchedPlace
 
+    private val _refreshing = MutableStateFlow(false)
+
+    /**
+     * Whether a forecast load is running, from any refresh: opening the app, the refresh button,
+     * pulling down, or choosing a place. The screen spins the refresh icon while it's true.
+     */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    private var refreshJob: Job? = null
+
+    private val _messages = Channel<String>(Channel.BUFFERED)
+
+    /**
+     * Short notes for the user, each shown once at the bottom of the forecast screen. Sent when a
+     * refresh fails while a forecast is already on screen: the old forecast stays, and this says it
+     * didn't update.
+     */
+    val messages: Flow<String> = _messages.receiveAsFlow()
+
     /**
      * Loads the forecast for the searched place, or for the phone's location when none is set.
-     * Asks the user for location first when it's needed and missing.
+     * Asks the user for location first when it's needed and missing. Does nothing while a load is
+     * already running, so tapping refresh again or pulling down mid-refresh doesn't start a second.
      */
     fun refresh() {
-        viewModelScope.launch {
-            val saved = prefs.searchedPlace
-            if (saved != null) {
-                load(saved.lat, saved.lon, saved.name)
-                return@launch
-            }
-            if (!location.hasPermission()) {
-                _state.value = UiState.NeedsPermission
-                return@launch
-            }
-            val here = location.current()
-            if (here == null) {
-                _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
-            } else {
-                prefs.lastDeviceLocation = here.latitude to here.longitude
-                load(here.latitude, here.longitude, null)
-            }
+        if (refreshJob?.isActive == true) return
+        startRefresh()
+    }
+
+    /**
+     * Starts a load, stopping any that's running. Used when the place changes, so a load for the
+     * old place can't finish last and replace the new one.
+     */
+    private fun startRefresh() {
+        refreshJob?.cancel()
+        _refreshing.value = true
+        val job = viewModelScope.launch { loadCurrentPlace() }
+        refreshJob = job
+        // A load stopped by a newer one leaves the flag to the newer one.
+        job.invokeOnCompletion { if (refreshJob === job) _refreshing.value = false }
+    }
+
+    /** Loads the forecast for the place the app follows now: the searched place or the phone's location. */
+    private suspend fun loadCurrentPlace() {
+        val saved = prefs.searchedPlace
+        if (saved != null) {
+            load(saved.lat, saved.lon, saved.name)
+            return
+        }
+        if (!location.hasPermission()) {
+            _state.value = UiState.NeedsPermission
+            return
+        }
+        val here = location.current()
+        if (here == null) {
+            // With a forecast already on screen, keep it and say why it didn't update.
+            if (_state.value is UiState.Ready) _messages.trySend("Couldn't refresh. Turn on location and try again.")
+            else _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
+        } else {
+            prefs.lastDeviceLocation = here.latitude to here.longitude
+            load(here.latitude, here.longitude, null)
         }
     }
 
@@ -162,13 +205,13 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun choose(place: Place) {
         prefs.searchedPlace = place
         clearSearch()
-        refresh()
+        startRefresh()
     }
 
     /** Stops following a searched place and goes back to the phone's location. */
     fun useDeviceLocation() {
         prefs.searchedPlace = null
-        refresh()
+        startRefresh()
     }
 
     /** Changes the units, saves the choice and redraws the widgets in the new units. */
@@ -196,7 +239,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             throw e
         } catch (e: Exception) {
             val kept = _state.value as? UiState.Ready
-            _state.value = kept ?: UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
+            if (kept != null) _messages.trySend("Couldn't refresh. Check your connection and try again.")
+            else _state.value = UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
         }
     }
 }

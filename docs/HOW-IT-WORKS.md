@@ -25,7 +25,7 @@ again in Settings.
 | Screen | What it shows | File |
 | --- | --- | --- |
 | Start | Asks for location once, then loads the forecast, and switches between the three screens | `MainActivity.kt` |
-| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the 7-day list, detail cards and notes | `ui/WeatherScreen.kt` |
+| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the 7-day list, detail cards and notes. Pulling down from the top, or tapping the refresh button, reloads the forecast; the refresh arrow spins while any load runs, and a second refresh can't start while one is running. When a refresh fails with a forecast already on screen, the forecast stays and a short note at the bottom says it couldn't refresh | `ui/WeatherScreen.kt`, `ui/WeatherViewModel.kt` |
 | Search | A text box for a street address, and the matching places to pick from | `ui/SearchScreen.kt` |
 | Settings | Units, the place the forecast follows, the data sources and the version | `ui/SettingsScreen.kt` |
 | Top bar parts | The search pill and the back-arrow bar used by the other screens | `ui/components/TopBars.kt` |
