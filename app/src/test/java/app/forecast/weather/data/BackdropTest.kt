@@ -55,6 +55,16 @@ class BackdropTest {
     }
 
     @Test
+    fun nowFollowsTheDayOrNightItIsGiven() {
+        // A sunny station reading turns to the moon at night, the same as the sky behind it.
+        val hour = Hour(java.time.LocalDateTime.of(2026, 6, 21, 21, 0), 70, 0, WeatherKind.Sunny, 4)
+        val f = forecast(WeatherKind.Sunny).copy(hourly = listOf(hour))
+        assertEquals(WeatherKind.ClearNight, nowHour(f, isDay = false)!!.kind)
+        assertEquals(WeatherKind.Sunny, nowHour(f, isDay = true)!!.kind)
+        assertEquals(Motif.Stars, backdropFor(f.current.kind, isDay = false).motif)
+    }
+
+    @Test
     fun daylightFollowsTheSunAtThePlace() {
         // Midday in New York on 21 June, and midnight on 22 June.
         assertTrue(isDaylight(forecast(WeatherKind.Sunny), Instant.parse("2026-06-21T16:00:00Z")))

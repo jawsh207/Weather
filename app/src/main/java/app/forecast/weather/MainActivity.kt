@@ -14,11 +14,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.forecast.weather.data.DeviceLocation
@@ -91,6 +94,14 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
 
     LaunchedEffect(Unit) {
         if (DeviceLocation(context).hasPermission()) vm.refresh() else launcher.launch(permissions)
+    }
+
+    // Coming back to the app doesn't recreate it, so pick up any forecast the background refresh
+    // saved meanwhile; otherwise the screen could show older weather than the wallpaper and widgets.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(started) {
+        if (started) vm.showLatestSaved()
     }
 
     // The text colour of every screen is the theme's on-background colour; without this,
