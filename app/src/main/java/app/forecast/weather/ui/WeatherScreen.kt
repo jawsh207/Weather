@@ -51,6 +51,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -135,6 +138,7 @@ fun WeatherScreen(
     onSettings: () -> Unit,
     showNotes: Boolean = false,
     refreshing: Boolean = false,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     var detail by remember { mutableStateOf<Detail?>(null) }
     var page by remember { mutableStateOf<DetailPageKind?>(null) }
@@ -200,6 +204,16 @@ fun WeatherScreen(
                     }
                 }
             }
+        }
+        // Notes such as a failed refresh, above the navigation bar.
+        snackbarHostState?.let {
+            SnackbarHost(
+                it,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(16.dp),
+            )
         }
         }
     }

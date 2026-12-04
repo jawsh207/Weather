@@ -17,6 +17,9 @@ import app.forecast.weather.data.WeatherRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +112,15 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     private var refreshJob: Job? = null
 
+    private val _messages = Channel<String>(Channel.BUFFERED)
+
+    /**
+     * Short notes for the user, each shown once at the bottom of the forecast screen. Sent when a
+     * refresh fails while a forecast is already on screen: the old forecast stays, and this says it
+     * didn't update.
+     */
+    val messages: Flow<String> = _messages.receiveAsFlow()
+
     /**
      * Loads the forecast for the searched place, or for the phone's location when none is set.
      * Asks the user for location first when it's needed and missing. Does nothing while a load is
@@ -145,7 +157,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
         val here = location.current()
         if (here == null) {
-            _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
+            // With a forecast already on screen, keep it and say why it didn't update.
+            if (_state.value is UiState.Ready) _messages.trySend("Couldn't refresh. Turn on location and try again.")
+            else _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
         } else {
             prefs.lastDeviceLocation = here.latitude to here.longitude
             load(here.latitude, here.longitude, null)
@@ -225,7 +239,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             throw e
         } catch (e: Exception) {
             val kept = _state.value as? UiState.Ready
-            _state.value = kept ?: UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
+            if (kept != null) _messages.trySend("Couldn't refresh. Check your connection and try again.")
+            else _state.value = UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
         }
     }
 }

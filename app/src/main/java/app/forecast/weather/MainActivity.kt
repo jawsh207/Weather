@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +70,11 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val widgetWhiteIcons by vm.widgetWhiteIcons.collectAsStateWithLifecycle()
     val showNotes by vm.showNotes.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
+    // Kept here, not in the forecast screen, so a note sent while Settings is open still shows on return.
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        vm.messages.collect { snackbar.showSnackbar(it) }
+    }
     val searchState by vm.searchState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Forecast) }
@@ -118,6 +125,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                 onSettings = { screen = Screen.Settings },
                 showNotes = showNotes,
                 refreshing = refreshing,
+                snackbarHostState = snackbar,
             )
             Screen.Search -> SearchScreen(
                 state = searchState,
