@@ -2,7 +2,7 @@
 
 What's new in each release of Weather. The newest is at the top.
 
-## Unreleased
+## 0.1.9
 
 Sky and wallpaper
 - The sky behind the forecast and the Now hour turn to night at sunset, even when the app was already open or left in the background, so they match the live wallpaper.
