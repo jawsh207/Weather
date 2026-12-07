@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## Unreleased
+
+Forecast
+- The daily forecast no longer ends with an empty night. In the evening, the weather service hasn't forecast the seventh night yet, so the list shows six full days until it has; the card is now called Daily forecast.
+- In a day's details, a long night forecast no longer squeezes the "Sky, night" label into one letter a line.
+
 ## 0.1.9
 
 Sky and wallpaper

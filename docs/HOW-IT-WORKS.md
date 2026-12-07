@@ -25,7 +25,7 @@ again in Settings.
 | Screen | What it shows | File |
 | --- | --- | --- |
 | Start | Asks for location once, then loads the forecast, and switches between the three screens | `MainActivity.kt` |
-| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the 7-day list, detail cards and notes. Pulling down from the top, or tapping the refresh button, reloads the forecast; the refresh arrow spins while any load runs, and a second refresh can't start while one is running. When a refresh fails with a forecast already on screen, the forecast stays and a short note at the bottom says it couldn't refresh | `ui/WeatherScreen.kt`, `ui/WeatherViewModel.kt` |
+| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the daily list (seven days, or six when the last night has no forecast), detail cards and notes. Pulling down from the top, or tapping the refresh button, reloads the forecast; the refresh arrow spins while any load runs, and a second refresh can't start while one is running. When a refresh fails with a forecast already on screen, the forecast stays and a short note at the bottom says it couldn't refresh | `ui/WeatherScreen.kt`, `ui/WeatherViewModel.kt` |
 | Search | A text box for a street address, and the matching places to pick from | `ui/SearchScreen.kt` |
 | Settings | Units, the place the forecast follows, the data sources and the version | `ui/SettingsScreen.kt` |
 | Top bar parts | The search pill and the back-arrow bar used by the other screens | `ui/components/TopBars.kt` |
@@ -53,7 +53,7 @@ again in Settings.
 | Information | Service | File |
 | --- | --- | --- |
 | Forecast for the next 7 days with its full day and night wording, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
-| Rain, snow and ice totals, the low, sky and chance of rain for nights the 7-day list doesn't reach, and each hour's wind gusts, feels-like temperature, cloud cover, chance of thunder and visibility | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
+| Rain, snow and ice totals, the low, sky and chance of rain for nights the period list doesn't reach, and each hour's wind gusts, feels-like temperature, cloud cover, chance of thunder and visibility | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Visibility, humidity, pressure and temperature for the last 24 hours, and rain in the last 1, 3 and 6 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches, with how urgent and how certain they are, what to do, the areas covered, and when they start and end | National Weather Service | `data/NwsApi.kt` |

@@ -15,6 +15,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
@@ -39,9 +40,16 @@ fun DetailSheet(detail: Detail, onDismiss: () -> Unit) {
             }
             if (detail.lines.isNotEmpty()) Spacer(Modifier.height(16.dp))
             detail.lines.forEach { (label, value) ->
+                // The label keeps its width and the value wraps beside it, right-aligned, so a long
+                // value such as a night's full wording can't squeeze the label into one letter a line.
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text(value, style = MaterialTheme.typography.titleMedium)
+                    Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false)
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(start = 16.dp),
+                    )
                 }
             }
         }
