@@ -115,6 +115,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import app.forecast.weather.data.backdropFor
+import app.forecast.weather.data.dailyList
 import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.onSkyText
 import app.forecast.weather.data.DARK_SKY_TEXT
@@ -123,7 +124,7 @@ import app.forecast.weather.ui.components.WeatherBackdrop
 /**
  * The forecast screen, laid out like the stock Pixel weather page. The search bar and the Settings
  * button sit at the top, as in Calendar. Below them: the place and its update time, the
- * temperature large, alerts, the next 24 hours, precipitation, the 7-day range list and the detail
+ * temperature large, alerts, the next 24 hours, precipitation, the daily list and the detail
  * cards. Tapping a card or row opens a sheet with more about it. [onSearch] opens the search
  * screen, [onSettings] opens settings, [onRefresh] reloads the forecast and [onGrant] asks for the
  * location permission.
@@ -502,17 +503,15 @@ private fun PrecipRow(label: String, value: String) {
 }
 
 /**
- * The 7-day list. Each day takes two lines, the day's sky and high above the night's sky and low,
+ * The daily list: seven days, or six in the evening when the seventh night has no forecast yet
+ * (see [dailyList]). Each day takes two lines, the day's sky and high above the night's sky and low,
  * each with its own wording and chance of rain.
  */
 @Composable
 private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit) {
     GroupedCard {
-        SectionLabel("7-day forecast")
-        // Drop past days: a night period that began yesterday still lists yesterday's date after midnight.
-        // The first entry at night is only the overnight low, which today's row already covers.
-        val today = LocalDate.now()
-        val shown = days.filterNot { it.date.isBefore(today) || (it.high == null && it.date == today) }
+        SectionLabel("Daily forecast")
+        val shown = dailyList(days, LocalDate.now())
         shown.forEachIndexed { index, day ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
@@ -560,7 +559,7 @@ private fun forecastText(day: Day): String? =
         .ifEmpty { null }
 
 /**
- * One day of the 7-day list: the day's line, then the night's. A day that starts at night has
+ * One day of the daily list: the day's line, then the night's. A day that starts at night has
  * only the night's line. Tapping either shows the day's details.
  */
 @Composable
@@ -595,7 +594,7 @@ private fun DayRow(day: Day, label: String, units: Units, onClick: () -> Unit) {
 }
 
 /**
- * One line of a day in the 7-day list: [lead] (the weekday, or blank under it), the sky's icon and
+ * One line of a day in the daily list: [lead] (the weekday, or blank under it), the sky's icon and
  * wording, the chance of rain and the temperature. The night's line is drawn in the quieter color
  * so the two halves read apart.
  */

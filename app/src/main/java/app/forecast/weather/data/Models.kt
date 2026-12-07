@@ -61,7 +61,7 @@ data class WindRange(val direction: String?, val lowMph: Int, val highMph: Int)
  * day's sky, or the night's for a day that starts at night. [dayText] and [nightText] are the weather service's full
  * wording for the day and the night, null for a part the list doesn't include. [dayWind] and
  * [nightWind] are the forecast wind for each. The day and night fields after them describe each
- * half on its own, for the 7-day list's two lines; they are null for a half the list doesn't
+ * half on its own, for the daily list's two lines; they are null for a half the list doesn't
  * include, and in forecasts saved before they existed.
  */
 data class Day(
@@ -183,3 +183,20 @@ data class Forecast(
     /** Station observations for the last 24 hours, oldest first. Empty when the station gave none. */
     val stationHistory: List<StationReading> = emptyList(),
 )
+
+/**
+ * The days the daily list shows on [today]. Days that have ended are dropped: a night period that
+ * began yesterday still lists yesterday's date after midnight. So is a first entry for today that
+ * is only the overnight low, which today's row already covers. The last day is dropped too when its
+ * night has no forecast: checked in the evening, the weather service's list ends before the
+ * seventh night and its grid data runs out partway through that night, leaving nothing but a low.
+ * The list then shows six complete days instead of a seventh with an empty night. Forecasts saved
+ * before nights had their own sky keep every day.
+ */
+fun dailyList(days: List<Day>, today: LocalDate): List<Day> {
+    val current = days.filterNot { it.date.isBefore(today) || (it.high == null && it.date == today) }
+    val last = current.lastOrNull() ?: return current
+    val nightsKnown = current.any { it.nightCondition != null || it.nightKind != null }
+    val lastNightMissing = last.high != null && last.nightCondition == null && last.nightKind == null
+    return if (nightsKnown && lastNightMissing) current.dropLast(1) else current
+}
