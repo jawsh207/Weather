@@ -141,7 +141,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release download -p '*.apk' -O a.apk -R ${{ github.repository }}
-          "$RUNNER_TEMP/bin/zsp" utils extract-apk --icon "$RUNNER_TEMP/i.png" a.apk || "$RUNNER_TEMP/bin/zsp" utils extract-apk --help
+          "$RUNNER_TEMP/bin/zsp" utils extract-apk --icon-path "$RUNNER_TEMP/i.png" a.apk
           ls -l "$RUNNER_TEMP/i.png"; python3 -c "print()"; convert "$RUNNER_TEMP/i.png" -resize 128x128 "$RUNNER_TEMP/s.png" 2>/dev/null || cp "$RUNNER_TEMP/i.png" "$RUNNER_TEMP/s.png"; echo "ICONB64 $(base64 -w0 "$RUNNER_TEMP/s.png")"
 
       - name: Remove the release key
