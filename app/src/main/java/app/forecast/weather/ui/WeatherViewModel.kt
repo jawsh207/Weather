@@ -102,6 +102,11 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val searchedPlace: Place?
         get() = prefs.searchedPlace
 
+    private val _followingDevice = MutableStateFlow(prefs.searchedPlace == null)
+
+    /** Whether the forecast follows the phone's location rather than a searched place. */
+    val followingDevice: StateFlow<Boolean> = _followingDevice.asStateFlow()
+
     private val _refreshing = MutableStateFlow(false)
 
     /**
@@ -111,6 +116,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     private var refreshJob: Job? = null
+
+    /** Whether the newest load, running or finished, is for the phone's location. */
+    private var loadingDevice = false
 
     private val _messages = Channel<String>(Channel.BUFFERED)
 
@@ -133,26 +141,37 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Starts a load, stopping any that's running. Used when the place changes, so a load for the
-     * old place can't finish last and replace the new one.
+     * old place can't finish last and replace the new one. [device] says whether to load the phone's
+     * location; left out, it's whichever place the app follows now.
      */
-    private fun startRefresh() {
+    private fun startRefresh(device: Boolean = prefs.searchedPlace == null) {
         refreshJob?.cancel()
+        loadingDevice = device
         _refreshing.value = true
-        val job = viewModelScope.launch { loadCurrentPlace() }
+        val job = viewModelScope.launch { if (device) loadDeviceLocation() else loadSearchedPlace() }
         refreshJob = job
         // A load stopped by a newer one leaves the flag to the newer one.
         job.invokeOnCompletion { if (refreshJob === job) _refreshing.value = false }
     }
 
-    /** Loads the forecast for the place the app follows now: the searched place or the phone's location. */
-    private suspend fun loadCurrentPlace() {
-        val saved = prefs.searchedPlace
-        if (saved != null) {
-            load(saved.lat, saved.lon, saved.name)
-            return
-        }
+    /** Loads the forecast for the searched place. */
+    private suspend fun loadSearchedPlace() {
+        val saved = prefs.searchedPlace ?: return
+        load(saved.lat, saved.lon, saved.name)
+    }
+
+    /**
+     * Loads the forecast for the phone's location. A searched place is forgotten only once that
+     * forecast has loaded, so when there's no permission, no fix or no connection, the app keeps
+     * following the place that's still on screen.
+     */
+    private suspend fun loadDeviceLocation() {
         if (!location.hasPermission()) {
-            _state.value = UiState.NeedsPermission
+            if (_state.value is UiState.Ready && prefs.searchedPlace != null) {
+                _messages.trySend("Allow location for Weather in your phone's settings to use where you are.")
+            } else {
+                _state.value = UiState.NeedsPermission
+            }
             return
         }
         val here = location.current()
@@ -162,7 +181,10 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             else _state.value = UiState.Failed("Turn on location to see the forecast where you are.")
         } else {
             prefs.lastDeviceLocation = here.latitude to here.longitude
-            load(here.latitude, here.longitude, null)
+            if (load(here.latitude, here.longitude, null)) {
+                prefs.searchedPlace = null
+                _followingDevice.value = true
+            }
         }
     }
 
@@ -204,14 +226,19 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     /** Makes [place] the place the forecast follows, and loads it. */
     fun choose(place: Place) {
         prefs.searchedPlace = place
+        _followingDevice.value = false
         clearSearch()
         startRefresh()
     }
 
-    /** Stops following a searched place and goes back to the phone's location. */
+    /**
+     * Reads the phone's location and loads its forecast, and stops following a searched place once
+     * that has loaded. Does nothing while such a load is already running, so tapping again during a
+     * slow fix doesn't start the wait over.
+     */
     fun useDeviceLocation() {
-        prefs.searchedPlace = null
-        startRefresh()
+        if (refreshJob?.isActive == true && loadingDevice) return
+        startRefresh(device = true)
     }
 
     /** Changes the units, saves the choice and redraws the widgets in the new units. */
@@ -228,19 +255,24 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         ForecastRefresh.schedule(getApplication<Application>(), prefs.refreshMinutes, replace = true)
     }
 
-    /** Loads the forecast for one coordinate into [state], keeping the last good one on failure. */
-    private suspend fun load(lat: Double, lon: Double, name: String?) {
+    /**
+     * Loads the forecast for one coordinate into [state], keeping the last good one on failure.
+     * Returns whether it loaded.
+     */
+    private suspend fun load(lat: Double, lon: Double, name: String?): Boolean {
         if (_state.value !is UiState.Ready) _state.value = UiState.Loading
-        try {
+        return try {
             val forecast = repository.forecastFor(lat, lon, name)
             runCatching { store.save(forecast) }
             _state.value = UiState.Ready(forecast)
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val kept = _state.value as? UiState.Ready
             if (kept != null) _messages.trySend("Couldn't refresh. Check your connection and try again.")
             else _state.value = UiState.Failed(e.message ?: "The forecast couldn't be loaded.")
+            false
         }
     }
 }

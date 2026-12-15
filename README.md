@@ -33,7 +33,10 @@ it shows a button to allow it. Pull down from the top of the forecast, or use th
   address in the United States and press search on the keyboard. Tap a match to forecast for that
   place. The Census geocoder matches street addresses best, so a bare city name may find nothing.
 - **Place:** the city and state from the weather service (or the county if the service doesn't
-  name a city), and when the forecast was last updated.
+  name a city), and when the forecast was last updated. The location button beside it switches from
+  a searched place to where you are, asking for location if it isn't allowed yet. Its centre is
+  filled while the forecast follows your location. If your location or its forecast can't be
+  loaded, the searched place stays.
 - **Alerts:** any active warning or watch for the place, shown in red above the forecast.
 - **Next 24 hours:** each hour's sky, temperature and chance of rain, scrolling sideways.
 - **Daily forecast:** seven days, or six in the evening, when the weather service hasn't forecast
@@ -61,7 +64,7 @@ it shows a button to allow it. Pull down from the top of the forecast, or use th
   Background location is optional: allow it in Settings to refresh from where you are when the app
   is closed. Without it, the refresh uses the last place it saw you.
 - **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
-  your own location after searching for a place. The screen also lists the data sources and
+  your own location after searching for a place, as the location button does. The screen also lists the data sources and
   whether air quality is set up in this build.
 - **Notes:** anything that couldn't be loaded, such as air quality when the relay can't be reached, is listed here
   rather than leaving an empty card.
