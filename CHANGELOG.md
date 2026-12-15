@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.12
+
+Location
+- A new location button beside the refresh arrow switches the forecast from a searched place to where you are, and asks for location if it isn't allowed yet. Its centre is filled while the forecast follows your location.
+- If your location or its forecast can't be loaded, the place you searched for stays, and a short note says why. "Use my location" in Settings works the same way.
+
 ## 0.1.11
 
 Air quality

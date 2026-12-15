@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.LocationSearching
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
@@ -126,8 +128,9 @@ import app.forecast.weather.ui.components.WeatherBackdrop
  * button sit at the top, as in Calendar. Below them: the place and its update time, the
  * temperature large, alerts, the next 24 hours, precipitation, the daily list and the detail
  * cards. Tapping a card or row opens a sheet with more about it. [onSearch] opens the search
- * screen, [onSettings] opens settings, [onRefresh] reloads the forecast and [onGrant] asks for the
- * location permission.
+ * screen, [onSettings] opens settings, [onRefresh] reloads the forecast, [onGrant] asks for the
+ * location permission and [onUseLocation] switches the forecast to where the phone is.
+ * [followingDevice] says whether it already follows the phone rather than a searched place.
  */
 @Composable
 fun WeatherScreen(
@@ -135,6 +138,8 @@ fun WeatherScreen(
     units: Units,
     onRefresh: () -> Unit,
     onGrant: () -> Unit,
+    onUseLocation: () -> Unit,
+    followingDevice: Boolean,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     showNotes: Boolean = false,
@@ -200,7 +205,7 @@ fun WeatherScreen(
                         if (open != null) {
                             DetailPageView(open, state.forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, isDay, units, refreshing, onRefresh, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(state.forecast, isDay, units, refreshing, onRefresh, followingDevice, onUseLocation, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
@@ -224,7 +229,8 @@ fun WeatherScreen(
 /**
  * The scrolling forecast for a loaded [Forecast]. [isDay] is whether the sun is up, from
  * [rememberDaylight]. Pulling down from the top runs [onRefresh], and [refreshing] says whether a
- * load is running. [onDetail] opens the sheet for a tapped card.
+ * load is running. [onUseLocation] runs from the location button, whose icon shows
+ * [followingDevice]. [onDetail] opens the sheet for a tapped card.
  */
 @Composable
 private fun ForecastContent(
@@ -233,6 +239,8 @@ private fun ForecastContent(
     units: Units,
     refreshing: Boolean,
     onRefresh: () -> Unit,
+    followingDevice: Boolean,
+    onUseLocation: () -> Unit,
     listState: LazyListState,
     showNotes: Boolean,
     onDetail: (Detail) -> Unit,
@@ -256,7 +264,7 @@ private fun ForecastContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDay)))
-        item { Header(forecast, refreshing, onRefresh, skyText) }
+        item { Header(forecast, refreshing, onRefresh, followingDevice, onUseLocation, skyText) }
         item { Hero(forecast, units, skyText) { onPage(DetailPageKind.Temperature) } }
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(listOfNotNull(nowHour(forecast, isDay)) + forecast.hourly.drop(1), units, onDetail) }
@@ -272,11 +280,20 @@ private fun ForecastContent(
 }
 
 /**
- * The place name, when the forecast was last updated, and the refresh button. The button's arrow
+ * The place name, when the forecast was last updated, and the location and refresh buttons. The
+ * location button loads the forecast for where the phone is; its icon has a filled centre while
+ * [followingDevice], and an empty one while the forecast is for a searched place. The refresh arrow
  * spins while [refreshing], and finishes its turn when the load ends instead of jumping back.
  */
 @Composable
-private fun Header(forecast: Forecast, refreshing: Boolean, onRefresh: () -> Unit, text: Color) {
+private fun Header(
+    forecast: Forecast,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    followingDevice: Boolean,
+    onUseLocation: () -> Unit,
+    text: Color,
+) {
     val turn = remember { Animatable(0f) }
     LaunchedEffect(refreshing) {
         if (refreshing) {
@@ -295,6 +312,13 @@ private fun Header(forecast: Forecast, refreshing: Boolean, onRefresh: () -> Uni
                 "Updated $time",
                 style = MaterialTheme.typography.bodySmall,
                 color = text.copy(alpha = 0.85f),
+            )
+        }
+        IconButton(onClick = onUseLocation) {
+            Icon(
+                if (followingDevice) Icons.Rounded.MyLocation else Icons.Rounded.LocationSearching,
+                contentDescription = if (followingDevice) "Update my location" else "Use my location",
+                tint = text,
             )
         }
         IconButton(onClick = onRefresh) {

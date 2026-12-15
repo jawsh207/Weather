@@ -18,14 +18,15 @@ about once an hour (Settings can change this). It uses the searched place. Witho
 phone's current location each time and saves it; if the location can't be read in the background (the
 background location is off unless you allow it in Settings), it uses the last saved location. When you search for a
 place, the forecast follows that place rather than your location until you choose your own location
-again in Settings.
+again, with the location button on the forecast or in Settings. The searched place is forgotten only
+once the forecast for your location has loaded.
 
 ## Screens and their files
 
 | Screen | What it shows | File |
 | --- | --- | --- |
 | Start | Asks for location once, then loads the forecast, and switches between the three screens | `MainActivity.kt` |
-| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the daily list (seven days, or six when the last night has no forecast), detail cards and notes. Pulling down from the top, or tapping the refresh button, reloads the forecast; the refresh arrow spins while any load runs, and a second refresh can't start while one is running. When a refresh fails with a forecast already on screen, the forecast stays and a short note at the bottom says it couldn't refresh | `ui/WeatherScreen.kt`, `ui/WeatherViewModel.kt` |
+| Forecast | The top bar with search and Settings, then the place, temperature, alerts, the 24-hour strip, the daily list (seven days, or six when the last night has no forecast), detail cards and notes. Pulling down from the top, or tapping the refresh button, reloads the forecast; the refresh arrow spins while any load runs, and a second refresh can't start while one is running. The location button beside it loads the forecast for where the phone is, asking for the location permission if it's missing; its icon has a filled centre while the forecast follows the phone and an empty one for a searched place. When a refresh fails with a forecast already on screen, the forecast stays and a short note at the bottom says it couldn't refresh | `ui/WeatherScreen.kt`, `ui/WeatherViewModel.kt` |
 | Search | A text box for a street address, and the matching places to pick from | `ui/SearchScreen.kt` |
 | Settings | Units, the place the forecast follows, the data sources and the version | `ui/SettingsScreen.kt` |
 | Top bar parts | The search pill and the back-arrow bar used by the other screens | `ui/components/TopBars.kt` |

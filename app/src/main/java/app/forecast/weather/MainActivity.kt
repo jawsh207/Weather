@@ -59,7 +59,9 @@ private enum class Screen { Forecast, Search, Settings }
 /**
  * Connects the screens to the view model. When the location permission is already granted it
  * loads the forecast straight away; otherwise it asks for the permission first. Either way the
- * answer goes to the view model, which shows a request for location if it's still missing.
+ * answer goes to the view model, which shows a request for location if it's still missing. The
+ * location button, "Use my location" in Settings and "Allow location" also ask for the permission
+ * when it's missing, then switch the forecast to where the phone is.
  */
 @Composable
 private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
@@ -69,6 +71,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val widgetTransparent by vm.widgetTransparent.collectAsStateWithLifecycle()
     val widgetWhiteIcons by vm.widgetWhiteIcons.collectAsStateWithLifecycle()
     val showNotes by vm.showNotes.collectAsStateWithLifecycle()
+    val followingDevice by vm.followingDevice.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     // Kept here, not in the forecast screen, so a note sent while Settings is open still shows on return.
     val snackbar = remember { SnackbarHostState() }
@@ -81,6 +84,13 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
     val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         vm.refresh()
+    }
+    // Apart from the one above, whose answer reloads whichever place the app follows.
+    val useLocationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        vm.useDeviceLocation()
+    }
+    val useMyLocation = {
+        if (DeviceLocation(context).hasPermission()) vm.useDeviceLocation() else useLocationLauncher.launch(permissions)
     }
 
     var backgroundAllowed by rememberSaveable { mutableStateOf(DeviceLocation(context).hasBackgroundPermission()) }
@@ -120,7 +130,9 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                 state = state,
                 units = units,
                 onRefresh = { vm.refresh() },
-                onGrant = { launcher.launch(permissions) },
+                onGrant = useMyLocation,
+                onUseLocation = useMyLocation,
+                followingDevice = followingDevice,
                 onSearch = { screen = Screen.Search },
                 onSettings = { screen = Screen.Settings },
                 showNotes = showNotes,
@@ -154,7 +166,7 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
                 onUnits = { vm.setUnits(it) },
                 onRefreshMinutes = { vm.setRefreshMinutes(it) },
                 onUseDeviceLocation = {
-                    vm.useDeviceLocation()
+                    useMyLocation()
                     screen = Screen.Forecast
                 },
                 foregroundAllowed = DeviceLocation(context).hasPermission(),
