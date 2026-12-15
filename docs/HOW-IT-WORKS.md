@@ -31,6 +31,7 @@ once the forecast for your location has loaded.
 | Settings | Units, the place the forecast follows, the data sources and the version | `ui/SettingsScreen.kt` |
 | Top bar parts | The search pill and the back-arrow bar used by the other screens | `ui/components/TopBars.kt` |
 | Messages | Loading, the location request, and errors, each with one button | `ui/WeatherScreen.kt` |
+| Status bar icons | Dark or light clock and icons at the top of every screen, so they can be read: they follow the sky on the forecast and the phone's theme everywhere else | `ui/components/StatusBarIcons.kt` |
 | Cards and icons | The rounded cards, section headings and the icon for each sky | `ui/components/Cards.kt` |
 | Saved settings | The units and the searched place, kept in the app's private preferences | `data/Prefs.kt` |
 | Saved forecast | The last forecast, written to a file so it shows on opening and can be read by widgets later | `data/ForecastStore.kt`, `data/ForecastJson.kt` |

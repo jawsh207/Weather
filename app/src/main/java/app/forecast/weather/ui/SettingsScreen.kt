@@ -36,6 +36,7 @@ import app.forecast.weather.data.Units
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.SectionLabel
+import app.forecast.weather.ui.components.StatusBarIcons
 
 /**
  * The settings screen, in the same grouped cards as the forecast: the units, which place the
@@ -65,6 +66,7 @@ fun SettingsScreen(
     onBackgroundLocation: () -> Unit,
     onBack: () -> Unit,
 ) {
+    StatusBarIcons()
     Column(
         Modifier
             .fillMaxSize()

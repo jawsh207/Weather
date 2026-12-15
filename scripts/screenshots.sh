@@ -176,6 +176,9 @@ done
 open_app
 if tap Settings; then sleep 3; shot settings; fi
 
+open_app
+if tap "Search for a place"; then sleep 3; shot search; fi
+
 adb shell cmd uimode night yes
 sleep 3
 open_app

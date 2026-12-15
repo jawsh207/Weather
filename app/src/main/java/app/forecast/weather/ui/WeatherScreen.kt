@@ -69,11 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.SideEffect
-import androidx.core.view.WindowCompat
-import android.app.Activity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -121,6 +117,7 @@ import app.forecast.weather.data.dailyList
 import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.onSkyText
 import app.forecast.weather.data.DARK_SKY_TEXT
+import app.forecast.weather.ui.components.StatusBarIcons
 import app.forecast.weather.ui.components.WeatherBackdrop
 
 /**
@@ -167,12 +164,7 @@ fun WeatherScreen(
         }
         // The status bar icons follow the sky: light icons on a dark sky, dark icons on a light one.
         // Without a sky they follow the phone's theme.
-        val view = LocalView.current
-        val darkIcons = if (skyShown && skyText != null) skyText == Color(DARK_SKY_TEXT) else !isSystemInDarkTheme()
-        SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
-        }
+        StatusBarIcons(dark = if (skyShown && skyText != null) skyText == Color(DARK_SKY_TEXT) else !isSystemInDarkTheme())
         Column(
             Modifier
                 .fillMaxSize()

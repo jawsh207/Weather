@@ -43,6 +43,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import app.forecast.weather.data.Place
 import app.forecast.weather.ui.components.GroupedCard
+import app.forecast.weather.ui.components.StatusBarIcons
 
 /**
  * The search screen: a text box for a street address, and the places the Census geocoder matches.
@@ -56,6 +57,7 @@ fun SearchScreen(
     onPick: (Place) -> Unit,
     onBack: () -> Unit,
 ) {
+    StatusBarIcons()
     var query by rememberSaveable { mutableStateOf("") }
     Column(
         Modifier
