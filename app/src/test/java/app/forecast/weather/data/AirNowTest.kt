@@ -29,9 +29,9 @@ class AirNowTest {
     fun worstPollutantForTodayIsShown() {
         val today = LocalDate.now(ZoneId.systemDefault())
         val json = """[
-            {"dateForecast":"$today","parameterName":"O3","aqi":35,"categoryNumber":1,"reportingArea":"Boston"},
-            {"dateForecast":"$today","parameterName":"PM2.5","aqi":61,"categoryNumber":2,"reportingArea":"Boston"},
-            {"dateForecast":"${today.plusDays(1)}","parameterName":"PM2.5","aqi":160,"categoryNumber":4,"reportingArea":"Boston"}
+            {"dateValid":"$today","parameterName":"O3","aqi":35,"categoryNumber":1,"reportingArea":"Boston"},
+            {"dateValid":"$today","parameterName":"PM2.5","aqi":61,"categoryNumber":2,"reportingArea":"Boston"},
+            {"dateValid":"${today.plusDays(1)}","parameterName":"PM2.5","aqi":160,"categoryNumber":4,"reportingArea":"Boston"}
         ]"""
         val air = AirNowApi.parseCurrent(json)!!
         assertEquals(61, air.aqi)
@@ -42,7 +42,7 @@ class AirNowTest {
     @Test
     fun categoryOnlyRecordHasNoNumber() {
         val today = LocalDate.now(ZoneId.systemDefault())
-        val air = AirNowApi.parseCurrent("""[{"dateForecast":"$today","aqi":-1,"categoryNumber":3}]""")!!
+        val air = AirNowApi.parseCurrent("""[{"dateValid":"$today","aqi":-1,"categoryNumber":3}]""")!!
         assertNull(air.aqi)
         assertEquals("Unhealthy for sensitive groups", air.category)
     }
