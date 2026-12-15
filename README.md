@@ -16,6 +16,14 @@ a daily list of up to seven days, and cards for UV, air quality, wind, humidity,
 - **Modern look.** Jetpack Compose and Material 3 Expressive, wallpaper colours and Google Sans
   Flex, shared with [Calendar](https://github.com/jawsh207/Calendar).
 
+## Screenshots
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="The forecast, over an animated sky"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Daily forecast"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Humidity, with charts">
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="UV index"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="The forecast in the dark theme">
+
+Taken on an emulator by the Screenshots workflow (`.github/workflows/screenshots.yml`).
+
 ## Using it
 
 On first launch the app asks for location. Without it the app can't know where to forecast, so
