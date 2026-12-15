@@ -151,8 +151,8 @@ open_app() {
 adb shell settings put global hide_error_dialogs 1
 adb shell cmd location set-location-enabled true
 # The forecast's hours should read as they would in Denver.
-adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
-adb shell setprop persist.sys.timezone America/Denver
+adb shell settings put global auto_time_zone 0
+adb shell cmd alarm set-timezone America/Denver
 adb install "$APK" || { echo "::error::Couldn't install the APK."; exit 1; }
 # Gesture navigation, as on a phone set up today.
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
