@@ -3,21 +3,23 @@ package app.forecast.weather.data
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Today's air quality forecast for an area from the EPA's AirNow API. AirNow issues it for the
  * reporting area around the point, not for a station, so a place without a monitor nearby still
- * gets a figure. It needs a key (see the README); the key goes in the request's query string and
- * is kept out of every error message. The forecast lists one record per pollutant and day. Some
+ * gets a figure. The request goes to the weather relay, which adds the AirNow key and passes
+ * AirNow's answer back unchanged, so the app never holds a key. The location is rounded to about
+ * 11 km before it leaves the phone, which is finer than a reporting area. The forecast lists one
+ * record per pollutant and day. Some
  * records give only a category, with no numeric AQI (AirNow sends -1), so the category is shown
  * then. The app shows the worst pollutant for today, which is the usual way air quality is reported.
  */
 object AirNowApi {
-    /** AirNow's current forecast for a latitude and longitude, from its June 2026 update. */
-    private const val BASE = "https://www.airnowapi.org/aq/forecast/current/"
+    /** One decimal degree, about 11 km: the precision the location is sent with. */
+    private const val ROUND_DEGREES = 0.1
 
     /** The EPA's category names, indexed by category number from 1 (Good) to 6 (Hazardous). */
     private val CATEGORY_NAMES = listOf(
@@ -25,14 +27,28 @@ object AirNowApi {
     )
 
     /**
-     * Today's worst forecast near ([lat], [lon]). Worst is judged by the EPA category, so a
-     * record with only a category still counts. Throws an exception when the request fails or
-     * AirNow has no forecast for the area, so the caller can say why air quality is unavailable.
+     * Today's worst forecast near ([lat], [lon]), asked of the relay at [relay]. Worst is judged
+     * by the EPA category, so a record with only a category still counts. Throws an exception
+     * when the request fails or AirNow has no forecast for the area, so the caller can say why
+     * air quality is unavailable.
      */
-    fun current(key: String, lat: Double, lon: Double): AirQuality? {
-        val url = "$BASE?format=application/json&latitude=$lat&longitude=$lon" +
-            "&API_KEY=${URLEncoder.encode(key, "UTF-8")}"
-        val records = JSONArray(Http.get(url))
+    fun current(relay: String, lat: Double, lon: Double): AirQuality? =
+        parseCurrent(Http.get(requestUrl(relay, lat, lon)))
+
+    /** The relay address for ([lat], [lon]), with the location rounded to [ROUND_DEGREES]. */
+    fun requestUrl(relay: String, lat: Double, lon: Double): String =
+        "${relay.trimEnd('/')}/airquality?lat=${rounded(lat)}&lon=${rounded(lon)}"
+
+    /** [value] rounded to one decimal, written with a dot whatever the phone's language. */
+    private fun rounded(value: Double): String =
+        String.format(Locale.ROOT, "%.1f", Math.round(value / ROUND_DEGREES) * ROUND_DEGREES)
+
+    /**
+     * Today's worst record from AirNow's answer [json], a list of forecast records. Throws when
+     * the list is empty or has nothing usable for today.
+     */
+    fun parseCurrent(json: String): AirQuality? {
+        val records = JSONArray(json)
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
         var worst: AirQuality? = null
         var worstRank = 0

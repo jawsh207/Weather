@@ -8,15 +8,16 @@ plugins {
 // version.txt: line 1 is the version code, line 2 the version name.
 val versionLines = rootProject.file("version.txt").readLines().map { it.trim() }
 
-// The AirNow key comes from local.properties (airnow.key) on your own computer, or from the
-// AIRNOW_API_KEY environment variable in CI. It's never written into the source. Without it the
-// air-quality card says so and the rest of the app works.
+// Air quality comes through the weather relay (github.com/jawsh207/weather-relay), which holds the
+// AirNow key, so no key is built into the app. A build can point at another relay with
+// airquality.relay in local.properties or the AIR_QUALITY_RELAY environment variable; an empty
+// value turns air quality off.
 val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-val airNowKey: String = localProps.getProperty("airnow.key")
-    ?: System.getenv("AIRNOW_API_KEY")
-    ?: ""
+val airQualityRelay: String = localProps.getProperty("airquality.relay")
+    ?: System.getenv("AIR_QUALITY_RELAY")
+    ?: "https://weather-relay.jawsh-aed.workers.dev"
 
 android {
     namespace = "app.forecast.weather"
@@ -29,7 +30,7 @@ android {
         targetSdk = 36
         versionCode = versionLines[0].toInt()
         versionName = versionLines[1]
-        buildConfigField("String", "AIRNOW_API_KEY", "\"$airNowKey\"")
+        buildConfigField("String", "AIR_QUALITY_RELAY", "\"$airQualityRelay\"")
     }
 
     // Unit tests run on the computer, not a phone. Android calls the tested code happens to make

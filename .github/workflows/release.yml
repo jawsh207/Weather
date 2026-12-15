@@ -24,8 +24,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
-    env:
-      AIRNOW_API_KEY: ${{ secrets.AIRNOW_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 

@@ -11,9 +11,10 @@ import java.time.ZoneId
  * Builds one [Forecast] for a coordinate by asking every service. The National Weather Service
  * comes first, since its answer gives the city and the grid the other lookups need; the rest then
  * run side by side. A failure in a supporting service (alerts, UV, air quality, county name) only
- * adds a note; a failure to get the basic forecast fails the whole load.
+ * adds a note; a failure to get the basic forecast fails the whole load. Air quality is asked of
+ * the weather relay at [airQualityRelay]; an empty address leaves air quality out.
  */
-class WeatherRepository(private val airNowKey: String) {
+class WeatherRepository(private val airQualityRelay: String) {
 
     /**
      * Loads the forecast for ([lat], [lon]). A searched place passes its own [nameOverride] so
@@ -44,8 +45,8 @@ class WeatherRepository(private val airNowKey: String) {
             else runCatching { EpaUvApi.todayPeak(city, state) }
         }
         val air = async(Dispatchers.IO) {
-            if (airNowKey.isBlank()) Result.success(null)
-            else runCatching { AirNowApi.current(airNowKey, lat, lon) }
+            if (airQualityRelay.isBlank()) Result.success(null)
+            else runCatching { AirNowApi.current(airQualityRelay, lat, lon) }
         }
         val county = async(Dispatchers.IO) { if (grid.city == null) runCatching { CensusApi.county(lat, lon) }.getOrNull() else null }
 
@@ -107,14 +108,14 @@ class WeatherRepository(private val airNowKey: String) {
 
         val historyResult = history.await()
         val stationHistory = historyResult?.getOrElse {
-            notes += "Station history couldn't be loaded: ${reasonFor(it, airNowKey)}"
+            notes += "Station history couldn't be loaded: ${reasonFor(it)}"
             emptyList()
         } ?: emptyList()
 
         val airResult = air.await()
         val airQuality = when {
-            airNowKey.isBlank() -> { notes += "Add an AirNow key to see air quality."; null }
-            else -> airResult.getOrElse { notes += "Air quality couldn't be loaded: ${reasonFor(it, airNowKey)}"; null }
+            airQualityRelay.isBlank() -> { notes += "Air quality isn't set up in this build."; null }
+            else -> airResult.getOrElse { notes += "Air quality couldn't be loaded: ${reasonFor(it)}"; null }
         }
 
         val placeName = nameOverride ?: when {
@@ -179,10 +180,6 @@ class WeatherRepository(private val airNowKey: String) {
         const val HOURS = 24
     }
 
-    /**
-     * A short reason for a failed request, such as "HTTP 401 from www.airnowapi.org", with the
-     * API key removed in case it ever appears in an exception message.
-     */
-    private fun reasonFor(e: Throwable, key: String): String =
-        (e.message ?: e::class.java.simpleName).let { if (key.isBlank()) it else it.replace(key, "…") }.take(400)
+    /** A short reason for a failed request, such as "HTTP 503 from weather-relay.example.dev". */
+    private fun reasonFor(e: Throwable): String = (e.message ?: e::class.java.simpleName).take(400)
 }

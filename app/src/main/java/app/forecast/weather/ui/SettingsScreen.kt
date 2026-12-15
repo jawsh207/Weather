@@ -40,7 +40,7 @@ import app.forecast.weather.ui.components.SectionLabel
 /**
  * The settings screen, in the same grouped cards as the forecast: the units, which place the
  * forecast follows (with a way back to the phone's location), where the data comes from, and the
- * app's version and whether an AirNow key is set. [onUnits] and [onUseDeviceLocation] change the
+ * app's version and whether air quality is set up in this build. [onUnits] and [onUseDeviceLocation] change the
  * settings; [onBack] returns to the forecast.
  */
 @Composable
@@ -54,7 +54,7 @@ fun SettingsScreen(
     showNotes: Boolean,
     onShowNotes: (Boolean) -> Unit,
     searchedPlace: Place?,
-    airNowConfigured: Boolean,
+    airQualityConfigured: Boolean,
     versionName: String,
     onUnits: (Units) -> Unit,
     onRefreshMinutes: (Int) -> Unit,
@@ -158,8 +158,8 @@ fun SettingsScreen(
                 GroupedCard {
                     Text(
                         "National Weather Service: forecasts, conditions and alerts.\n" +
-                            "EPA: UV index. EPA AirNow: air quality" +
-                            (if (airNowConfigured) "" else " (no key set in this build)") + ".\n" +
+                            "EPA: UV index. EPA AirNow: air quality, through the Weather relay" +
+                            (if (airQualityConfigured) "" else " (not set up in this build)") + ".\n" +
                             "U.S. Census Bureau: address search and county names.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

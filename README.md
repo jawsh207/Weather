@@ -7,8 +7,8 @@ a daily list of up to seven days, and cards for UV, air quality, wind, humidity,
 - **Official sources.** Forecasts, observations and alerts come from the National Weather
   Service. UV comes from the EPA, air quality from the EPA's AirNow service, and county names from
   the U.S. Census Bureau.
-- **No accounts.** Nothing to sign up for. Only AirNow needs a key, and that key stays on your own
-  computer or in CI.
+- **No accounts, no keys in the app.** Nothing to sign up for. AirNow needs a key, which the
+  [weather relay](https://github.com/jawsh207/weather-relay) holds, so the app carries no key.
 - **Stored on the phone.** The app keeps your units, any place you searched for, how often to
   refresh, and the forecast it last loaded, in its private storage. It also keeps your last
   location, so the background refresh can fall back to it when it can't read your position. Nothing is sent
@@ -54,8 +54,8 @@ it shows a button to allow it. Pull down from the top of the forecast, or use th
   is closed. Without it, the refresh uses the last place it saw you.
 - **Settings:** choose Fahrenheit, mph and miles, or Celsius, km/h and kilometres. Go back to
   your own location after searching for a place. The screen also lists the data sources and
-  whether an AirNow key is set in this build.
-- **Notes:** anything that couldn't be loaded, such as air quality without a key, is listed here
+  whether air quality is set up in this build.
+- **Notes:** anything that couldn't be loaded, such as air quality when the relay can't be reached, is listed here
   rather than leaving an empty card.
 
 ## Data sources and terms
@@ -64,7 +64,7 @@ it shows a button to allow it. Pull down from the top of the forecast, or use th
 | --- | --- | --- |
 | National Weather Service (api.weather.gov) | Forecasts, current conditions, alerts, city and state name | None; the app identifies itself with a User-Agent header |
 | EPA Envirofacts (data.epa.gov) | Today's UV index peak, by city and state | None |
-| EPA AirNow (airnowapi.org) | Today's air quality forecast for the area | Required; see below |
+| EPA AirNow (airnowapi.org), through the weather relay | Today's air quality forecast for the area | Held by the relay; see below |
 | U.S. Census Bureau geocoder | County name when no city is given | None |
 
 The app uses only the current conditions and stores none of the data it receives.
@@ -83,20 +83,22 @@ official app rather than replacing it, with their own settings, widgets and tile
 with the throwaway key in `app/dev.keystore`, so each dev build installs over the previous one.
 The key isn't secret and is never used for releases.
 
-### The AirNow key
+### Air quality and the weather relay
 
-Get a key from AirNow and put it in `local.properties` in the project root. That file is
-gitignored, so the key stays out of the repository:
+AirNow needs a key. So that no key ships in the app, air quality goes through the
+[weather relay](https://github.com/jawsh207/weather-relay), a small Cloudflare Worker that holds
+the key, adds it to the request and passes AirNow's answer back unchanged. The app sends the
+relay only the location, rounded to about 11 km; the relay keeps no logs and caches each area's
+answer for an hour, so the key stays far below AirNow's hourly limit.
+
+Builds use `https://weather-relay.jawsh-aed.workers.dev` by default. To use your own relay, set it
+in `local.properties` in the project root, or in the `AIR_QUALITY_RELAY` environment variable in CI:
 
 ```properties
-airnow.key=YOUR_KEY_HERE
+airquality.relay=https://weather-relay.example.workers.dev
 ```
 
-The key is compiled into the APK. Don't share the APK if you want the key kept private. Without a
-key the app still works; the air-quality card explains that a key is needed.
-
-For CI, add the key as a repository secret named `AIRNOW_API_KEY` (Settings → Secrets and
-variables → Actions). The build reads it from the environment.
+An empty value builds the app without air quality; the air-quality card then says so.
 
 ## Permissions
 

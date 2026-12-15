@@ -17,8 +17,8 @@ messages, release notes or pull requests.
   typeface match them.
 - Android 16 (API 36) and later only.
 - No Google Play services: location comes from the phone's own location manager.
-- The AirNow key is never written into the source. It comes from `local.properties` on your own
-  computer or from the `AIRNOW_API_KEY` secret in CI.
+- No API key goes into the app or the source. AirNow's key lives in the weather relay
+  (github.com/jawsh207/weather-relay); the app only knows the relay's address.
 
 ## Documentation
 

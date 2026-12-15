@@ -3,8 +3,7 @@ name: Build APK
 # Every push to main, pull request and manual run: checks the code descriptions, runs the
 # unit tests, then builds a debug APK and keeps it as a run artifact.
 #
-# The AirNow key comes from the AIRNOW_API_KEY repository secret. Without it the build still
-# works, and the air-quality card says it needs a key.
+# No AirNow key is needed: air quality comes through the weather relay, which holds the key.
 
 on:
   push:
@@ -21,8 +20,6 @@ jobs:
     # Pinned: ubuntu-24.04 ships the Android SDK preinstalled.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    env:
-      AIRNOW_API_KEY: ${{ secrets.AIRNOW_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,10 +40,6 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - uses: gradle/actions/setup-gradle@v4
-
-      - name: Report whether the AirNow key is set
-        run: |
-          if [ -n "$AIRNOW_API_KEY" ]; then echo "AirNow key: set"; else echo "AirNow key: not set"; fi
 
       - name: Test and build debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain

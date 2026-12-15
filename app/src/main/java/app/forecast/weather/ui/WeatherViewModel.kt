@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = Prefs(application)
     private val location = DeviceLocation(application)
-    private val repository = WeatherRepository(BuildConfig.AIRNOW_API_KEY)
+    private val repository = WeatherRepository(BuildConfig.AIR_QUALITY_RELAY)
 
     private val store = ForecastStore(application)
     private val _state = MutableStateFlow<UiState>(UiState.Loading)

@@ -20,7 +20,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val searched = prefs.searchedPlace
         val (lat, lon) = searched?.let { it.lat to it.lon } ?: currentPosition(prefs) ?: return Result.success()
         return try {
-            val forecast = WeatherRepository(BuildConfig.AIRNOW_API_KEY).forecastFor(lat, lon, searched?.name)
+            val forecast = WeatherRepository(BuildConfig.AIR_QUALITY_RELAY).forecastFor(lat, lon, searched?.name)
             ForecastStore(applicationContext).save(forecast)
             Result.success()
         } catch (e: CancellationException) {

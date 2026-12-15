@@ -58,7 +58,7 @@ again in Settings.
 | Visibility, humidity, pressure and temperature for the last 24 hours, and rain in the last 1, 3 and 6 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches, with how urgent and how certain they are, what to do, the areas covered, and when they start and end | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
-| Air quality forecast | EPA AirNow forecast for the area today (needs a key) | `data/AirNowApi.kt` |
+| Air quality forecast | EPA AirNow forecast for the area today, through the weather relay, which holds the AirNow key | `data/AirNowApi.kt` |
 | County name and address search | U.S. Census Bureau geocoder | `data/CensusApi.kt` |
 | The phone's position | The phone's own location manager | `data/DeviceLocation.kt` |
 
@@ -89,13 +89,14 @@ wind direction.
 | Coarse and fine location | Finding the phone's position for the forecast |
 | Background location (optional) | Refreshing the forecast from where you are while the app is closed. Allowed from Settings |
 
-The position is used to ask for the forecast. The app keeps the phone's last known location for the background refresh, at full precision.
+The position is used to ask for the forecast. For air quality, it goes to the weather relay rounded to about 11 km. The app keeps the phone's last known location for the background refresh, at full precision.
 
 ## Settings
 
 Settings are in the Settings screen, opened from the button beside the search bar. They are the
-units and the choice of place (a searched place, or your own location). The AirNow key is set on the
-computer that builds the app (see README.md), not in the app.
+units and the choice of place (a searched place, or your own location). The app carries no AirNow key:
+air quality goes through the weather relay, whose address is set when the app is built (see
+README.md).
 
 ## Dev builds
 
