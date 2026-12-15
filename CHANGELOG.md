@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.11
+
+Air quality
+- Air quality now comes through the Weather relay, which holds the AirNow key, so the app no longer carries a key of its own. Your location is rounded to about 11 km before it's sent for air quality.
+- If air quality can't be loaded, the notes say so instead of asking for a key.
+
 ## 0.1.10
 
 Forecast
