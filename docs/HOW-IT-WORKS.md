@@ -106,3 +106,15 @@ and tile. They're signed with a throwaway key kept in the repository (`app/dev.k
 dev build updates the last one; releases are signed with the private release key instead. The names
 dev builds show are in `app/src/debug/res/values/strings.xml`, and the setup is in
 `app/build.gradle.kts`.
+
+## Zapstore and the store pictures
+
+Releases are published on Zapstore, the Nostr app store, by hand from the Actions tab with the
+**Zapstore publish** workflow (`.github/workflows/zapstore-publish.yml`). The listing is
+`zapstore.yaml`. `.github/zapstore/ci_proof_signer.go` is the one file added to Zapstore's
+publishing tool, and **Zapstore claim** (`zapstore-claim.yml`) only proves the app is the owner's.
+
+The **Screenshots** workflow (`screenshots.yml`, `scripts/screenshots.sh`) opens a dev build on an
+emulator placed in Denver, with that day's real forecast, and pushes pictures of its screens to the
+`screenshots` branch. The chosen ones are kept in `fastlane/metadata/android/en-US/images/phoneScreenshots/`
+for the README and the Zapstore listing.

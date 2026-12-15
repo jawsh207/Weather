@@ -1,0 +1,23 @@
+# The Zapstore listing (zapstore.dev). New releases come from this repository's GitHub releases:
+# Zapstore reads each release's notes and its signed weather-vX.Y.Z-DATE.apk. The icon and name
+# come from the APK. See README › Zapstore.
+repository: https://github.com/jawsh207/Weather
+release_filter: '^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$'
+match: '^weather-v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.apk$'
+
+summary: US weather from the National Weather Service, with no account or ads
+description: |
+  A forecast app for Android 16 and up, for the **United States only**, in your wallpaper's
+  colours. Forecasts and alerts come straight from the National Weather Service.
+
+  - The **next 24 hours** and a **daily forecast** of up to seven days, day and night.
+  - **Alerts** for active warnings and watches where you are.
+  - Pages for UV, air quality, wind, humidity, visibility, pressure, rain and snow, sun and moon.
+  - An **animated sky** that matches the weather, and a live wallpaper of it.
+  - **Six home screen widgets** and a Quick Settings tile.
+  - Search for any US street address, or use your location.
+  - No account, no ads and no Google services. Your location goes only to the weather services
+    that make the forecast; for air quality it's rounded to about 11 km first.
+license: Apache-2.0
+website: https://github.com/jawsh207/Weather
+tags: [weather, forecast, widgets, usa, material-you]
