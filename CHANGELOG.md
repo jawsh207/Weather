@@ -9,6 +9,9 @@ Widgets
 - Long conditions use fewer words on the widgets and the Quick Settings tile, such as "Light Rain, Fog" for "Light Rain and Fog/Mist". The app itself shows the full wording.
 - The rain and UV widget shows "Unhealthy for some" for the air quality category "Unhealthy for sensitive groups", which was too long to fit.
 
+Settings and Search
+- The clock and icons in the status bar are always readable there. Before, they could be white on a light page.
+
 ## 0.1.12
 
 Location
