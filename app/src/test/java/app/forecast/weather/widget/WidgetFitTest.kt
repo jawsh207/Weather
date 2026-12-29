@@ -86,6 +86,38 @@ class WidgetFitTest {
     }
 
     @Test
+    fun longConditionsAreReworded() {
+        val expected = mapOf(
+            "Light Rain and Fog/Mist" to "Light Rain, Fog",
+            "Light Snow and Fog/Mist" to "Light Snow, Fog",
+            "Thunderstorm in Vicinity" to "Storms Nearby",
+            "Thunderstorm in Vicinity Light Rain" to "Storms Nearby, Light Rain",
+            "Thunderstorms and Rain" to "Thunderstorms",
+            "Thunderstorm Light Rain and Fog/Mist" to "Thunderstorms, Fog",
+            "Mostly Cloudy and Windy" to "Mostly Cloudy, Windy",
+            "Light Freezing Rain and Fog/Mist" to "Freezing Rain, Fog",
+        )
+        expected.forEach { (full, short) -> assertEquals(short, shortCondition(full)) }
+    }
+
+    @Test
+    fun wordsThatMeanMoreDangerAreKept() {
+        assertEquals("Thunderstorms, Heavy Rain, Fog", shortCondition("Thunderstorms and Heavy Rain and Fog/Mist"))
+        assertEquals("Thunderstorm, Heavy Rain", shortCondition("Thunderstorm Heavy Rain"))
+        assertEquals("Heavy Thunderstorms", shortCondition("Heavy Thunderstorms and Rain"))
+        assertEquals("Thunderstorms, Hail", shortCondition("Thunderstorms and Rain and Hail"))
+        assertEquals("Thunderstorms, Freezing Rain", shortCondition("Thunderstorms and Freezing Rain"))
+        assertEquals("Heavy Freezing Rain", shortCondition("Heavy Freezing Rain"))
+    }
+
+    @Test
+    fun otherConditionsKeepTheirWording() {
+        for (condition in listOf("Clear", "Mostly Cloudy", "Thunderstorm", "Thunderstorms", "Freezing Fog", "Showers in Vicinity", "Unavailable", "")) {
+            assertEquals(condition, shortCondition(condition))
+        }
+    }
+
+    @Test
     fun onlyTheLongestAirCategoryIsShortened() {
         assertEquals("Unhealthy for some", shortAirCategory("Unhealthy for sensitive groups"))
         assertEquals("Very unhealthy", shortAirCategory("Very unhealthy"))

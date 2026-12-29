@@ -70,6 +70,28 @@ fun shortAirCategory(category: String): String =
     if (category.equals("Unhealthy for sensitive groups", ignoreCase = true)) "Unhealthy for some" else category
 
 /**
+ * The weather service's [condition] in fewer words, such as "Light Rain, Fog" for "Light Rain and
+ * Fog/Mist". The widgets and the Quick Settings tile always use it, whether or not the full wording
+ * would fit, so every phone reads the same. Rain is dropped beside a thunderstorm, which implies it,
+ * unless it's heavy or freezing. "Light" is dropped from freezing rain, because any of it is a hazard.
+ * Wording that no rule covers is kept as it is.
+ */
+fun shortCondition(condition: String): String = CONDITION_RULES.fold(condition.trim()) { words, (pattern, short) ->
+    words.replace(pattern, short)
+}
+
+/** The rules behind [shortCondition], applied in order. Joining words turn into commas first, so the rest only look for commas. */
+private val CONDITION_RULES: List<Pair<Regex, String>> = listOf(
+    "\\s+and\\s+|\\s*,\\s*" to ", ",
+    "\\bFog/Mist\\b" to "Fog",
+    "\\bThunderstorms? in (?:the )?Vicinity\\b" to "Storms Nearby",
+    "\\bThunderstorms?,? (?:Light )?Rain\\b" to "Thunderstorms",
+    "\\bLight Freezing Rain\\b" to "Freezing Rain",
+    // The service can run a storm and what falls with it together, as in "Thunderstorm Heavy Rain".
+    "\\b(Thunderstorms?|Storms Nearby) (?=\\w)(?!in\\b)" to "$1, ",
+).map { (pattern, short) -> Regex(pattern, RegexOption.IGNORE_CASE) to short }
+
+/**
  * Measures with the phone's own font, and follows its font size and bold text settings, which the
  * launcher applies when it draws the widget.
  */

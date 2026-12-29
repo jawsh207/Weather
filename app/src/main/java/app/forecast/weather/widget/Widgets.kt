@@ -207,7 +207,7 @@ class CurrentWidget : GlanceAppWidget() {
                 val stamp = forecast.fetchedAt.atZone(ZoneId.systemDefault())
                     .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
                 val icon = scaled(size.height, 0.75f, 36, 84)
-                val now = "${c.condition} ${formatTemp(prefs.units, c.tempF)}"
+                val now = "${shortCondition(c.condition)} ${formatTemp(prefs.units, c.tempF)}"
                 val range = highLow(prefs, c.highF, c.lowF)
                 val feels = "Feels like ${formatTemp(prefs.units, c.feelsLikeF ?: c.tempF)} | $stamp"
                 // The width left for text is the widget's, less the inset, the icon and both spacers.
@@ -285,7 +285,7 @@ class FiveDayWidget : GlanceAppWidget() {
                 val height = size.height.value - 6
                 val gap = scaled(size.height, 0.06f, 2, 16)
                 val c = forecast.current
-                val now = "${c.condition} ${formatTemp(prefs.units, c.tempF)}"
+                val now = "${shortCondition(c.condition)} ${formatTemp(prefs.units, c.tempF)}"
                 val range = highLow(prefs, c.highF, c.lowF)
                 val icon = scaled(size.height, 0.28f, 30, 72)
                 val header = listOf(
