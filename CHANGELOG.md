@@ -2,6 +2,12 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.13
+
+Widgets
+- Text no longer gets cut off when the wording is long or the phone's font size is large. Each line stays on one line and shrinks only when it has to.
+- The rain and UV widget shows "Unhealthy for some" for the air quality category "Unhealthy for sensitive groups", which was too long to fit.
+
 ## 0.1.12
 
 Location
