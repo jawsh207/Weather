@@ -66,7 +66,8 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
     /** The day's UV peak for the place, asked for once a day. Null when the EPA has none for it. */
     private fun uvPeak(city: String, state: String, today: LocalDate): Int? {
         val key = "$city|$state|$today"
-        return cache.uv(key) ?: EpaUvApi.todayPeak(city, state)?.also { cache.saveUv(key, it) }
+        cache.uv(key)?.let { return it }
+        return EpaUvApi.todayPeak(city, state, today)?.also { if (it.dated) cache.saveUv(key, it.value) }?.value
     }
 
     /** Loads everything for ([lat], [lon]), whose [grid] is known. */
@@ -77,8 +78,8 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
         val localDate = now.atZone(zone).toLocalDate()
 
         val dailyPeriods = async(Dispatchers.IO) { NwsApi.periods(grid.forecastUrl) }
-        val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await()) }
-        val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS_READ, lat, lon) }
+        val daily = async(Dispatchers.IO) { NwsApi.parseDaily(dailyPeriods.await(), zone) }
+        val hourly = async(Dispatchers.IO) { NwsApi.parseHourly(NwsApi.periods(grid.hourlyUrl), HOURS_READ, lat, lon, zone) }
         val gridData = async(Dispatchers.IO) {
             grid.gridDataUrl?.let { url -> runCatching { NwsApi.gridData(url) }.getOrNull() }
         }
@@ -120,8 +121,11 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
         if (fromGrid.isNotEmpty()) notes += "Lows from grid data: " + fromGrid.joinToString(", ") { "${it.date.dayOfWeek} ${lowsFromGrid[it.date]}°" }
         notes += "Debug: first NWS periods: " + runCatching { NwsApi.describePeriods(dailyPeriods.await()) }.getOrDefault("unavailable")
         // The service's list can start with hours that have already passed.
-        val hoursList = hourly.await().from(now, zone).take(HOURS).map { hour ->
-            val at = hour.time.atZone(zone).toInstant()
+        val upcomingHours = hourly.await().from(now, zone).take(HOURS)
+        val hoursList = upcomingHours.mapIndexed { i, hour ->
+            // The night the clocks go back has the same hour twice; the second is the later one.
+            val repeated = upcomingHours.getOrNull(i - 1)?.time == hour.time
+            val at = hour.time.atZone(zone).let { if (repeated) it.withLaterOffsetAtOverlap() else it }.toInstant()
             hour.copy(
                 gustMph = valueAt(gusts, at),
                 feelsLikeF = valueAt(feelsLike, at),
@@ -131,8 +135,9 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
                 visibilityMiles = valueAt(visibility, at)?.let { Math.round(it / 1609.344 * 10) / 10.0 },
             )
         }
-        val today = daysList.firstOrNull()
+        val today = daysList.firstOrNull { it.date == localDate } ?: daysList.firstOrNull()
         val stationResult = station.await()
+        val history = stationResult.getOrNull()?.history ?: emptyList()
         val observed = stationResult.getOrNull()?.current
         val current = (observed?.let { reading ->
             if (reading.condition.isNotBlank()) reading
@@ -141,7 +146,7 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
                 conditionFromForecast(reading, hoursList)
             }
         }?.let { temperatureFromForecast(it, hoursList) } ?: fallbackCurrent(hoursList, today))
-            .copy(highF = today?.high ?: daysList.firstNotNullOfOrNull { it.high }, lowF = today?.low)
+            .copy(highF = highToday(daysList, history, hoursList, localDate), lowF = today?.low)
 
         val alertResult = alerts.await()
         val alertList = alertResult.getOrElse { notes += "Alerts couldn't be loaded."; emptyList() }
@@ -178,7 +183,7 @@ class WeatherRepository(private val airQualityRelay: String, private val cache: 
             notes = notes,
             fetchedAt = now,
             precipitation = precip,
-            stationHistory = stationResult.getOrNull()?.history ?: emptyList(),
+            stationHistory = history,
             zone = zone,
         )
     }

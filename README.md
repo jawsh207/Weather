@@ -55,7 +55,7 @@ it shows a button to allow it. Pull down from the top of the forecast, or use th
 - **Precipitation:** today's chance of rain, and the rain and snow expected over the next 24 hours
   from the weather service's grid data.
 - **Sun and moon:** sunrise, sunset and the moon's phase are worked out on the phone from your
-  place and the date, so they work offline.
+  place and the date, so they work offline. Every time in the app is the place's own.
 - **Sky:** the forecast screen has an animated sky behind it, matching the weather and whether the sun is up. It turns to night at sunset while the app is open, and the "Now" hour turns with it. Cards are see-through over it.
 - **Live wallpaper:** Settings can set the current sky as a still home-screen wallpaper. It checks every ten minutes, repaints when the sky has changed, and doesn't animate.
 - **Background refresh:** the forecast is refreshed about once an hour while the phone has a

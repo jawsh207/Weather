@@ -34,21 +34,16 @@ object WidgetRefresh {
     }
 
     /**
-     * Redraws the widgets every hour when [on], so the hourly forecast, the day and the sun or moon
-     * keep up when the forecast itself refreshes less often than that. It uses no network. Turned off
-     * when an hourly refresh, or a faster one, already redraws them.
+     * Redraws the widgets every hour, so the hourly forecast, the day and the sun or moon keep up when
+     * the forecast refreshes less often than that, or can't because the phone is offline. It uses no
+     * network, and does nothing much when no widget is on the home screen.
      */
-    fun scheduleHourly(context: Context, on: Boolean) {
-        val work = WorkManager.getInstance(context)
-        if (on) {
-            work.enqueueUniquePeriodicWork(
-                HOURLY_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<WidgetUpdateWorker>(1, TimeUnit.HOURS).build(),
-            )
-        } else {
-            work.cancelUniqueWork(HOURLY_NAME)
-        }
+    fun scheduleHourly(context: Context) {
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            HOURLY_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<WidgetUpdateWorker>(1, TimeUnit.HOURS).build(),
+        )
     }
 }
 

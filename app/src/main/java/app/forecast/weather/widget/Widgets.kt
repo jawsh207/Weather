@@ -45,13 +45,15 @@ import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.currentKind
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.chanceToday
+import app.forecast.weather.data.placeClock
+import app.forecast.weather.data.placeTime
 import app.forecast.weather.data.upcoming
+import app.forecast.weather.data.withZone
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
 import app.forecast.weather.ui.components.monoArtwork
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,10 +149,6 @@ private fun Icon(kind: WeatherKind, size: Int, white: Boolean) {
     )
 }
 
-/** A clock time such as "10:03 PM", in the phone's zone. */
-private fun clock(instant: Instant): String =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
-
 /** Today's high and low, such as "55°/29°". A missing high is left out. */
 private fun highLow(prefs: Prefs, high: Int?, low: Int?): String = listOfNotNull(
     high?.let { formatTemp(prefs.units, it) },
@@ -206,8 +204,7 @@ class CurrentWidget : GlanceAppWidget() {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
                 val c = forecast.current
-                val stamp = forecast.fetchedAt.atZone(ZoneId.systemDefault())
-                    .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
+                val stamp = withZone(placeTime(forecast.fetchedAt, forecast.zone, "MMM d, h:mm a"), forecast.zone, forecast.fetchedAt)
                 val icon = scaled(size.height, 0.75f, 36, 84)
                 val now = "${shortCondition(c.condition)} ${formatTemp(prefs.units, c.tempF)}"
                 val range = highLow(prefs, c.highF, c.lowF)
@@ -420,8 +417,8 @@ class SunAndMoonWidget : GlanceAppWidget() {
                 val today = LocalDate.now(forecast.zone)
                 val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
                 val moon = Astronomy.moon(Instant.now())
-                val sunrise = "Sunrise ${sun.sunrise?.let { clock(it) } ?: "--"}"
-                val sunset = "Sunset ${sun.sunset?.let { clock(it) } ?: "--"}"
+                val sunrise = "Sunrise ${sun.sunrise?.let { placeClock(it, forecast.zone) } ?: "--"}"
+                val sunset = "Sunset ${sun.sunset?.let { placeClock(it, forecast.zone) } ?: "--"}"
                 val phase = "${moon.name} · ${moon.illumination}%"
                 val (sunSize, phaseSize) = fitText(
                     listOf(

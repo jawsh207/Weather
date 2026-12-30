@@ -114,7 +114,11 @@ import java.time.format.TextStyle
 import java.util.Locale
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.chanceToday
+import app.forecast.weather.data.placeClock
+import app.forecast.weather.data.placeTime
 import app.forecast.weather.data.upcoming
+import app.forecast.weather.data.updatedTime
+import app.forecast.weather.data.withZone
 import app.forecast.weather.data.dailyList
 import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.onSkyText
@@ -261,7 +265,7 @@ private fun ForecastContent(
         val skyText = Color(onSkyText(backdropFor(forecast.current.kind, isDay)))
         item { Header(forecast, refreshing, onRefresh, followingDevice, onUseLocation, skyText) }
         item { Hero(forecast, units, skyText) { onPage(DetailPageKind.Temperature) } }
-        items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
+        items(forecast.alerts) { alert -> AlertCard(alert, forecast.zone, onDetail) }
         item { HourlyCard(listOfNotNull(nowHour(forecast, isDay)) + forecast.hourly.drop(1), units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
         item { DailyCard(forecast.daily, LocalDate.now(forecast.zone), units, onDetail) }
@@ -275,7 +279,7 @@ private fun ForecastContent(
 }
 
 /**
- * The place name, when the forecast was last updated, and the location and refresh buttons. The
+ * The place name, when the forecast was last updated in the place's time, and the location and refresh buttons. The
  * location button loads the forecast for where the phone is; its icon has a filled centre while
  * [followingDevice], and an empty one while the forecast is for a searched place. The refresh arrow
  * spins while [refreshing], and finishes its turn when the load ends instead of jumping back.
@@ -298,8 +302,7 @@ private fun Header(
             turn.snapTo(0f)
         }
     }
-    val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-        .format(forecast.fetchedAt.atZone(ZoneId.systemDefault()))
+    val time = updatedTime(forecast)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(forecast.place.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = text)
@@ -366,8 +369,8 @@ private fun Hero(forecast: Forecast, units: Units, text: Color, onClick: () -> U
     }
 }
 
-/** When an alert starts or ends, such as "Wed 6:00 AM", in the phone's time zone. */
-private val ALERT_END_FORMAT = DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault())
+/** When an alert starts or ends at the place, such as "Wed 6:00 AM", with its time zone when it isn't the phone's. */
+private fun alertTime(instant: Instant, zone: ZoneId): String = withZone(placeTime(instant, zone, "EEE h:mm a"), zone, instant)
 
 /**
  * The full text of [alert] for its sheet: the description, what to do, and the areas it covers.
@@ -382,9 +385,9 @@ private fun alertText(alert: Alert): String? {
     ).joinToString("\n\n").ifEmpty { null }
 }
 
-/** One active alert from the National Weather Service, in the error colours. Tapping it shows the full text. */
+/** One active alert from the National Weather Service, in the error colours. Tapping it shows the full text, with times in [zone]. */
 @Composable
-private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
+private fun AlertCard(alert: Alert, zone: ZoneId, onDetail: (Detail) -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -399,8 +402,8 @@ private fun AlertCard(alert: Alert, onDetail: (Detail) -> Unit) {
                             alert.certainty?.let { "Certainty" to it },
                             // Only worth a line when it hasn't started yet.
                             alert.onset?.takeIf { it.isAfter(Instant.now()) }
-                                ?.let { "Starts" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
-                            alert.ends?.let { "Until" to it.atZone(ZoneId.systemDefault()).format(ALERT_END_FORMAT) },
+                                ?.let { "Starts" to alertTime(it, zone) },
+                            alert.ends?.let { "Until" to alertTime(it, zone) },
                         ),
                         body = alertText(alert),
                     ),
@@ -648,11 +651,6 @@ private fun HalfDayLine(lead: String, kind: WeatherKind?, words: String?, chance
     }
 }
 
-/** A time of day in the phone's time zone, such as "6:52 AM". */
-private fun clock(instant: Instant): String =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
-
-/** A value shown in a detail card, with its caption, its icon and what a tap shows. */
 /**
  * One detail card. [fill] is a level from 0 to 1 that rises from the bottom of the card, and [dial]
  * is a 0 to 1 reading shown as an arc. Either is null when the card has no level to show.
@@ -672,9 +670,10 @@ private class Tile(
 private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit, onPage: (DetailPageKind) -> Unit) {
     val c = forecast.current
     val air = forecast.airQuality
-    val today = LocalDate.now(forecast.zone)
+    val zone = forecast.zone
+    val today = LocalDate.now(zone)
     val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
-    val moon = Astronomy.moon(forecast.fetchedAt)
+    val moon = Astronomy.moon(Instant.now())
     val uv = forecast.uvToday
     val tendency = pressureTendency(forecast.stationHistory)
     val tiles = listOf(
@@ -765,17 +764,17 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
         ),
         Tile(
             "Sunrise",
-            sun.sunrise?.let { clock(it) } ?: "--",
-            sun.sunset?.let { "Sunset ${clock(it)}" } ?: "No sunset today",
+            sun.sunrise?.let { placeClock(it, zone) } ?: "--",
+            sun.sunset?.let { "Sunset ${placeClock(it, zone)}" } ?: "No sunset today",
             Icons.Rounded.WbTwilight,
             Detail(
                 "Sunrise and sunset",
                 listOf(
-                    "Sunrise" to (sun.sunrise?.let { clock(it) } ?: "--"),
-                    "Sunset" to (sun.sunset?.let { clock(it) } ?: "--"),
+                    "Sunrise" to (sun.sunrise?.let { placeClock(it, zone) } ?: "--"),
+                    "Sunset" to (sun.sunset?.let { placeClock(it, zone) } ?: "--"),
                     "Day length" to dayLength(sun.sunrise, sun.sunset),
                 ),
-                "Calculated for this place and today, in your time zone.",
+                "Calculated for this place and today, in its own time.",
             ),
         ),
         Tile(

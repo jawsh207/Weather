@@ -33,11 +33,14 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.placeClock
+import app.forecast.weather.data.placeTime
 import app.forecast.weather.data.pressureTendency
 import app.forecast.weather.data.rainTiming
 import app.forecast.weather.data.timePositions
 import app.forecast.weather.data.chanceToday
 import app.forecast.weather.data.uvCategory
+import app.forecast.weather.data.zoneLabel
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.ScaleRow
@@ -478,7 +481,8 @@ private fun dayPicker(today: java.time.LocalDate): java.time.LocalDate {
  */
 @Composable
 private fun ColumnScope.SunBody(forecast: Forecast) {
-    val today = LocalDate.now(forecast.zone)
+    val zone = forecast.zone
+    val today = LocalDate.now(zone)
     val date = dayPicker(today)
     val lat = forecast.place.lat
     val lon = forecast.place.lon
@@ -486,25 +490,26 @@ private fun ColumnScope.SunBody(forecast: Forecast) {
     val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
     val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
     val noon = Astronomy.noon(date, lat, lon)
-    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${placeClock(it, zone)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${placeClock(it, zone)}" })
     GroupedCard {
         SectionLabel("Sun")
-        ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
-        ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
-        ScaleRow("Solar noon", clock(noon.time))
-        ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
-        ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("First light", light.sunrise?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Sunrise", sun.sunrise?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Solar noon", placeClock(noon.time, zone))
+        ScaleRow("Sunset", sun.sunset?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Last light", light.sunset?.let { placeClock(it, zone) } ?: "--")
         ScaleRow("Highest in the sky", "${noon.elevation.roundToInt()}°")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
         dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
     }
     GroupedCard {
         SectionLabel("Golden hour")
-        ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
-        ScaleRow("Evening", span(golden.sunset, sun.sunset))
+        ScaleRow("Morning", span(sun.sunrise, golden.sunrise, zone))
+        ScaleRow("Evening", span(golden.sunset, sun.sunset, zone))
     }
     Explanation(
-        "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
+        "Sun times are worked out for this place, in its own time" +
+            (zoneLabel(zone, noon.time)?.let { " ($it)" } ?: "") + ". First and last light are when the sun is 6° below the " +
             "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
             "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, " +
             "which is rarely 12:00 on the clock.",
@@ -514,9 +519,11 @@ private fun ColumnScope.SunBody(forecast: Forecast) {
 /** The moon for today or one of the next four days: its phase, how much is lit, and the next full and new moon. */
 @Composable
 private fun ColumnScope.MoonBody(forecast: Forecast) {
-    val zone = ZoneId.systemDefault()
-    val date = dayPicker(LocalDate.now(forecast.zone))
-    val from = date.atTime(12, 0).atZone(zone).toInstant()
+    val zone = forecast.zone
+    val today = LocalDate.now(zone)
+    val date = dayPicker(today)
+    // Today is the moon now, the same as on its card and the widget; the other days are at noon.
+    val from = if (date == today) Instant.now() else date.atTime(12, 0).atZone(zone).toInstant()
     val moon = Astronomy.moon(from)
     PageHeader("Moon", moon.name, "${moon.illumination}% lit")
     GroupedCard {
@@ -527,8 +534,8 @@ private fun ColumnScope.MoonBody(forecast: Forecast) {
     }
     GroupedCard {
         SectionLabel("Coming up")
-        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
-        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
+        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL), zone))
+        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW), zone))
     }
     Explanation("The phase is worked out from the average lunar cycle, so it can be off by about a day. The dates of the next full and new moon are exact.")
 }
@@ -594,13 +601,8 @@ private val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h a", 
 /** The time format for a reading picked on a chart, such as "6:52 AM". */
 private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
 
-/** A time of day in the phone's time zone, such as "6:52 AM". */
-private fun clock(instant: Instant): String =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
-
-/** A moon phase's date such as "Wed, Dec 23", in the phone's time zone. */
-private fun moonDate(instant: Instant): String =
-    DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+/** A moon phase's date at a place in [zone], such as "Wed, Dec 23". */
+private fun moonDate(instant: Instant, zone: ZoneId): String = placeTime(instant, zone, "EEE, MMM d")
 
 /** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
 private const val CIVIL_TWILIGHT = -6.0
@@ -608,9 +610,9 @@ private const val CIVIL_TWILIGHT = -6.0
 /** How high the sun is when the golden hour starts or ends, in degrees. */
 private const val GOLDEN_HOUR_TOP = 6.0
 
-/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end], or "--" when either is missing. */
-private fun span(start: Instant?, end: Instant?): String =
-    if (start == null || end == null) "--" else "${clock(start)} – ${clock(end)}"
+/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end] at a place in [zone], or "--" when either is missing. */
+private fun span(start: Instant?, end: Instant?, zone: ZoneId): String =
+    if (start == null || end == null) "--" else "${placeClock(start, zone)} – ${placeClock(end, zone)}"
 
 /**
  * How much longer or shorter the day on [date] is than the day before at ([lat], [lon]), such as

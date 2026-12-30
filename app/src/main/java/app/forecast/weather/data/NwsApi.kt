@@ -15,9 +15,8 @@ import kotlin.math.roundToInt
 /**
  * The National Weather Service's public API (api.weather.gov): the forecast for a point, the
  * current conditions at the nearest station, and active alerts. It needs no key; the User-Agent
- * from [Http] is all it asks for. Forecast times come in the place's own time zone, so the first 19
- * characters are read as a local time with no offset. Station readings and grid data come in UTC,
- * so those are converted to the place's zone.
+ * from [Http] is all it asks for. Every time in its answers carries an offset, and is turned into the
+ * place's own time: forecasts come in the grid's zone, station readings and grid data in UTC.
  */
 object NwsApi {
     private const val BASE = "https://api.weather.gov"
@@ -372,14 +371,15 @@ object NwsApi {
 
     /**
      * Turns the NWS day and night periods into one [Day] per day. The NWS lists a day period and
-     * then its night period; a list that starts at night gives the first day a low only.
+     * then its night period; a list that starts at night gives the first day a low only. Dates are the
+     * ones at the place, in [zone]; left out, they're read as the service wrote them.
      */
-    fun parseDaily(periods: JSONArray): List<Day> {
+    fun parseDaily(periods: JSONArray, zone: ZoneId? = null): List<Day> {
         val days = mutableListOf<Day>()
         var i = 0
         while (i < periods.length()) {
             val p = periods.getJSONObject(i)
-            val start = localTime(p.getString("startTime"))
+            val start = localTime(p.getString("startTime"), zone)
             if (p.getBoolean("isDaytime")) {
                 val night = periods.optJSONObject(i + 1)?.takeIf { !it.getBoolean("isDaytime") }
                 days += Day(
@@ -422,16 +422,17 @@ object NwsApi {
      * The first [limit] hours of the hourly forecast. The NWS marks an hour as day or night on a
      * fixed clock, about 6 AM to 6 PM, so with the place's [lat] and [lon] the sun or moon comes
      * from whether the middle of the hour falls between the real sunrise and sunset instead, so an
-     * hour that's mostly daylight shows the sun.
+     * hour that's mostly daylight shows the sun. Times are the ones at the place, in [zone]; left
+     * out, they're read as the service wrote them.
      */
-    fun parseHourly(periods: JSONArray, limit: Int, lat: Double? = null, lon: Double? = null): List<Hour> {
+    fun parseHourly(periods: JSONArray, limit: Int, lat: Double? = null, lon: Double? = null, zone: ZoneId? = null): List<Hour> {
         val count = minOf(limit, periods.length())
         return (0 until count).map { i ->
             val p = periods.getJSONObject(i)
             val start = p.getString("startTime")
             val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"), windFromText((p.text("windSpeed") ?: "")))
             Hour(
-                time = localTime(start),
+                time = localTime(start, zone),
                 tempF = tempF(p),
                 precipChance = precipChance(p),
                 kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon, minutesIn = 30)?.let { kindAt(kind, it) } ?: kind,
@@ -515,8 +516,13 @@ object NwsApi {
         return if (obj.isNull("value")) null else obj.getDouble("value")
     }
 
-    /** Reads a forecast's timestamp, which is in the place's own zone, as the local time there. Not for station readings, which are in UTC. */
-    private fun localTime(stamp: String): LocalDateTime = LocalDateTime.parse(stamp.substring(0, 19))
+    /**
+     * A forecast's timestamp as the clock time in [zone], or as written when there's no zone. The
+     * service writes the grid's own time, which near a time zone border may not be the place's.
+     */
+    private fun localTime(stamp: String, zone: ZoneId?): LocalDateTime =
+        if (zone == null) LocalDateTime.parse(stamp.substring(0, 19))
+        else OffsetDateTime.parse(stamp).atZoneSameInstant(zone).toLocalDateTime()
 
     /** Coordinates as the NWS wants them: at most four decimal places. */
     private fun coord(v: Double): String = String.format(Locale.US, "%.4f", v)

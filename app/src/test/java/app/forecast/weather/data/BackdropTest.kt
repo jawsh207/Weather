@@ -6,6 +6,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 /** The sky choice: which motif each sky gets, and whether the sun is up at the place. */
 class BackdropTest {
@@ -23,6 +24,7 @@ class BackdropTest {
         airQuality = null,
         notes = emptyList(),
         fetchedAt = Instant.parse("2026-06-21T16:00:00Z"),
+        zone = ZoneId.of("America/New_York"),
     )
 
     @Test

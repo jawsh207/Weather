@@ -41,7 +41,7 @@ object ForecastRefresh {
             .build()
         val policy = if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, policy, request)
-        // A forecast kept for hours still has to move on to the next hour on the widgets.
-        WidgetRefresh.scheduleHourly(context, minutes > 60)
+        // A forecast kept for hours, or while offline, still has to move on to the next hour on the widgets.
+        WidgetRefresh.scheduleHourly(context)
     }
 }
