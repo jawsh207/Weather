@@ -1,8 +1,11 @@
 package app.forecast.weather.data
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * The plain data the screens show: one [Forecast] holds everything for one place, built from
@@ -142,7 +145,6 @@ data class Alert(
     val onset: Instant? = null,
 )
 
-/** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
 /** Today's air quality for the area. [aqi] is null when AirNow gives only a category. */
 data class AirQuality(val aqi: Int?, val category: String, val pollutant: String?, val reportingArea: String?)
 
@@ -182,7 +184,80 @@ data class Forecast(
     val precipitation: Precipitation? = null,
     /** Station observations for the last 24 hours, oldest first. Empty when the station gave none. */
     val stationHistory: List<StationReading> = emptyList(),
+    /** The place's time zone. The hours and the station readings are in it, and every time shown is. The phone's own in forecasts saved before it was kept. */
+    val zone: ZoneId = ZoneId.systemDefault(),
 )
+
+/** How many hours the forecast screen shows. More are saved, so an older forecast can still fill it. */
+private const val HOURS_SHOWN = 24
+
+/** The hours of this list that haven't ended by [now], for a place in [zone]. */
+fun List<Hour>.from(now: Instant, zone: ZoneId): List<Hour> {
+    val hour = LocalDateTime.ofInstant(now, zone).truncatedTo(ChronoUnit.HOURS)
+    return filterNot { it.time.isBefore(hour) }
+}
+
+/**
+ * This forecast without what's over by [now]: hours and days that have passed, alerts that have
+ * ended, and yesterday's high, low, UV and air quality. A saved forecast can be hours old when it's drawn, and without this its first hour would
+ * be shown as now. The station's reading is also replaced by this hour's forecast once it's hours old.
+ */
+fun Forecast.upcoming(now: Instant = Instant.now()): Forecast {
+    val today = now.atZone(zone).toLocalDate()
+    val left = copy(
+        hourly = hourly.from(now, zone).take(HOURS_SHOWN),
+        daily = daily.filterNot { it.date.isBefore(today) },
+        alerts = alerts.filter { it.ends == null || it.ends.isAfter(now) },
+    )
+    val hour = left.hourly.firstOrNull()
+    val current = if (hour != null && fetchedAt.isBefore(now.minus(CURRENT_FOR))) hour.asCurrent(current) else current
+    if (fetchedAt.atZone(zone).toLocalDate() == today) return left.copy(current = current)
+    // It was loaded before midnight there, so its figures for "today" are for a day that's over.
+    val days = left.daily.filter { it.date == today }
+    return left.copy(
+        current = current.copy(highF = days.firstNotNullOfOrNull { it.high }, lowF = days.firstOrNull()?.low),
+        uvToday = null,
+        airQuality = null,
+    )
+}
+
+/** How long the station's reading stands as the current conditions: as long as a station may stay silent. */
+private val CURRENT_FOR: Duration = Duration.ofHours(3)
+
+/**
+ * This forecast hour as the current conditions, keeping the day's high and low from [old]. What only
+ * a station can measure, such as the pressure, is left out.
+ */
+private fun Hour.asCurrent(old: Current) = Current(
+    tempF = tempF, condition = condition ?: kind.label(), kind = kind, humidity = humidity, windMph = windMph,
+    windDirection = windDirection, pressureInHg = null, visibilityMiles = visibilityMiles,
+    highF = old.highF, lowF = old.lowF, feelsLikeF = feelsLikeF, gustMph = gustMph, dewPointF = dewPointF,
+)
+
+/**
+ * The high for [today] at the place. In the evening the weather service's list no longer has the day,
+ * so the high is the warmest the station reported today, or an hour still to come if that's warmer.
+ * Null when neither can tell, rather than tomorrow's high.
+ */
+fun highToday(days: List<Day>, readings: List<StationReading>, hours: List<Hour>, today: LocalDate): Int? {
+    days.firstOrNull { it.date == today && it.high != null }?.let { return it.high }
+    val measured = readings.filter { it.time.toLocalDate() == today && it.tempF != null }
+    // Without readings from the day itself, the warmest one could just be this evening's.
+    if (measured.none { it.time.hour in WARM_HOURS }) return null
+    return (measured.mapNotNull { it.tempF } + hours.filter { it.time.toLocalDate() == today }.map { it.tempF }).maxOrNull()
+}
+
+/** The hours the day's high usually falls in, from noon to just before 6 PM. */
+private val WARM_HOURS = 12..17
+
+/**
+ * The highest chance of rain for the first day in the list, as a percentage. After midnight that day
+ * has two entries, the rest of the night and the day itself, and both count.
+ */
+fun Forecast.chanceToday(): Int? {
+    val today = daily.firstOrNull()?.date ?: return null
+    return daily.filter { it.date == today }.mapNotNull { it.precipChance }.maxOrNull()
+}
 
 /**
  * The days the daily list shows on [today]. Days that have ended are dropped: a night period that

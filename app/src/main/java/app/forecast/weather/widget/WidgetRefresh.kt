@@ -8,10 +8,13 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
 
 /**
  * Asks for every home-screen widget to be redrawn from the saved forecast. It runs as background
@@ -19,6 +22,7 @@ import androidx.work.WorkerParameters
  */
 object WidgetRefresh {
     private const val WORK_NAME = "widget-refresh"
+    private const val HOURLY_NAME = "widget-hourly"
 
     /** Queues one redraw of all widgets. A new request replaces one that hasn't started yet. */
     fun request(context: Context) {
@@ -26,6 +30,19 @@ object WidgetRefresh {
             WORK_NAME,
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<WidgetUpdateWorker>().build(),
+        )
+    }
+
+    /**
+     * Redraws the widgets every hour, so the hourly forecast, the day and the sun or moon keep up when
+     * the forecast refreshes less often than that, or can't because the phone is offline. It uses no
+     * network, and does nothing much when no widget is on the home screen.
+     */
+    fun scheduleHourly(context: Context) {
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            HOURLY_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<WidgetUpdateWorker>(1, TimeUnit.HOURS).build(),
         )
     }
 }

@@ -33,9 +33,14 @@ import app.forecast.weather.data.formatPressure
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
+import app.forecast.weather.data.placeClock
+import app.forecast.weather.data.placeTime
 import app.forecast.weather.data.pressureTendency
 import app.forecast.weather.data.rainTiming
+import app.forecast.weather.data.timePositions
+import app.forecast.weather.data.chanceToday
 import app.forecast.weather.data.uvCategory
+import app.forecast.weather.data.zoneLabel
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
 import app.forecast.weather.ui.components.ScaleRow
@@ -43,6 +48,7 @@ import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.TrendChart
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -142,6 +148,7 @@ private fun ChartCard(
             modifier = Modifier.padding(top = 8.dp),
             emptyText = emptyText,
             fromZero = fromZero,
+            positions = timePositions(times),
             axisLabel = axisLabel,
         )
         val known = values.filterNotNull()
@@ -177,7 +184,7 @@ private fun ColumnScope.TemperatureBody(forecast: Forecast, units: Units) {
     val c = forecast.current
     val readings = forecast.stationHistory
     PageHeader("Now", formatTemp(units, c.tempF), "Feels like ${formatTemp(units, c.feelsLikeF ?: c.tempF)}")
-    yesterdayComparison(c.tempF, readings, units)?.let { Explanation(it) }
+    yesterdayComparison(c.tempF, readings, LocalDateTime.now(forecast.zone), units)?.let { Explanation(it) }
     ChartCard(
         title = "Temperature, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -215,13 +222,12 @@ private fun shownTemp(units: Units, fahrenheit: Int): Float =
     if (units == Units.Metric) ((fahrenheit - 32) * 5f / 9f) else fahrenheit.toFloat()
 
 /**
- * How the temperature now compares with the station's reading closest to 24 hours earlier, such as
+ * How the temperature at [now], the place's time, compares with the station's reading closest to 24 hours earlier, such as
  * "5° colder than this time yesterday". Null when there's no reading from about that time.
  */
-private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, units: Units): String? {
+private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, now: LocalDateTime, units: Units): String? {
     if (nowF == null) return null
-    val latest = readings.lastOrNull()?.time ?: return null
-    val target = latest.minusHours(24)
+    val target = now.minusHours(24)
     // Only a reading within an hour of this time yesterday is a fair comparison.
     val then = readings.filter { it.tempF != null }
         .minByOrNull { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) }
@@ -372,7 +378,8 @@ private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    val tendency = pressureTendency(readings)
+    // With no reading from now, the last trend is for hours ago.
+    val tendency = pressureTendency(readings)?.takeIf { forecast.current.pressureInHg != null }
     PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), tendency?.trend?.label)
     tendency?.let { t ->
         GroupedCard {
@@ -400,7 +407,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
     val p = forecast.precipitation
-    val todayChance = forecast.daily.firstOrNull()?.precipChance
+    val todayChance = forecast.chanceToday()
     val hours = forecast.hourly.take(24)
     PageHeader(
         "Chance today",
@@ -474,7 +481,8 @@ private fun dayPicker(today: java.time.LocalDate): java.time.LocalDate {
  */
 @Composable
 private fun ColumnScope.SunBody(forecast: Forecast) {
-    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val zone = forecast.zone
+    val today = LocalDate.now(zone)
     val date = dayPicker(today)
     val lat = forecast.place.lat
     val lon = forecast.place.lon
@@ -482,25 +490,26 @@ private fun ColumnScope.SunBody(forecast: Forecast) {
     val light = Astronomy.sunAt(date, lat, lon, CIVIL_TWILIGHT)
     val golden = Astronomy.sunAt(date, lat, lon, GOLDEN_HOUR_TOP)
     val noon = Astronomy.noon(date, lat, lon)
-    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${clock(it)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${clock(it)}" })
+    PageHeader("Sun", sun.sunrise?.let { "Sunrise ${placeClock(it, zone)}" } ?: "No sunrise", sun.sunset?.let { "Sunset ${placeClock(it, zone)}" })
     GroupedCard {
         SectionLabel("Sun")
-        ScaleRow("First light", light.sunrise?.let { clock(it) } ?: "--")
-        ScaleRow("Sunrise", sun.sunrise?.let { clock(it) } ?: "--")
-        ScaleRow("Solar noon", clock(noon.time))
-        ScaleRow("Sunset", sun.sunset?.let { clock(it) } ?: "--")
-        ScaleRow("Last light", light.sunset?.let { clock(it) } ?: "--")
+        ScaleRow("First light", light.sunrise?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Sunrise", sun.sunrise?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Solar noon", placeClock(noon.time, zone))
+        ScaleRow("Sunset", sun.sunset?.let { placeClock(it, zone) } ?: "--")
+        ScaleRow("Last light", light.sunset?.let { placeClock(it, zone) } ?: "--")
         ScaleRow("Highest in the sky", "${noon.elevation.roundToInt()}°")
         ScaleRow("Day length", dayLength(sun.sunrise, sun.sunset))
         dayLengthChange(date, lat, lon)?.let { ScaleRow("Since the day before", it) }
     }
     GroupedCard {
         SectionLabel("Golden hour")
-        ScaleRow("Morning", span(sun.sunrise, golden.sunrise))
-        ScaleRow("Evening", span(golden.sunset, sun.sunset))
+        ScaleRow("Morning", span(sun.sunrise, golden.sunrise, zone))
+        ScaleRow("Evening", span(golden.sunset, sun.sunset, zone))
     }
     Explanation(
-        "Sun times are worked out for this place. First and last light are when the sun is 6° below the " +
+        "Sun times are worked out for this place, in its own time" +
+            (zoneLabel(zone, noon.time)?.let { " ($it)" } ?: "") + ". First and last light are when the sun is 6° below the " +
             "horizon, when there's enough light to be outside without lights. The golden hour is the soft " +
             "light while the sun is less than 6° above the horizon. Solar noon is when the sun is highest, " +
             "which is rarely 12:00 on the clock.",
@@ -510,9 +519,11 @@ private fun ColumnScope.SunBody(forecast: Forecast) {
 /** The moon for today or one of the next four days: its phase, how much is lit, and the next full and new moon. */
 @Composable
 private fun ColumnScope.MoonBody(forecast: Forecast) {
-    val zone = ZoneId.systemDefault()
-    val date = dayPicker(forecast.fetchedAt.atZone(zone).toLocalDate())
-    val from = date.atTime(12, 0).atZone(zone).toInstant()
+    val zone = forecast.zone
+    val today = LocalDate.now(zone)
+    val date = dayPicker(today)
+    // Today is the moon now, the same as on its card and the widget; the other days are at noon.
+    val from = if (date == today) Instant.now() else date.atTime(12, 0).atZone(zone).toInstant()
     val moon = Astronomy.moon(from)
     PageHeader("Moon", moon.name, "${moon.illumination}% lit")
     GroupedCard {
@@ -523,8 +534,8 @@ private fun ColumnScope.MoonBody(forecast: Forecast) {
     }
     GroupedCard {
         SectionLabel("Coming up")
-        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL)))
-        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW)))
+        ScaleRow("Next full moon", moonDate(Astronomy.nextPhase(from, Astronomy.FULL), zone))
+        ScaleRow("Next new moon", moonDate(Astronomy.nextPhase(from, Astronomy.NEW), zone))
     }
     Explanation("The phase is worked out from the average lunar cycle, so it can be off by about a day. The dates of the next full and new moon are exact.")
 }
@@ -561,14 +572,17 @@ private fun dewPointFeel(f: Int): String = when {
     else -> "The air feels muggy and oppressive."
 }
 
-/** What the AQI category means for people's health, in plain words. */
-private fun healthFor(category: String): String = when (category) {
-    "Good" -> "Air quality is good, and there is little or no risk from it."
-    "Moderate" -> "Air quality is acceptable. Unusually sensitive people may notice minor symptoms."
-    "Unhealthy for sensitive groups" -> "People with heart or lung conditions, older adults and children should limit long outdoor exertion."
-    "Unhealthy" -> "Everyone may start to feel effects. Sensitive groups should avoid long outdoor exertion."
-    "Very unhealthy" -> "Everyone may feel more serious effects. Avoid outdoor exertion."
-    "Hazardous" -> "Everyone should avoid outdoor exertion and stay indoors where possible."
+/**
+ * What the AQI category means for people's health, in plain words. Capitals don't matter: AirNow
+ * writes "Unhealthy for Sensitive Groups".
+ */
+private fun healthFor(category: String): String = when (category.lowercase(Locale.ROOT)) {
+    "good" -> "Air quality is good, and there is little or no risk from it."
+    "moderate" -> "Air quality is acceptable. Unusually sensitive people may notice minor symptoms."
+    "unhealthy for sensitive groups" -> "People with heart or lung conditions, older adults and children should limit long outdoor exertion."
+    "unhealthy" -> "Everyone may start to feel effects. Sensitive groups should avoid long outdoor exertion."
+    "very unhealthy" -> "Everyone may feel more serious effects. Avoid outdoor exertion."
+    "hazardous" -> "Everyone should avoid outdoor exertion and stay indoors where possible."
     else -> "Check the AirNow guidance for your area."
 }
 
@@ -587,13 +601,8 @@ private val HOUR_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h a", 
 /** The time format for a reading picked on a chart, such as "6:52 AM". */
 private val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
 
-/** A time of day in the phone's time zone, such as "6:52 AM". */
-private fun clock(instant: Instant): String =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
-
-/** A moon phase's date such as "Wed, Dec 23", in the phone's time zone. */
-private fun moonDate(instant: Instant): String =
-    DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
+/** A moon phase's date at a place in [zone], such as "Wed, Dec 23". */
+private fun moonDate(instant: Instant, zone: ZoneId): String = placeTime(instant, zone, "EEE, MMM d")
 
 /** How far below the horizon the sun is at first and last light (civil twilight), in degrees. */
 private const val CIVIL_TWILIGHT = -6.0
@@ -601,9 +610,9 @@ private const val CIVIL_TWILIGHT = -6.0
 /** How high the sun is when the golden hour starts or ends, in degrees. */
 private const val GOLDEN_HOUR_TOP = 6.0
 
-/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end], or "--" when either is missing. */
-private fun span(start: Instant?, end: Instant?): String =
-    if (start == null || end == null) "--" else "${clock(start)} – ${clock(end)}"
+/** A stretch of time such as "3:56 – 4:31 PM" from [start] to [end] at a place in [zone], or "--" when either is missing. */
+private fun span(start: Instant?, end: Instant?, zone: ZoneId): String =
+    if (start == null || end == null) "--" else "${placeClock(start, zone)} – ${placeClock(end, zone)}"
 
 /**
  * How much longer or shorter the day on [date] is than the day before at ([lat], [lon]), such as

@@ -20,7 +20,7 @@ object CensusApi {
             .getJSONObject("result")
             .getJSONObject("geographies")
             .optJSONArray("Counties")
-        return counties?.optJSONObject(0)?.optString("NAME")?.ifEmpty { null }
+        return counties?.optJSONObject(0)?.text("NAME")
     }
 
     /**

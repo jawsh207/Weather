@@ -58,7 +58,8 @@ private enum class Screen { Forecast, Search, Settings }
 
 /**
  * Connects the screens to the view model. When the location permission is already granted it
- * loads the forecast straight away; otherwise it asks for the permission first. Either way the
+ * loads the forecast straight away, unless the saved one is only minutes old; otherwise it asks for
+ * the permission first. Either way the
  * answer goes to the view model, which shows a request for location if it's still missing. The
  * location button, "Use my location" in Settings and "Allow location" also ask for the permission
  * when it's missing, then switch the forecast to where the phone is.
@@ -110,16 +111,23 @@ private fun WeatherApp(vm: WeatherViewModel = viewModel()) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (DeviceLocation(context).hasPermission()) vm.refresh() else launcher.launch(permissions)
-    }
+    // Remembered through a rotation, so the question isn't asked again each time the phone turns.
+    var askedForLocation by rememberSaveable { mutableStateOf(false) }
 
     // Coming back to the app doesn't recreate it, so pick up any forecast the background refresh
     // saved meanwhile; otherwise the screen could show older weather than the wallpaper and widgets.
+    // Then load a new one if that's more than a few minutes old.
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     LaunchedEffect(started) {
-        if (started) vm.showLatestSaved()
+        if (!started) return@LaunchedEffect
+        vm.showLatestSaved()
+        if (DeviceLocation(context).hasPermission() || askedForLocation) {
+            vm.refreshIfStale()
+        } else {
+            askedForLocation = true
+            launcher.launch(permissions)
+        }
     }
 
     // The text colour of every screen is the theme's on-background colour; without this,

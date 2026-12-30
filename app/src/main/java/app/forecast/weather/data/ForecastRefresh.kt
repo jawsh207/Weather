@@ -6,7 +6,16 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import app.forecast.weather.widget.WidgetRefresh
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
+
+/** How long a forecast counts as new, so opening the app or turning the phone doesn't load it again. */
+private val FRESH_FOR: Duration = Duration.ofMinutes(15)
+
+/** Whether a forecast loaded at [fetchedAt] is still new enough at [now] to skip loading it again. */
+fun isFresh(fetchedAt: Instant, now: Instant): Boolean = Duration.between(fetchedAt, now).let { !it.isNegative && it < FRESH_FOR }
 
 /**
  * Schedules the background refresh of the saved forecast. It runs about once an hour by default;
@@ -32,5 +41,7 @@ object ForecastRefresh {
             .build()
         val policy = if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, policy, request)
+        // A forecast kept for hours, or while offline, still has to move on to the next hour on the widgets.
+        WidgetRefresh.scheduleHourly(context)
     }
 }

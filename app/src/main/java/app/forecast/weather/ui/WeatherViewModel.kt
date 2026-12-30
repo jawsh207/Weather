@@ -11,6 +11,8 @@ import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.widget.WidgetRefresh
 import app.forecast.weather.data.Forecast
 import app.forecast.weather.data.Place
+import app.forecast.weather.data.PlaceCache
+import app.forecast.weather.data.isFresh
 import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.Units
 import app.forecast.weather.data.WeatherRepository
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 /**
  * Holds what the screens show and survives rotation: the forecast, the units, the address search
@@ -34,7 +37,7 @@ import kotlinx.coroutines.withContext
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = Prefs(application)
     private val location = DeviceLocation(application)
-    private val repository = WeatherRepository(BuildConfig.AIR_QUALITY_RELAY)
+    private val repository = WeatherRepository(BuildConfig.AIR_QUALITY_RELAY, PlaceCache(application))
 
     private val store = ForecastStore(application)
     private val _state = MutableStateFlow<UiState>(UiState.Loading)
@@ -43,7 +46,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
-        // Show the last saved forecast at once; the refresh below replaces it with a new one.
+        // Show the last saved forecast at once; a refresh replaces it if it isn't new.
         store.load()?.let { _state.value = UiState.Ready(it) }
         ForecastRefresh.schedule(application, prefs.refreshMinutes, replace = false)
     }
@@ -116,6 +119,10 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var searchJob: Job? = null
+
+    /** When the forecast this screen last loaded itself was fetched, or null before it has loaded one. */
+    private var loadedAt: Instant? = null
 
     /** Whether the newest load, running or finished, is for the phone's location. */
     private var loadingDevice = false
@@ -137,6 +144,25 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun refresh() {
         if (refreshJob?.isActive == true) return
         startRefresh()
+    }
+
+    /**
+     * Loads the forecast unless the one on screen is for the followed place and only minutes old.
+     * Called each time the app comes to the screen, so turning the phone or coming straight back
+     * doesn't load it again, while coming back after a few hours does.
+     */
+    fun refreshIfStale() {
+        val shown = (_state.value as? UiState.Ready)?.forecast
+        val searched = prefs.searchedPlace
+        val followed = shown != null && if (searched != null) {
+            searched.lat == shown.place.lat && searched.lon == shown.place.lon
+        } else {
+            // Without background location, a background refresh used the last place the phone was
+            // seen, which may not be where it is now. Only the app's own load is sure to be for here.
+            shown.fetchedAt == loadedAt || location.hasBackgroundPermission()
+        }
+        if (shown != null && followed && isFresh(shown.fetchedAt, Instant.now())) return
+        refresh()
     }
 
     /**
@@ -203,10 +229,12 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun search(query: String) {
         val text = query.trim()
         if (text.isEmpty()) {
-            _searchState.value = SearchState.Idle
+            clearSearch()
             return
         }
-        viewModelScope.launch {
+        // A slow answer to an earlier search mustn't replace this one's.
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _searchState.value = SearchState.Searching
             _searchState.value = try {
                 SearchState.Results(withContext(Dispatchers.IO) { CensusApi.search(text) })
@@ -218,8 +246,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** Forgets the search results, for when the search screen closes. */
+    /** Stops any search and forgets the results, for when the search screen closes. */
     fun clearSearch() {
+        searchJob?.cancel()
         _searchState.value = SearchState.Idle
     }
 
@@ -263,7 +292,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         if (_state.value !is UiState.Ready) _state.value = UiState.Loading
         return try {
             val forecast = repository.forecastFor(lat, lon, name)
-            runCatching { store.save(forecast) }
+            withContext(Dispatchers.IO) { runCatching { store.save(forecast) } }
+            loadedAt = forecast.fetchedAt
             _state.value = UiState.Ready(forecast)
             true
         } catch (e: CancellationException) {

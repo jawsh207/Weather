@@ -51,4 +51,11 @@ class AirNowTest {
     fun emptyAnswerIsAnError() {
         AirNowApi.parseCurrent("[]")
     }
+
+    @Test
+    fun theDateIsTheOneAtThePlace() {
+        val json = """[{"dateValid":"2026-12-29","aqi":40,"categoryNumber":1},{"dateValid":"2026-12-30","aqi":90,"categoryNumber":2}]"""
+        assertEquals(40, AirNowApi.parseCurrent(json, LocalDate.of(2026, 12, 29))!!.aqi)
+        assertEquals(90, AirNowApi.parseCurrent(json, LocalDate.of(2026, 12, 30))!!.aqi)
+    }
 }

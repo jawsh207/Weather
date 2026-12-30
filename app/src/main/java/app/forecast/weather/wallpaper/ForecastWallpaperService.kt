@@ -20,6 +20,7 @@ import app.forecast.weather.data.SKY_SCRIM
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
+import app.forecast.weather.data.upcoming
 import app.forecast.weather.data.Astronomy
 import java.time.Instant
 import kotlin.math.PI
@@ -32,7 +33,8 @@ import kotlin.random.Random
  * A live wallpaper that shows the current sky from the saved forecast. It doesn't animate: it paints
  * one still picture with the same colours and motifs as the app's sky. It repaints when it becomes
  * visible and then every ten minutes while it stays visible, so day and night and the weather stay
- * right without moving pictures using battery.
+ * right without moving pictures using battery. When the sky hasn't changed since the last picture,
+ * that picture is left as it is.
  */
 class ForecastWallpaperService : WallpaperService() {
 
@@ -43,35 +45,52 @@ class ForecastWallpaperService : WallpaperService() {
         private val repaint = Runnable { paint() }
         private val store by lazy { ForecastStore(applicationContext) }
 
+        /** What the picture on the surface shows, or null when there's no picture on it. */
+        private var painted: Picture? = null
+
         override fun onVisibilityChanged(visible: Boolean) {
             if (visible) paint() else handler.removeCallbacks(repaint)
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
+            painted = null
+            paint()
+        }
+
+        override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) {
+            super.onSurfaceRedrawNeeded(holder)
+            painted = null
             paint()
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
             handler.removeCallbacks(repaint)
+            painted = null
             super.onSurfaceDestroyed(holder)
         }
 
-        /** Paints the sky for the saved forecast, then schedules the next repaint while visible. */
+        /** Paints the sky for the saved forecast if it has changed, then schedules the next check while visible. */
         private fun paint() {
             handler.removeCallbacks(repaint)
-            val forecast = store.load()
+            val forecast = store.load()?.upcoming()
             val backdrop = if (forecast != null) {
                 backdropFor(forecast.current.kind, isDaylight(forecast))
             } else {
                 backdropFor(WeatherKind.PartlyCloudy, isDay = true)
             }
-            val canvas = surfaceHolder.lockCanvas()
-            if (canvas != null) {
-                try {
-                    paintSky(canvas, backdrop, resources.displayMetrics.density)
-                } finally {
-                    surfaceHolder.unlockCanvasAndPost(canvas)
+            val moonAge = if (backdrop.body == Body.Moon) Astronomy.moon(Instant.now()).age else 0.0
+            // The moon changes too slowly to see, so its age only counts to the hundredth.
+            val picture = Picture(backdrop, (moonAge * 100).roundToInt())
+            if (picture != painted) {
+                val canvas = surfaceHolder.lockCanvas()
+                if (canvas != null) {
+                    try {
+                        paintSky(canvas, backdrop, resources.displayMetrics.density, moonAge)
+                        painted = picture
+                    } finally {
+                        surfaceHolder.unlockCanvasAndPost(canvas)
+                    }
                 }
             }
             if (isVisible) handler.postDelayed(repaint, RECHECK_MS)
@@ -82,6 +101,9 @@ class ForecastWallpaperService : WallpaperService() {
         const val RECHECK_MS = 10 * 60 * 1000L
     }
 }
+
+/** What a painted wallpaper shows: the sky, and the moon's age in hundredths of its cycle. */
+private data class Picture(val backdrop: Backdrop, val moonAge: Int)
 
 /** Fixed random positions for the still motifs, so each repaint looks the same. */
 private const val SEED = 20261130
@@ -120,6 +142,12 @@ private fun paintMoonPhase(canvas: Canvas, cx: Float, cy: Float, r: Float, age: 
  */
 private const val BODY_X = 0.75f
 
+/**
+ * Set as the paint's colour before drawing with a gradient. The gradient has its own colours, but
+ * the paint's transparency still applies to them, so whatever was drawn before would make it fainter.
+ */
+private const val OPAQUE = Color.BLACK
+
 /** See [BODY_X]. */
 private const val BODY_Y = 0.2f
 
@@ -127,7 +155,7 @@ private const val BODY_Y = 0.2f
 private val MOON_CRATERS = listOf(Triple(-0.35f, -0.2f, 0.22f), Triple(0.12f, 0.28f, 0.16f), Triple(0.3f, -0.38f, 0.1f))
 
 /** Paints one still frame: the gradient, the motif, then the same darkening the app uses. */
-private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
+private fun paintSky(canvas: Canvas, b: Backdrop, density: Float, moonAge: Double) {
     val w = canvas.width.toFloat()
     val h = canvas.height.toFloat()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -145,7 +173,7 @@ private fun paintSky(canvas: Canvas, b: Backdrop, density: Float) {
             paint.color = Color.argb(46, 239, 243, 255)
             canvas.drawCircle(cx, cy, r, paint)
             paint.color = Color.argb(255, 239, 243, 255)
-            paintMoonPhase(canvas, cx, cy, r, Astronomy.moon(Instant.now()).age, paint)
+            paintMoonPhase(canvas, cx, cy, r, moonAge, paint)
         }
         Body.None -> Unit
     }
@@ -252,6 +280,7 @@ private class StillSky(
     /** [count] soft horizontal bands in [colour], [height] dp tall: mist, or warm haze. */
     fun bands(count: Int, colour: Int, height: Float) = repeat(count) {
         paint.style = Paint.Style.FILL
+        paint.color = OPAQUE
         val x = rnd.nextFloat() * w
         val y = h * (0.15f + rnd.nextFloat() * 0.7f)
         val band = w * 0.8f
@@ -273,6 +302,7 @@ private class StillSky(
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.5f * density
         paint.strokeCap = Paint.Cap.ROUND
+        paint.color = OPAQUE
         paint.shader = LinearGradient(
             x, 0f, x + length, 0f,
             intArrayOf(Color.TRANSPARENT, Color.argb(115, 255, 255, 255), Color.TRANSPARENT),
@@ -287,6 +317,7 @@ private class StillSky(
     fun glaze() {
         paint.style = Paint.Style.FILL
         val top = h * 0.85f
+        paint.color = OPAQUE
         paint.shader = LinearGradient(0f, top, 0f, h, Color.TRANSPARENT, Color.argb(77, 230, 248, 255), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, top, w, h, paint)
         paint.shader = null
@@ -309,6 +340,7 @@ private fun paintSunGlow(canvas: Canvas, w: Float, h: Float, paint: Paint) {
     val cx = w * BODY_X
     val cy = h * BODY_Y
     val r = w * 0.55f
+    paint.color = OPAQUE
     paint.shader = RadialGradient(
         cx, cy, r,
         Color.argb(255, 255, 241, 176), Color.argb(0, 255, 241, 176),

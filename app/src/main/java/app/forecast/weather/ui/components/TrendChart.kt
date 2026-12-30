@@ -27,8 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * A line chart with a labelled scale, so its numbers can be read off it. The left edge shows the
@@ -38,7 +38,8 @@ import kotlin.math.roundToInt
  * text, such as the time. [values] may contain nulls, which are skipped along the line. With
  * [fromZero] the scale starts at zero, which suits amounts such as visibility; without it the scale
  * fits the readings, which suits values that barely change, such as pressure. [axisLabel] writes a
- * value in the page's units.
+ * value in the page's units. [positions] says how far along each value sits, from 0 to 1; left out,
+ * they are evenly spaced.
  */
 @Composable
 fun TrendChart(
@@ -48,6 +49,7 @@ fun TrendChart(
     readouts: List<String> = emptyList(),
     emptyText: String = "No forecast for these hours.",
     fromZero: Boolean = true,
+    positions: List<Float>? = null,
     axisLabel: (Float) -> String = { it.toInt().toString() },
 ) {
     val known = values.filterNotNull()
@@ -78,13 +80,14 @@ fun TrendChart(
     var width by remember { mutableFloatStateOf(0f) }
     var selected by remember(values) { mutableStateOf<Int?>(null) }
 
-    // The reading nearest a horizontal position, or null when that point has no value.
+    // How far along the chart a point sits, from 0 to 1.
+    fun along(i: Int): Float = positions?.getOrNull(i) ?: (i / (values.size - 1).coerceAtLeast(1).toFloat())
+
+    // The point with a value nearest a horizontal position.
     fun indexAt(x: Float): Int? {
-        val n = values.size
-        if (width <= gutter || n < 2) return null
-        val step = (width - gutter) / (n - 1)
-        val i = ((x - gutter) / step).roundToInt().coerceIn(0, n - 1)
-        return if (values[i] != null) i else null
+        if (width <= gutter) return null
+        val at = (x - gutter) / (width - gutter)
+        return values.indices.filter { values[it] != null }.minByOrNull { abs(along(it) - at) }
     }
 
     val readout = selected?.let { i ->
@@ -115,8 +118,7 @@ fun TrendChart(
         ) {
             val chartWidth = size.width - gutter
             val chartHeight = size.height - footer
-            val step = chartWidth / (values.size - 1).coerceAtLeast(1)
-            fun xAt(i: Int) = gutter + i * step
+            fun xAt(i: Int) = gutter + along(i) * chartWidth
             fun yAt(v: Float) = chartHeight - ((v - drawLow) / span) * chartHeight
 
             // The scale: a rule and a label at the highest and lowest values.

@@ -59,4 +59,16 @@ class PrecipitationTest {
         )
         assertEquals(0.25, NwsApi.parsePrecipitation(props, from, 24).liquidInches!!, 1e-9)
     }
+
+    @Test
+    fun rainAlreadyFallingCountsForTheHoursLeft() {
+        // Six hours that began three hours ago, and six that run three hours past the end.
+        val props = JSONObject(
+            """{"quantitativePrecipitation":{"uom":"wmoUnit:mm","values":[
+                {"validTime":"2026-11-30T02:00:00+00:00/PT6H","value":25.4},
+                {"validTime":"2026-12-01T02:00:00+00:00/PT6H","value":50.8},
+                {"validTime":"2026-11-29T20:00:00+00:00/PT6H","value":25.4}]}}"""
+        )
+        assertEquals(1.5, NwsApi.parsePrecipitation(props, from, 24).liquidInches!!, 1e-9)
+    }
 }

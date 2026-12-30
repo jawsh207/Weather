@@ -44,12 +44,16 @@ import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.currentKind
 import app.forecast.weather.data.WeatherKind
+import app.forecast.weather.data.chanceToday
+import app.forecast.weather.data.placeClock
+import app.forecast.weather.data.placeTime
+import app.forecast.weather.data.upcoming
+import app.forecast.weather.data.withZone
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
 import app.forecast.weather.ui.components.monoArtwork
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,14 +79,14 @@ object WidgetData {
 }
 
 /**
- * The settings and the saved forecast for a widget. The forecast is read from storage again
- * whenever [WidgetData.changed] is called; the settings are read fresh on every redraw.
+ * The settings and the saved forecast for a widget, without the hours and days that have passed. The
+ * forecast is read again whenever [WidgetData.changed] is called; the settings are read fresh on every redraw.
  */
 @Composable
 private fun widgetData(context: Context): Pair<Prefs, Forecast?> {
     val version by WidgetData.version.collectAsState()
     val prefs = remember { Prefs(context) }
-    val forecast = remember(version) { ForecastStore(context).load() }
+    val forecast = remember(version) { ForecastStore(context).load()?.upcoming() }
     return prefs to forecast
 }
 
@@ -145,10 +149,6 @@ private fun Icon(kind: WeatherKind, size: Int, white: Boolean) {
     )
 }
 
-/** A clock time such as "10:03 PM", in the phone's zone. */
-private fun clock(instant: Instant): String =
-    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()).format(instant.atZone(ZoneId.systemDefault()))
-
 /** Today's high and low, such as "55°/29°". A missing high is left out. */
 private fun highLow(prefs: Prefs, high: Int?, low: Int?): String = listOfNotNull(
     high?.let { formatTemp(prefs.units, it) },
@@ -204,8 +204,7 @@ class CurrentWidget : GlanceAppWidget() {
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
                 val c = forecast.current
-                val stamp = forecast.fetchedAt.atZone(ZoneId.systemDefault())
-                    .format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.getDefault()))
+                val stamp = withZone(placeTime(forecast.fetchedAt, forecast.zone, "MMM d, h:mm a"), forecast.zone, forecast.fetchedAt)
                 val icon = scaled(size.height, 0.75f, 36, 84)
                 val now = "${shortCondition(c.condition)} ${formatTemp(prefs.units, c.tempF)}"
                 val range = highLow(prefs, c.highF, c.lowF)
@@ -248,7 +247,7 @@ class CurrentWidget : GlanceAppWidget() {
  * to the current values when the list has none for today.
  */
 private fun fiveDays(forecast: Forecast): List<Day> {
-    val today = LocalDate.now(ZoneId.systemDefault())
+    val today = LocalDate.now(forecast.zone)
     return forecast.daily
         .filter { !it.date.isBefore(today) }
         .groupBy { it.date }
@@ -385,7 +384,7 @@ class RainAndUvWidget : GlanceAppWidget() {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
-                val rain = "Rain ${forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}"
+                val rain = "Rain ${forecast.chanceToday()?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}"
                 val air = "Air ${forecast.airQuality?.category?.let { shortAirCategory(it) } ?: "--"}"
                 val (rainSize, airSize) = fitText(
                     listOf(
@@ -415,11 +414,11 @@ class SunAndMoonWidget : GlanceAppWidget() {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
-                val today = LocalDate.now(ZoneId.systemDefault())
+                val today = LocalDate.now(forecast.zone)
                 val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
                 val moon = Astronomy.moon(Instant.now())
-                val sunrise = "Sunrise ${sun.sunrise?.let { clock(it) } ?: "--"}"
-                val sunset = "Sunset ${sun.sunset?.let { clock(it) } ?: "--"}"
+                val sunrise = "Sunrise ${sun.sunrise?.let { placeClock(it, forecast.zone) } ?: "--"}"
+                val sunset = "Sunset ${sun.sunset?.let { placeClock(it, forecast.zone) } ?: "--"}"
                 val phase = "${moon.name} · ${moon.illumination}%"
                 val (sunSize, phaseSize) = fitText(
                     listOf(

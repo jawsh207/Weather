@@ -1,15 +1,14 @@
 package app.forecast.weather.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -27,6 +26,7 @@ import app.forecast.weather.data.Body
 import app.forecast.weather.data.Motif
 import app.forecast.weather.data.SKY_SCRIM
 import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -37,29 +37,23 @@ import kotlin.random.Random
  * The animated sky behind the forecast: a gradient in the sky's colours with its motif drawn over
  * it. Clouds, stars and the sun move slowly over a minute; rain, snow, ice, wind and fog use the
  * same minute or a three-second loop, at their own pace. Every motion loops back to where it started, so it never jumps. A dark
- * scrim keeps the text readable on the lighter skies. [backdrop] comes from backdropFor().
+ * scrim keeps the text readable on the lighter skies. [backdrop] comes from backdropFor(). The sky is
+ * drawn only as often as its motion needs, to save battery, and stands still when [moving] is false.
  */
 @Composable
-fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "sky")
-    val slow by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(60_000, easing = LinearEasing)),
-        label = "slow",
-    )
-    val fast by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3_000, easing = LinearEasing)),
-        label = "fast",
-    )
+fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier, moving: Boolean = true) {
+    val clock = rememberSkyClock(backdrop.motif.frameGapMs, moving)
     val seeds = remember { SkySeeds() }
+    // Worked out once per sky, since the moon doesn't visibly change while the screen is open.
+    val moonAge = remember(backdrop) { Astronomy.moon(Instant.now()).age }
     Canvas(modifier) {
+        // Read here, while drawing, so a new frame redraws the sky without rebuilding the screen.
+        val slow = (clock.longValue % SLOW_LOOP_MS) / SLOW_LOOP_MS.toFloat()
+        val fast = (clock.longValue % FAST_LOOP_MS) / FAST_LOOP_MS.toFloat()
         drawRect(Brush.verticalGradient(listOf(Color(backdrop.top), Color(backdrop.bottom))))
         when (backdrop.body) {
             Body.Sun -> drawSun(slow)
-            Body.Moon -> drawMoon()
+            Body.Moon -> drawMoon(moonAge)
             Body.None -> Unit
         }
         when (backdrop.motif) {
@@ -112,6 +106,48 @@ fun WeatherBackdrop(backdrop: Backdrop, modifier: Modifier = Modifier) {
     }
 }
 
+/** How long the slow motions take to come round: clouds, stars, the sun, snow and fog. */
+private const val SLOW_LOOP_MS = 60_000L
+
+/** How long the fast motions take to come round: rain, ice and wind. */
+private const val FAST_LOOP_MS = 3_000L
+
+/** The longest step the sky takes in one frame, so it doesn't jump after the app was in the background. */
+private const val LONGEST_STEP_MS = 100L
+
+/**
+ * How long to wait between frames for this motif, in milliseconds: about 20 frames a second for skies
+ * that drift, 30 for snow, and 60 for rain, ice and wind, which cross the screen in a few seconds.
+ */
+private val Motif.frameGapMs: Long
+    get() = when (this) {
+        Motif.Sun, Motif.Stars, Motif.FewClouds, Motif.MostlyClouds, Motif.Clouds, Motif.Fog, Motif.Haze -> 45L
+        Motif.Snow, Motif.SnowShowers -> 28L
+        else -> 10L
+    }
+
+/**
+ * The sky's own clock, in milliseconds of motion. It waits [frameGapMs] and then takes the next frame
+ * the screen draws, rather than running on every one, and stops while [moving] is false, picking up
+ * where it left off. It never starts when the phone is set to remove animations.
+ */
+@Composable
+private fun rememberSkyClock(frameGapMs: Long, moving: Boolean): LongState {
+    val clock = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(frameGapMs, moving) {
+        if (!moving || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
+        var last = withFrameMillis { it }
+        while (true) {
+            delay(frameGapMs)
+            withFrameMillis { now ->
+                clock.longValue += (now - last).coerceIn(0L, LONGEST_STEP_MS)
+                last = now
+            }
+        }
+    }
+    return clock
+}
+
 /** Fixed random positions for the motifs, so the sky looks the same each time it's drawn. */
 private class SkySeeds {
     private val random = Random(20261130)
@@ -148,8 +184,8 @@ private fun DrawScope.drawSun(phase: Float) {
     )
 }
 
-/** A pale moon with a soft halo, high on the right where the sun sits by day. */
-private fun DrawScope.drawMoon() {
+/** A pale moon at [age] in its cycle, with a soft halo, high on the right where the sun sits by day. */
+private fun DrawScope.drawMoon(age: Double) {
     val centre = Offset(size.width * BODY_X, size.height * BODY_Y)
     val radius = size.width * 0.09f
     drawCircle(
@@ -161,7 +197,7 @@ private fun DrawScope.drawMoon() {
         radius = radius * 3f,
         center = centre,
     )
-    drawMoonPhase(centre, radius, Astronomy.moon(Instant.now()).age)
+    drawMoonPhase(centre, radius, age)
 }
 
 /**

@@ -1,7 +1,6 @@
 package app.forecast.weather.data
 
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -155,7 +154,7 @@ private fun luminance(argb: Long, scrim: Boolean): Double {
  * day (polar summer or winter), the sky type decides: a clear night means night.
  */
 fun isDaylight(forecast: Forecast, now: Instant = Instant.now()): Boolean {
-    val date = now.atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = now.atZone(forecast.zone).toLocalDate()
     val sun = Astronomy.sun(date, forecast.place.lat, forecast.place.lon)
     val rise = sun.sunrise
     val set = sun.sunset
