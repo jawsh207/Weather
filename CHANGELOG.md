@@ -6,16 +6,18 @@ What's new in each release of Weather. The newest is at the top.
 
 Forecast
 - The "last 24 hours" charts show the right times. Station readings were shown in UTC, hours ahead of the clock. Points on every chart are now spaced by their time.
-- When the nearest station sends no temperature, the next nearest station or the forecast fills it in, instead of "--". A station's reading more than three hours old is no longer shown as current.
+- When the nearest station sends no temperature, the next nearest station or the forecast fills it in, instead of "--". A station's reading more than three hours old is no longer shown as current; this hour's forecast takes its place, on the widgets, tile and wallpaper too.
 - Hours that have passed and alerts that have ended are dropped, even when the forecast couldn't be refreshed.
 - Rain already falling counts toward the next 24 hours' total.
 - Every time is the place's own: sunrise and sunset, alerts, the moon's dates and when the forecast was updated, in the app and on the widgets. The time zone is named when it isn't your phone's.
 - For a searched place in another time zone, the feels-like temperature, gusts, cloud cover and visibility match the right hour.
 - In the evening the high is today's, from the station's readings, instead of tomorrow's. After midnight, yesterday's high, low, UV index and air quality are no longer shown as today's.
+- The UV index can no longer be mistaken for the EPA's UV alert flag.
+- Squalls, tornadoes and unidentified precipitation get a storm or rain icon instead of the sun.
 - "Updated" gives the date when the forecast is from an earlier day.
 - Alerts no longer say "What to do: null", and they show when they end if the weather service gives an expiry instead.
 - The health advice for air quality that's unhealthy for sensitive groups, or worse, always shows.
-- A slow search can't replace the results of a newer one, and a background refresh can't bring back the place you just switched from.
+- A slow search can't replace the results of a newer one, and a background refresh can't bring back the place you just switched from or travelled from.
 
 Battery and speed
 - The animated sky draws fewer frames, and rests while a details sheet is open.

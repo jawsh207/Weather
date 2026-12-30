@@ -20,6 +20,7 @@ import app.forecast.weather.data.SKY_SCRIM
 import app.forecast.weather.data.WeatherKind
 import app.forecast.weather.data.backdropFor
 import app.forecast.weather.data.isDaylight
+import app.forecast.weather.data.upcoming
 import app.forecast.weather.data.Astronomy
 import java.time.Instant
 import kotlin.math.PI
@@ -72,7 +73,7 @@ class ForecastWallpaperService : WallpaperService() {
         /** Paints the sky for the saved forecast if it has changed, then schedules the next check while visible. */
         private fun paint() {
             handler.removeCallbacks(repaint)
-            val forecast = store.load()
+            val forecast = store.load()?.upcoming()
             val backdrop = if (forecast != null) {
                 backdropFor(forecast.current.kind, isDaylight(forecast))
             } else {

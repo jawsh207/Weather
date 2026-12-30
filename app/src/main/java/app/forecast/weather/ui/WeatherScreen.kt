@@ -675,7 +675,7 @@ private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> U
     val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(Instant.now())
     val uv = forecast.uvToday
-    val tendency = pressureTendency(forecast.stationHistory)
+    val tendency = pressureTendency(forecast.stationHistory)?.takeIf { c.pressureInHg != null }
     val tiles = listOf(
         Tile(
             "UV index",

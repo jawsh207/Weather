@@ -3,6 +3,7 @@ package app.forecast.weather.data
 import android.content.Context
 import app.forecast.weather.widget.WidgetRefresh
 import java.io.File
+import java.time.Instant
 
 /**
  * Keeps the last forecast in the app's private storage, so it can be shown straight away when the
@@ -28,6 +29,18 @@ class ForecastStore(context: Context) {
             latest = forecast
         }
         WidgetRefresh.request(appContext)
+    }
+
+    /**
+     * Saves [forecast] unless a newer one was saved while it loaded, and returns whether it did. For the
+     * background refresh, which can be finishing with the last known place just as the app opens
+     * somewhere else. A saved time still to come means the clock was changed, so it doesn't count.
+     */
+    fun saveIfNewest(forecast: Forecast, now: Instant = Instant.now()): Boolean = synchronized(lock) {
+        val saved = load()?.fetchedAt
+        if (saved != null && saved.isAfter(forecast.fetchedAt) && !saved.isAfter(now)) return false
+        save(forecast)
+        true
     }
 
     /** The saved forecast, or null when none has been saved or the saved copy can't be read. */

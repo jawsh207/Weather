@@ -184,7 +184,7 @@ private fun ColumnScope.TemperatureBody(forecast: Forecast, units: Units) {
     val c = forecast.current
     val readings = forecast.stationHistory
     PageHeader("Now", formatTemp(units, c.tempF), "Feels like ${formatTemp(units, c.feelsLikeF ?: c.tempF)}")
-    yesterdayComparison(c.tempF, readings, units)?.let { Explanation(it) }
+    yesterdayComparison(c.tempF, readings, LocalDateTime.now(forecast.zone), units)?.let { Explanation(it) }
     ChartCard(
         title = "Temperature, last 24 hours",
         description = "Each reading from the nearest weather station, from earliest to latest.",
@@ -222,13 +222,12 @@ private fun shownTemp(units: Units, fahrenheit: Int): Float =
     if (units == Units.Metric) ((fahrenheit - 32) * 5f / 9f) else fahrenheit.toFloat()
 
 /**
- * How the temperature now compares with the station's reading closest to 24 hours earlier, such as
+ * How the temperature at [now], the place's time, compares with the station's reading closest to 24 hours earlier, such as
  * "5° colder than this time yesterday". Null when there's no reading from about that time.
  */
-private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, units: Units): String? {
+private fun yesterdayComparison(nowF: Int?, readings: List<app.forecast.weather.data.StationReading>, now: LocalDateTime, units: Units): String? {
     if (nowF == null) return null
-    val latest = readings.lastOrNull()?.time ?: return null
-    val target = latest.minusHours(24)
+    val target = now.minusHours(24)
     // Only a reading within an hour of this time yesterday is a fair comparison.
     val then = readings.filter { it.tempF != null }
         .minByOrNull { kotlin.math.abs(java.time.Duration.between(target, it.time).toMinutes()) }
@@ -379,7 +378,8 @@ private fun ColumnScope.HumidityBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
     val readings = forecast.stationHistory
-    val tendency = pressureTendency(readings)
+    // With no reading from now, the last trend is for hours ago.
+    val tendency = pressureTendency(readings)?.takeIf { forecast.current.pressureInHg != null }
     PageHeader("Now", formatPressure(units, forecast.current.pressureInHg), tendency?.trend?.label)
     tendency?.let { t ->
         GroupedCard {

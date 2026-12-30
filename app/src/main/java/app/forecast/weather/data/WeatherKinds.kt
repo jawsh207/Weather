@@ -17,10 +17,10 @@ fun kindOf(text: String, isDaytime: Boolean, windMph: Int? = null): WeatherKind 
     fun dayOrNight(day: WeatherKind, night: WeatherKind) = if (isDaytime) day else night
     val snowy = has("snow", "flurr", "blizzard", "ice crystals")
     // "Snow Showers" are snow, so showers only count as rain when they aren't snow showers.
-    val rainy = has("rain", "drizzle") || Regex("""(?<!snow )shower""").containsMatchIn(t)
+    val rainy = has("rain", "drizzle", "precipitation") || Regex("""(?<!snow )shower""").containsMatchIn(t)
     val broken = has("shower", "chance", "isolated", "scattered", "flurr")
     val kind = when {
-        has("thunder", "tstm") -> WeatherKind.Storm
+        has("thunder", "tstm", "tornado", "funnel cloud", "squall") -> WeatherKind.Storm
         has("hail") -> WeatherKind.Hail
         has("freezing rain", "freezing drizzle") -> WeatherKind.FreezingRain
         has("sleet", "ice pellets", "wintry mix") -> WeatherKind.Sleet

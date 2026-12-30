@@ -32,7 +32,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val forecast = WeatherRepository(BuildConfig.AIR_QUALITY_RELAY, PlaceCache(applicationContext))
                 .forecastFor(lat, lon, searched?.name)
             // Another place may have been chosen while this one loaded; the app loads that one itself.
-            if (prefs.searchedPlace == searched) store.save(forecast)
+            if (prefs.searchedPlace == searched) store.saveIfNewest(forecast)
             Result.success()
         } catch (e: CancellationException) {
             throw e

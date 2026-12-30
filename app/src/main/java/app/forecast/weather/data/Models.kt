@@ -1,5 +1,6 @@
 package app.forecast.weather.data
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -199,7 +200,7 @@ fun List<Hour>.from(now: Instant, zone: ZoneId): List<Hour> {
 /**
  * This forecast without what's over by [now]: hours and days that have passed, alerts that have
  * ended, and yesterday's high, low, UV and air quality. A saved forecast can be hours old when it's drawn, and without this its first hour would
- * be shown as now.
+ * be shown as now. The station's reading is also replaced by this hour's forecast once it's hours old.
  */
 fun Forecast.upcoming(now: Instant = Instant.now()): Forecast {
     val today = now.atZone(zone).toLocalDate()
@@ -208,7 +209,9 @@ fun Forecast.upcoming(now: Instant = Instant.now()): Forecast {
         daily = daily.filterNot { it.date.isBefore(today) },
         alerts = alerts.filter { it.ends == null || it.ends.isAfter(now) },
     )
-    if (fetchedAt.atZone(zone).toLocalDate() == today) return left
+    val hour = left.hourly.firstOrNull()
+    val current = if (hour != null && fetchedAt.isBefore(now.minus(CURRENT_FOR))) hour.asCurrent(current) else current
+    if (fetchedAt.atZone(zone).toLocalDate() == today) return left.copy(current = current)
     // It was loaded before midnight there, so its figures for "today" are for a day that's over.
     val days = left.daily.filter { it.date == today }
     return left.copy(
@@ -217,6 +220,19 @@ fun Forecast.upcoming(now: Instant = Instant.now()): Forecast {
         airQuality = null,
     )
 }
+
+/** How long the station's reading stands as the current conditions: as long as a station may stay silent. */
+private val CURRENT_FOR: Duration = Duration.ofHours(3)
+
+/**
+ * This forecast hour as the current conditions, keeping the day's high and low from [old]. What only
+ * a station can measure, such as the pressure, is left out.
+ */
+private fun Hour.asCurrent(old: Current) = Current(
+    tempF = tempF, condition = condition ?: kind.label(), kind = kind, humidity = humidity, windMph = windMph,
+    windDirection = windDirection, pressureInHg = null, visibilityMiles = visibilityMiles,
+    highF = old.highF, lowF = old.lowF, feelsLikeF = feelsLikeF, gustMph = gustMph, dewPointF = dewPointF,
+)
 
 /**
  * The high for [today] at the place. In the evening the weather service's list no longer has the day,

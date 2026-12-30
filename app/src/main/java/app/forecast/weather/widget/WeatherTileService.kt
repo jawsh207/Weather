@@ -11,6 +11,7 @@ import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.currentKind
 import app.forecast.weather.data.formatTemp
+import app.forecast.weather.data.upcoming
 import app.forecast.weather.ui.components.monoArtwork
 
 /**
@@ -22,7 +23,7 @@ class WeatherTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         val tile = qsTile ?: return
-        val forecast = ForecastStore(this).load()
+        val forecast = ForecastStore(this).load()?.upcoming()
         if (forecast == null) {
             tile.state = Tile.STATE_UNAVAILABLE
             tile.label = getString(R.string.app_name)

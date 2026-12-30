@@ -51,16 +51,19 @@ class PlaceCache(context: Context) {
         prefs.edit().remove(KEY_GRID).remove(KEY_STATIONS).apply()
     }
 
-    /** The stations saved for the list at [stationsUrl], or null when none are saved for it. */
-    fun stations(stationsUrl: String): List<String>? = runCatching {
+    /** The stations saved for the list at [stationsUrl], or null when none are, or they're more than a day old. */
+    fun stations(stationsUrl: String, now: Instant = Instant.now()): List<String>? = runCatching {
         val o = JSONObject(prefs.getString(KEY_STATIONS, null) ?: return null)
         if (o.getString("url") != stationsUrl) return null
+        val age = Duration.between(Instant.parse(o.getString("savedAt")), now)
+        if (age.isNegative || age > GRID_AGE) return null
         o.getJSONArray("stations").let { a -> List(a.length()) { a.getString(it) } }
     }.getOrNull()
 
-    /** Saves the [stations] listed at [stationsUrl]. */
-    fun saveStations(stationsUrl: String, stations: List<String>) {
-        val o = JSONObject().put("url", stationsUrl).put("stations", JSONArray(stations))
+    /** Saves the [stations] listed at [stationsUrl]. An empty list isn't kept, so it's asked for again. */
+    fun saveStations(stationsUrl: String, stations: List<String>, now: Instant = Instant.now()) {
+        if (stations.isEmpty()) return
+        val o = JSONObject().put("url", stationsUrl).put("savedAt", now.toString()).put("stations", JSONArray(stations))
         prefs.edit().putString(KEY_STATIONS, o.toString()).apply()
     }
 
@@ -79,7 +82,7 @@ class PlaceCache(context: Context) {
         const val KEY_UV_FOR = "uv_for"
         const val KEY_UV = "uv"
 
-        /** The weather service can redraw its grid, so a saved one is asked for again each day. */
+        /** The weather service can redraw its grid and retire stations, so both are asked for again each day. */
         val GRID_AGE: Duration = Duration.ofDays(1)
     }
 }

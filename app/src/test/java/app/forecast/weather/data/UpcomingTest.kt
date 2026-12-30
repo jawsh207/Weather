@@ -104,4 +104,37 @@ class UpcomingTest {
         assertNull(o.text("absent"))
         assertEquals("Wind Advisory", o.text("event"))
     }
+
+    @Test
+    fun anOldReadingGivesWayToThisHoursForecast() {
+        val f = forecast.copy(
+            current = forecast.current.copy(tempF = 40, condition = "Fog", kind = WeatherKind.Fog, pressureInHg = 30.0),
+            hourly = forecast.hourly.map { it.copy(tempF = 50 + it.time.hour, condition = "Mostly Sunny") },
+        )
+        val soon = f.upcoming(f.fetchedAt.plusSeconds(2 * 3600)).current
+        assertEquals(40, soon.tempF)
+        assertEquals("Fog", soon.condition)
+        // Four hours on, 1 PM in Los Angeles: the station's 9 AM fog is long over.
+        val later = f.upcoming(f.fetchedAt.plusSeconds(4 * 3600)).current
+        assertEquals(63, later.tempF)
+        assertEquals("Mostly Sunny", later.condition)
+        assertEquals(WeatherKind.Sunny, later.kind)
+        assertEquals(65, later.highF)
+        assertNull(later.pressureInHg)
+    }
+
+    @Test
+    fun unusualWordingGetsAFittingIcon() {
+        assertEquals(WeatherKind.Rain, kindOf("Unknown Precipitation", isDaytime = true))
+        assertEquals(WeatherKind.Storm, kindOf("Squalls", isDaytime = true))
+        assertEquals(WeatherKind.Storm, kindOf("Tornado", isDaytime = false))
+    }
+
+    @Test
+    fun stationTimesFromBeforeTheZoneWasKeptAreLeftOut() {
+        val f = forecast.copy(stationHistory = listOf(StationReading(LocalDateTime.of(2026, 12, 29, 9, 0), null, null, null, 60)))
+        assertEquals(1, ForecastJson.decode(ForecastJson.encode(f)).stationHistory.size)
+        val older = JSONObject(ForecastJson.encode(f)).apply { remove("zone") }.toString()
+        assertTrue(ForecastJson.decode(older).stationHistory.isEmpty())
+    }
 }

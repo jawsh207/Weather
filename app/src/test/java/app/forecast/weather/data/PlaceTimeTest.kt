@@ -107,4 +107,10 @@ class PlaceTimeTest {
         assertEquals(EpaUvApi.Peak(3, dated = false), EpaUvApi.peakFor(JSONArray("""[{"DATE":"soon","UV_INDEX":3}]"""), today))
         assertNull(EpaUvApi.peakFor(JSONArray(), today))
     }
+
+    @Test
+    fun theUvAlertFlagIsNeverTheIndex() {
+        assertEquals(6, EpaUvApi.uvValue(org.json.JSONObject("""{"UV_ALERT":"1","UV_INDEX":"6"}""")))
+        assertNull(EpaUvApi.uvValue(org.json.JSONObject("""{"UV_ALERT":"1"}""")))
+    }
 }

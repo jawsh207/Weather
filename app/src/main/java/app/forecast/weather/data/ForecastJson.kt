@@ -165,7 +165,8 @@ object ForecastJson {
                     iceInches = p.doubleOrNull("iceInches"),
                 )
             },
-            stationHistory = o.optJSONArray("stationHistory")?.objects { r ->
+            // Before the zone was kept, these times were in UTC but marked as local, so they're left out.
+            stationHistory = if (o.isNull("zone")) emptyList() else o.optJSONArray("stationHistory")?.objects { r ->
                 StationReading(
                     time = LocalDateTime.parse(r.getString("time")),
                     visibilityMiles = r.doubleOrNull("visibilityMiles"),
