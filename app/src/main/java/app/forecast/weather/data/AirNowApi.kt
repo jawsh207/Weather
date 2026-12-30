@@ -27,13 +27,13 @@ object AirNowApi {
     )
 
     /**
-     * Today's worst forecast near ([lat], [lon]), asked of the relay at [relay]. Worst is judged
+     * The worst forecast for [today], the date at the place, near ([lat], [lon]), asked of the relay at [relay]. Worst is judged
      * by the EPA category, so a record with only a category still counts. Throws an exception
      * when the request fails or AirNow has no forecast for the area, so the caller can say why
      * air quality is unavailable.
      */
-    fun current(relay: String, lat: Double, lon: Double): AirQuality? =
-        parseCurrent(Http.get(requestUrl(relay, lat, lon)))
+    fun current(relay: String, lat: Double, lon: Double, today: LocalDate): AirQuality? =
+        parseCurrent(Http.get(requestUrl(relay, lat, lon)), today)
 
     /** The relay address for ([lat], [lon]), with the location rounded to [ROUND_DEGREES]. */
     fun requestUrl(relay: String, lat: Double, lon: Double): String =
@@ -44,19 +44,18 @@ object AirNowApi {
         String.format(Locale.ROOT, "%.1f", Math.round(value / ROUND_DEGREES) * ROUND_DEGREES)
 
     /**
-     * Today's worst record from AirNow's answer [json], a list of forecast records. Throws when
+     * The worst record for [today] from AirNow's answer [json], a list of forecast records. Throws when
      * the list is empty or has nothing usable for today.
      */
-    fun parseCurrent(json: String): AirQuality? {
+    fun parseCurrent(json: String, today: LocalDate = LocalDate.now(ZoneId.systemDefault())): AirQuality? {
         val records = JSONArray(json)
-        val today = LocalDate.now(ZoneId.systemDefault()).toString()
         var worst: AirQuality? = null
         var worstRank = 0
         for (i in 0 until records.length()) {
             val r = records.getJSONObject(i)
             // Keep today's forecast. A record without a date is kept, since the forecast is for today.
             val date = r.firstString("dateValid", "DateForecast")
-            if (date != null && !date.startsWith(today)) continue
+            if (date != null && !date.startsWith(today.toString())) continue
             val aqi = r.firstInt("aqi", "AQI", "nowcastAQI")?.takeIf { it >= 0 }
             val number = r.firstInt("categoryNumber")?.takeIf { it in 1..6 } ?: aqi?.let { numberOf(it) } ?: continue
             val candidate = AirQuality(
@@ -95,9 +94,9 @@ object AirNowApi {
         else -> 6
     }
 
-    /** The first non-empty text under any of [keys], or null. */
+    /** The first text under any of [keys], or null. */
     private fun JSONObject.firstString(vararg keys: String): String? =
-        keys.firstNotNullOfOrNull { key -> optString(key, "").ifEmpty { null } }
+        keys.firstNotNullOfOrNull { key -> text(key) }
 
     /** The first whole number under any of [keys], or null when none is present. */
     private fun JSONObject.firstInt(vararg keys: String): Int? =

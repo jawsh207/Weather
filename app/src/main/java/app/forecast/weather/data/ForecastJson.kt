@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Turns a [Forecast] into text and back, so the last forecast can be kept on the phone. Missing
@@ -58,6 +59,7 @@ object ForecastJson {
         }.orNull())
         put("notes", JSONArray(f.notes))
         put("fetchedAt", f.fetchedAt.toString())
+        put("zone", f.zone.id)
         put("precipitation", f.precipitation?.let { p ->
             JSONObject().put("liquidInches", p.liquidInches.orNull()).put("snowInches", p.snowInches.orNull())
                 .put("hours", p.hours).put("iceInches", p.iceInches.orNull())
@@ -172,6 +174,7 @@ object ForecastJson {
                     tempF = r.intOrNull("tempF"),
                 )
             } ?: emptyList(),
+            zone = o.stringOrNull("zone")?.let { ZoneId.of(it) } ?: ZoneId.systemDefault(),
         )
     }
 

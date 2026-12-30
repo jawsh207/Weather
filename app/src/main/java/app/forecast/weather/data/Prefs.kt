@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /**
  * The app's settings, kept in its own private preferences file on the phone: the units, the place
  * the user searched for, how often the forecast refreshes in the background, and the phone's last
- * known location, which the background refresh falls back to. Nothing here is sent to any service.
+ * known location, which the background refresh falls back to. It's left out of Android's backups.
  */
 class Prefs(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -52,7 +52,6 @@ class Prefs(context: Context) {
             prefs.edit().putBoolean(KEY_WIDGET_WHITE_ICONS, value).apply()
         }
 
-    /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
     /** Whether the forecast shows its Notes card. Hidden by default; eight taps on the About card in Settings toggle it. */
     var showNotes: Boolean
         get() = prefs.getBoolean(KEY_SHOW_NOTES, false)
@@ -60,6 +59,7 @@ class Prefs(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_NOTES, value).apply()
         }
 
+    /** How often the forecast refreshes in the background, in minutes. Defaults to hourly. */
     var refreshMinutes: Int
         get() = prefs.getInt(KEY_REFRESH, 60).takeIf { it in ForecastRefresh.OPTIONS } ?: 60
         set(value) {

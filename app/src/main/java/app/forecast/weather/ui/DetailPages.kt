@@ -35,6 +35,8 @@ import app.forecast.weather.data.formatVisibility
 import app.forecast.weather.data.formatWind
 import app.forecast.weather.data.pressureTendency
 import app.forecast.weather.data.rainTiming
+import app.forecast.weather.data.timePositions
+import app.forecast.weather.data.chanceToday
 import app.forecast.weather.data.uvCategory
 import app.forecast.weather.ui.components.BackTopBar
 import app.forecast.weather.ui.components.GroupedCard
@@ -43,6 +45,7 @@ import app.forecast.weather.ui.components.SectionLabel
 import app.forecast.weather.ui.components.TrendChart
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -142,6 +145,7 @@ private fun ChartCard(
             modifier = Modifier.padding(top = 8.dp),
             emptyText = emptyText,
             fromZero = fromZero,
+            positions = timePositions(times),
             axisLabel = axisLabel,
         )
         val known = values.filterNotNull()
@@ -400,7 +404,7 @@ private fun ColumnScope.PressureBody(forecast: Forecast, units: Units) {
 @Composable
 private fun ColumnScope.PrecipitationBody(forecast: Forecast, units: Units) {
     val p = forecast.precipitation
-    val todayChance = forecast.daily.firstOrNull()?.precipChance
+    val todayChance = forecast.chanceToday()
     val hours = forecast.hourly.take(24)
     PageHeader(
         "Chance today",
@@ -474,7 +478,7 @@ private fun dayPicker(today: java.time.LocalDate): java.time.LocalDate {
  */
 @Composable
 private fun ColumnScope.SunBody(forecast: Forecast) {
-    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now(forecast.zone)
     val date = dayPicker(today)
     val lat = forecast.place.lat
     val lon = forecast.place.lon
@@ -511,7 +515,7 @@ private fun ColumnScope.SunBody(forecast: Forecast) {
 @Composable
 private fun ColumnScope.MoonBody(forecast: Forecast) {
     val zone = ZoneId.systemDefault()
-    val date = dayPicker(forecast.fetchedAt.atZone(zone).toLocalDate())
+    val date = dayPicker(LocalDate.now(forecast.zone))
     val from = date.atTime(12, 0).atZone(zone).toInstant()
     val moon = Astronomy.moon(from)
     PageHeader("Moon", moon.name, "${moon.illumination}% lit")
@@ -561,14 +565,17 @@ private fun dewPointFeel(f: Int): String = when {
     else -> "The air feels muggy and oppressive."
 }
 
-/** What the AQI category means for people's health, in plain words. */
-private fun healthFor(category: String): String = when (category) {
-    "Good" -> "Air quality is good, and there is little or no risk from it."
-    "Moderate" -> "Air quality is acceptable. Unusually sensitive people may notice minor symptoms."
-    "Unhealthy for sensitive groups" -> "People with heart or lung conditions, older adults and children should limit long outdoor exertion."
-    "Unhealthy" -> "Everyone may start to feel effects. Sensitive groups should avoid long outdoor exertion."
-    "Very unhealthy" -> "Everyone may feel more serious effects. Avoid outdoor exertion."
-    "Hazardous" -> "Everyone should avoid outdoor exertion and stay indoors where possible."
+/**
+ * What the AQI category means for people's health, in plain words. Capitals don't matter: AirNow
+ * writes "Unhealthy for Sensitive Groups".
+ */
+private fun healthFor(category: String): String = when (category.lowercase(Locale.ROOT)) {
+    "good" -> "Air quality is good, and there is little or no risk from it."
+    "moderate" -> "Air quality is acceptable. Unusually sensitive people may notice minor symptoms."
+    "unhealthy for sensitive groups" -> "People with heart or lung conditions, older adults and children should limit long outdoor exertion."
+    "unhealthy" -> "Everyone may start to feel effects. Sensitive groups should avoid long outdoor exertion."
+    "very unhealthy" -> "Everyone may feel more serious effects. Avoid outdoor exertion."
+    "hazardous" -> "Everyone should avoid outdoor exertion and stay indoors where possible."
     else -> "Check the AirNow guidance for your area."
 }
 

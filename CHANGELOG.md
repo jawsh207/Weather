@@ -2,6 +2,32 @@
 
 What's new in each release of Weather. The newest is at the top.
 
+## 0.1.14
+
+Forecast
+- The "last 24 hours" charts show the right times. Station readings were shown in UTC, hours ahead of the clock. Points on every chart are now spaced by their time.
+- When the nearest station sends no temperature, the next nearest station or the forecast fills it in, instead of "--". A station's reading more than three hours old is no longer shown as current.
+- Hours that have passed and alerts that have ended are dropped, even when the forecast couldn't be refreshed.
+- Rain already falling counts toward the next 24 hours' total.
+- For a searched place in another time zone, the feels-like temperature, gusts, cloud cover and visibility match the right hour.
+- Alerts no longer say "What to do: null", and they show when they end if the weather service gives an expiry instead.
+- The health advice for air quality that's unhealthy for sensitive groups, or worse, always shows.
+- A slow search can't replace the results of a newer one, and a background refresh can't bring back the place you just switched from.
+
+Battery and speed
+- The animated sky draws fewer frames, and rests while a details sheet is open.
+- A refresh makes about half as many requests. Opening the app or turning the phone doesn't reload a forecast that's only minutes old, and coming back after a while does.
+- A failed background refresh tries again only a few times, and only when that could help.
+- A recent position is used again instead of asking for a new one, and a stalled network lookup no longer keeps GPS from trying.
+- Refreshing no longer holds up the screen.
+
+Widgets and wallpaper
+- Widgets move on to the next hour even when the forecast refreshes less often than that.
+- Wind, fog, haze and ice on the live wallpaper are as strong as in the app. The wallpaper repaints only when the sky has changed.
+
+Privacy
+- Settings and your last location are left out of Android's backups.
+
 ## 0.1.13
 
 Widgets

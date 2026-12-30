@@ -15,8 +15,10 @@ The app keeps its settings, the place you searched for, and the last forecast it
 The forecast is saved to a file in the app's private storage, so the app shows it straight away when
 it opens, and a background refresh replaces it. The background refresh runs through WorkManager
 about once an hour (Settings can change this). It uses the searched place. Without one, it reads the
-phone's current location each time and saves it; if the location can't be read in the background (the
-background location is off unless you allow it in Settings), it uses the last saved location. When you search for a
+phone's current location each time and saves it; when background location isn't allowed (it's off unless
+you allow it in Settings), it uses the last saved location. A refresh that fails for a passing reason is
+tried again up to three times, then waits for the next one. Opening the app loads a new forecast only when
+the one on screen is more than 15 minutes old or may be for somewhere else. When you search for a
 place, the forecast follows that place rather than your location until you choose your own location
 again, with the location button on the forecast or in Settings. The searched place is forgotten only
 once the forecast for your location has loaded.
@@ -42,13 +44,15 @@ once the forecast for your location has loaded.
 | App icon | An adaptive icon: an orange-to-blue fade behind a sun, a rain cloud and wind, plus a one-colour version for themed icons. The artwork sits inside the safe circle so every launcher shape shows all of it | `res/mipmap-anydpi/ic_launcher.xml`, `res/drawable/ic_launcher_background.xml`, `res/drawable-nodpi/ic_launcher_*.png` |
 | Detail sheet | The bottom sheet shown when an alert, an hour or a day is tapped. A day's sheet includes the weather service's full wording and the wind for the day and night. An hour's sheet adds its feels-like temperature, cloud cover, humidity, dew point, wind direction and gusts | `ui/components/DetailSheet.kt` |
 | Detail pages | Full-screen pages for temperature (opened by tapping the big temperature), wind, air quality, visibility, the sun, the moon, UV, humidity, pressure and precipitation, opened from their cards | `ui/DetailPages.kt` |
-| Trend chart and scales | The labelled line chart on the detail pages, and the scale tables | `ui/components/TrendChart.kt` |
+| Trend chart and scales | The labelled line chart on the detail pages, with its points spaced by time, and the scale tables | `ui/components/TrendChart.kt` |
 | Precipitation | Rain and snow for the next 24 hours, from the National Weather Service grid data | `data/NwsApi.kt`, `ui/WeatherScreen.kt` |
 | Pressure trend and rain timing | Which way the station's pressure moved over the last three hours and the weather that tends to follow, on the pressure card and page; and a line on when rain is likely in the next 24 hours, on the precipitation card and page | `data/Outlook.kt` |
 | Sun and moon | Sunrise, sunset, first and last light, the golden hour, solar noon and how high the sun gets, day length and how it changed since the day before, the moon's phase, and the dates of the next full and new moon, worked out on the phone from the place and date, on separate sun and moon pages. Sunrise and sunset also decide whether each forecast hour shows the sun or the moon, since the weather service marks day and night on a fixed clock | `data/Astronomy.kt`, `data/NwsApi.kt` |
-| Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt` |
-| Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night: each sky type has its own colours and motif, such as racing clouds and wind streaks for windy, ice pellets for sleet, hailstones and lightning for hail, and warm bands for haze. Cards are see-through over it. Whether it's day or night is worked out once for the sky, the text on it and the "Now" hour, and checked again whenever the app comes back to the screen and once a minute while it's open, so it turns to night at sunset like the wallpaper. Coming back to the app also shows any newer forecast the background refresh saved | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
-| Live wallpaper | A still picture of the saved sky for the home screen, the same skies as the forecast screen, repainted every ten minutes. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |
+| Background refresh | Refreshes the saved forecast on a schedule (hourly by default) through WorkManager. When that's less often than hourly, the widgets are still redrawn each hour from the saved forecast | `data/ForecastRefresh.kt`, `data/RefreshWorker.kt`, `widget/WidgetRefresh.kt` |
+| Dropping what's over | A saved forecast can be hours old, so the screen and the widgets leave out hours and days that have passed and alerts that have ended | `data/Models.kt` |
+| Answers kept between refreshes | The place's forecast grid (for a day), its nearest stations and the day's UV peak, so each refresh asks for less | `data/PlaceCache.kt` |
+| Sky behind the forecast | The animated sky behind the whole forecast screen, by sky type and day or night: each sky type has its own colours and motif, such as racing clouds and wind streaks for windy, ice pellets for sleet, hailstones and lightning for hail, and warm bands for haze. It's drawn only as often as its motion needs, and rests while a details sheet is open. Cards are see-through over it. Whether it's day or night is worked out once for the sky, the text on it and the "Now" hour, and checked again whenever the app comes back to the screen and once a minute while it's open, so it turns to night at sunset like the wallpaper. Coming back to the app also shows any newer forecast the background refresh saved | `ui/components/WeatherBackdrop.kt`, `data/Backdrop.kt` |
+| Live wallpaper | A still picture of the saved sky for the home screen, the same skies as the forecast screen, checked every ten minutes and repainted when the sky has changed. Set from Settings | `wallpaper/ForecastWallpaperService.kt`, `res/xml/forecast_wallpaper.xml` |
 
 ## Where the data comes from
 
@@ -56,13 +60,13 @@ once the forecast for your location has loaded.
 | --- | --- | --- |
 | Forecast for the next 7 days with its full day and night wording, the grid, the city and state | National Weather Service | `data/NwsApi.kt` |
 | Rain, snow and ice totals, the low, sky and chance of rain for nights the period list doesn't reach, and each hour's wind gusts, feels-like temperature, cloud cover, chance of thunder and visibility | National Weather Service grid data, downloaded once per refresh | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
-| Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. When the station gives no condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
+| Current temperature, condition, humidity, dew point, wind, gusts, pressure and visibility | Nearest National Weather Service station. A station with no recent temperature is passed over for the next nearest. When there's still no temperature or condition, it comes from this hour's forecast | `data/NwsApi.kt`, `data/WeatherRepository.kt` |
 | Visibility, humidity, pressure and temperature for the last 24 hours, and rain in the last 1, 3 and 6 hours | Nearest National Weather Service station | `data/NwsApi.kt` |
 | Active warnings and watches, with how urgent and how certain they are, what to do, the areas covered, and when they start and end | National Weather Service | `data/NwsApi.kt` |
 | Today's UV index peak | EPA, by city and state | `data/EpaUvApi.kt` |
 | Air quality forecast | EPA AirNow forecast for the area today, through the weather relay, which holds the AirNow key | `data/AirNowApi.kt` |
 | County name and address search | U.S. Census Bureau geocoder | `data/CensusApi.kt` |
-| The phone's position | The phone's own location manager | `data/DeviceLocation.kt` |
+| The phone's position | The phone's own location manager. A position that's only minutes old is used again | `data/DeviceLocation.kt` |
 
 Units are applied only when text is made for the screen, so the services' own units (°F, mph,
 inches, miles) are kept as they arrive: `data/Units.kt`.
@@ -91,7 +95,7 @@ wind direction.
 | Coarse and fine location | Finding the phone's position for the forecast |
 | Background location (optional) | Refreshing the forecast from where you are while the app is closed. Allowed from Settings |
 
-The position is used to ask for the forecast. For air quality, it goes to the weather relay rounded to about 11 km. The app keeps the phone's last known location for the background refresh, at full precision.
+The position is used to ask for the forecast. For air quality, it goes to the weather relay rounded to about 11 km. The app keeps the phone's last known location for the background refresh, at full precision. It's left out of Android's backups.
 
 ## Settings
 

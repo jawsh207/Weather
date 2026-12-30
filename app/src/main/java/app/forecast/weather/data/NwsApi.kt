@@ -2,6 +2,7 @@ package app.forecast.weather.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -14,8 +15,9 @@ import kotlin.math.roundToInt
 /**
  * The National Weather Service's public API (api.weather.gov): the forecast for a point, the
  * current conditions at the nearest station, and active alerts. It needs no key; the User-Agent
- * from [Http] is all it asks for. Times in its answers are already in the place's own time zone,
- * so the first 19 characters of each timestamp are read as a local time with no offset.
+ * from [Http] is all it asks for. Forecast times come in the place's own time zone, so the first 19
+ * characters are read as a local time with no offset. Station readings and grid data come in UTC,
+ * so those are converted to the place's zone.
  */
 object NwsApi {
     private const val BASE = "https://api.weather.gov"
@@ -23,7 +25,7 @@ object NwsApi {
 
     /**
      * Where the NWS forecasts a point: the URLs for its daily and hourly forecasts, the station
-     * list for current conditions, and the city and state the NWS names for it.
+     * list for current conditions, the city and state the NWS names for it, and its time [zone].
      */
     class Grid(
         val forecastUrl: String,
@@ -32,9 +34,10 @@ object NwsApi {
         val city: String?,
         val state: String?,
         val gridDataUrl: String? = null,
+        val zone: ZoneId? = null,
     )
 
-    /** Looks up the NWS grid for a coordinate. Call once per place and keep the result. */
+    /** Looks up the NWS grid for a coordinate. [PlaceCache] keeps the result, so it's asked once a day per place. */
     fun grid(lat: Double, lon: Double): Grid {
         val props = JSONObject(Http.get("$BASE/points/${coord(lat)},${coord(lon)}", GEO_JSON))
             .getJSONObject("properties")
@@ -42,19 +45,20 @@ object NwsApi {
         return Grid(
             forecastUrl = props.getString("forecast"),
             hourlyUrl = props.getString("forecastHourly"),
-            stationsUrl = props.optString("observationStations").ifEmpty { null },
-            city = rel?.optString("city")?.ifEmpty { null },
-            state = rel?.optString("state")?.ifEmpty { null },
-            gridDataUrl = props.optString("forecastGridData").ifEmpty { null },
+            stationsUrl = props.text("observationStations"),
+            city = rel?.text("city"),
+            state = rel?.text("state"),
+            gridDataUrl = props.text("forecastGridData"),
+            zone = props.text("timeZone")?.let { runCatching { ZoneId.of(it) }.getOrNull() },
         )
     }
 
     /**
      * The overnight low for each date that the grid data gives, in °F. Grid data runs further
      * ahead than the period list, so it fills a night the list doesn't reach. Only values that
-     * start in the evening count as a night's low; a morning value is the day's, not the night's.
+     * start in the evening in [zone] count as a night's low; a morning value is the day's, not the night's.
      */
-    fun parseGridMinimums(props: JSONObject): Map<LocalDate, Int> {
+    fun parseGridMinimums(props: JSONObject, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, Int> {
         val layer = props.optJSONObject("minTemperature") ?: return emptyMap()
         val values = layer.optJSONArray("values") ?: return emptyMap()
         val fahrenheit = layer.optString("uom").endsWith("degF")
@@ -63,7 +67,7 @@ object NwsApi {
             val v = values.getJSONObject(i)
             if (v.isNull("value")) continue
             val start = OffsetDateTime.parse(v.getString("validTime").substringBefore('/'))
-                .atZoneSameInstant(ZoneId.systemDefault())
+                .atZoneSameInstant(zone)
             if (start.hour < 12) continue
             val value = v.getDouble("value")
             lows.putIfAbsent(start.toLocalDate(), if (fahrenheit) Math.round(value).toInt() else celsiusToF(value))
@@ -148,7 +152,7 @@ object NwsApi {
             val words = v.optJSONArray("value")?.let(::weatherWords) ?: return@mapNotNull null
             val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
             val start = Instant.from(OffsetDateTime.parse(startText))
-            Triple(start, start.plus(java.time.Duration.parse(length)), words)
+            Triple(start, start.plus(Duration.parse(length)), words)
         }
     }
 
@@ -231,13 +235,14 @@ object NwsApi {
             if (v.isNull("value")) return@mapNotNull null
             val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
             val start = Instant.from(OffsetDateTime.parse(startText))
-            Triple(start, start.plus(java.time.Duration.parse(length)), convert(v.getDouble("value"), unit))
+            Triple(start, start.plus(Duration.parse(length)), convert(v.getDouble("value"), unit))
         }
     }
 
     /**
-     * Adds up the rain, snow and ice layers of grid data that start inside the window from [from] for
-     * [hours] hours, and returns the totals in inches. Each layer names its own unit: millimetres
+     * Adds up the rain, snow and ice in the grid data for the [hours] hours after [from], and returns
+     * the totals in inches. An amount can cover several hours; one that only partly falls in that time
+     * counts for the share that does, so rain falling now is included. Each layer names its own unit: millimetres
      * are converted, inches are used as they are, and millimetres are assumed when no unit is given.
      * A layer missing from the data gives null for that amount, and an empty layer gives 0.
      */
@@ -251,8 +256,11 @@ object NwsApi {
             for (i in 0 until values.length()) {
                 val v = values.getJSONObject(i)
                 if (v.isNull("value")) continue
-                val start = Instant.from(OffsetDateTime.parse(v.getString("validTime").substringBefore('/')))
-                if (start >= from && start < end) inches += v.getDouble("value") * toInches
+                val (startText, length) = v.getString("validTime").split('/').let { it[0] to it.getOrElse(1) { "PT1H" } }
+                val start = Instant.from(OffsetDateTime.parse(startText))
+                val seconds = Duration.parse(length).seconds
+                val inside = Duration.between(maxOf(start, from), minOf(start.plusSeconds(seconds), end)).seconds
+                if (seconds > 0 && inside > 0) inches += v.getDouble("value") * toInches * inside / seconds
             }
             return inches
         }
@@ -267,28 +275,45 @@ object NwsApi {
     /** Millimetres in one inch. */
     private const val MM_PER_INCH = 25.4
 
+    /** The addresses of the stations listed at [stationsUrl], nearest first. */
+    fun stations(stationsUrl: String): List<String> {
+        val list = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations") ?: return emptyList()
+        return List(list.length()) { list.getString(it) }
+    }
+
     /**
-     * Current conditions at the station nearest the point (the first one the NWS lists). Returns
-     * null when there's no station or it has no recent reading; the caller then uses the first
-     * hour of the forecast instead.
+     * What the station at [station] reported over the [hours] hours before [now]. One request gives
+     * both the current conditions ([latestReading]) and the charts ([parseStationHistory]).
      */
-    fun currentObservation(stationsUrl: String): Current? {
-        val stations = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations")
-        if (stations == null || stations.length() == 0) return null
-        val props = JSONObject(Http.get(stations.getString(0) + "/observations/latest", GEO_JSON))
-            .getJSONObject("properties")
-        val tempC = number(props, "temperature")
-        val text = props.optString("textDescription")
-        // The reading's own time decides day or night, since the observation has no flag for it.
-        val hour = localTime(props.getString("timestamp")).hour
+    fun observations(station: String, now: Instant, hours: Int = 24): JSONArray {
+        val since = now.minusSeconds(hours * 3600L).truncatedTo(ChronoUnit.SECONDS)
+        return JSONObject(Http.get("$station/observations?start=$since", GEO_JSON)).optJSONArray("features") ?: JSONArray()
+    }
+
+    /**
+     * The current conditions from a station's [features]: the newest reading that has a temperature,
+     * or simply the newest when none does. Stations send readings between the hourly ones that leave
+     * values out. Null when the station has said nothing for [READING_AGE], so an old reading isn't
+     * shown as now; the caller then uses the first hour of the forecast instead.
+     */
+    fun latestReading(features: JSONArray, now: Instant, zone: ZoneId = ZoneId.systemDefault()): Current? {
+        val recent = (0 until features.length())
+            .map { features.getJSONObject(it).getJSONObject("properties") }
+            .mapNotNull { p -> instantOrNull(p.text("timestamp"))?.let { it to p } }
+            .filter { (time, _) -> time > now.minus(READING_AGE) }
+            .sortedByDescending { it.first }
+        val (time, props) = recent.firstOrNull { (_, p) -> number(p, "temperature") != null } ?: recent.firstOrNull() ?: return null
+        val text = props.text("textDescription") ?: ""
+        val windMph = number(props, "windSpeed")?.let { kmhToMph(it) }
         return Current(
-            tempF = tempC?.let { celsiusToF(it) },
+            tempF = number(props, "temperature")?.let { celsiusToF(it) },
             // Many automated stations leave the description empty; the caller then takes the
             // condition from the forecast for this hour, so it's left empty here.
             condition = text,
-            kind = kindOf(text, isDaytime = hour in 6..19, windMph = number(props, "windSpeed")?.let { kmhToMph(it) }),
+            // The reading's own time decides day or night, since the observation has no flag for it.
+            kind = kindOf(text, isDaytime = time.atZone(zone).hour in 6..19, windMph = windMph),
             humidity = number(props, "relativeHumidity")?.let { Math.round(it).toInt() },
-            windMph = number(props, "windSpeed")?.let { kmhToMph(it) },
+            windMph = windMph,
             windDirection = number(props, "windDirection")?.let { compassPoint(it) },
             pressureInHg = number(props, "barometricPressure")?.let { pascalToInHg(it) },
             visibilityMiles = number(props, "visibility")?.let { metersToMiles(it) },
@@ -303,36 +328,26 @@ object NwsApi {
         )
     }
 
-    /**
-     * Observations from the nearest station over the last [hours] hours, oldest first. Empty when
-     * there's no station. A failed request throws, and the caller decides what to show.
-     */
-    fun stationHistory(stationsUrl: String, now: Instant, hours: Int = 24): List<StationReading> {
-        val stations = JSONObject(Http.get(stationsUrl, GEO_JSON)).optJSONArray("observationStations")
-        if (stations == null || stations.length() == 0) return emptyList()
-        val since = now.minusSeconds(hours * 3600L).truncatedTo(ChronoUnit.SECONDS)
-        val features = JSONObject(Http.get("${stations.getString(0)}/observations?start=$since", GEO_JSON))
-            .optJSONArray("features") ?: return emptyList()
-        return parseStationHistory(features)
-    }
+    /** How old a station's reading can be and still count as the current conditions. */
+    private val READING_AGE: Duration = Duration.ofHours(3)
 
     /**
-     * Reads observation features into readings, oldest first. Visibility is converted from metres to
-     * miles, pressure from pascals to inches of mercury and temperature from °C to °F, as in
-     * [currentObservation]. A value the
-     * station left out stays null.
+     * Reads observation features into readings, oldest first, with their times in [zone]. Visibility is
+     * converted from metres to miles, pressure from pascals to inches of mercury and temperature from
+     * °C to °F, as in [latestReading]. A value the station left out stays null.
      */
-    fun parseStationHistory(features: JSONArray): List<StationReading> =
-        (0 until features.length()).map { i ->
+    fun parseStationHistory(features: JSONArray, zone: ZoneId = ZoneId.systemDefault()): List<StationReading> =
+        (0 until features.length()).mapNotNull { i ->
             val p = features.getJSONObject(i).getJSONObject("properties")
-            StationReading(
-                time = localTime(p.getString("timestamp")),
+            val time = instantOrNull(p.text("timestamp")) ?: return@mapNotNull null
+            time to StationReading(
+                time = LocalDateTime.ofInstant(time, zone),
                 visibilityMiles = number(p, "visibility")?.let { metersToMiles(it) },
                 humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
                 pressureInHg = number(p, "barometricPressure")?.let { pascalToInHg(it) },
                 tempF = number(p, "temperature")?.let { celsiusToF(it) },
             )
-        }.sortedBy { it.time }
+        }.sortedBy { it.first }.map { it.second }
 
     /** Active alerts (warnings, watches and advisories) for a point. */
     fun alerts(lat: Double, lon: Double): List<Alert> {
@@ -341,16 +356,16 @@ object NwsApi {
         return (0 until features.length()).map { i ->
             val p = features.getJSONObject(i).getJSONObject("properties")
             Alert(
-                event = p.optString("event", "Weather alert"),
-                headline = p.optString("headline").ifEmpty { null },
-                severity = p.optString("severity").ifEmpty { null },
-                description = p.optString("description").ifEmpty { null },
-                instruction = p.optString("instruction").ifEmpty { null },
-                area = p.optString("areaDesc").ifEmpty { null },
-                ends = instantOrNull(p.optString("ends").ifEmpty { null } ?: p.optString("expires")),
-                urgency = p.optString("urgency").ifEmpty { null }?.takeIf { it != "Unknown" },
-                certainty = p.optString("certainty").ifEmpty { null }?.takeIf { it != "Unknown" },
-                onset = instantOrNull(p.optString("onset")),
+                event = p.text("event") ?: "Weather alert",
+                headline = p.text("headline"),
+                severity = p.text("severity"),
+                description = p.text("description"),
+                instruction = p.text("instruction"),
+                area = p.text("areaDesc"),
+                ends = instantOrNull(p.text("ends") ?: p.text("expires")),
+                urgency = p.text("urgency")?.takeIf { it != "Unknown" },
+                certainty = p.text("certainty")?.takeIf { it != "Unknown" },
+                onset = instantOrNull(p.text("onset")),
             )
         }
     }
@@ -373,12 +388,12 @@ object NwsApi {
                     low = night?.let { tempF(it) },
                     precipChance = precipChance(p) ?: night?.let { precipChance(it) },
                     kind = kindOf(p.getString("shortForecast"), isDaytime = true, windMph = windRange(p)?.highMph),
-                    dayText = p.optString("detailedForecast").ifEmpty { null },
-                    nightText = night?.optString("detailedForecast")?.ifEmpty { null },
+                    dayText = p.text("detailedForecast"),
+                    nightText = night?.text("detailedForecast"),
                     dayWind = windRange(p),
                     nightWind = night?.let { windRange(it) },
-                    dayCondition = p.optString("shortForecast").ifEmpty { null },
-                    nightCondition = night?.optString("shortForecast")?.ifEmpty { null },
+                    dayCondition = p.text("shortForecast"),
+                    nightCondition = night?.text("shortForecast"),
                     nightKind = night?.let { kindOf(it.getString("shortForecast"), isDaytime = false, windMph = windRange(it)?.highMph) },
                     dayChance = precipChance(p),
                     nightChance = night?.let { precipChance(it) },
@@ -391,9 +406,9 @@ object NwsApi {
                     low = tempF(p),
                     precipChance = precipChance(p),
                     kind = kindOf(p.getString("shortForecast"), isDaytime = false, windMph = windRange(p)?.highMph),
-                    nightText = p.optString("detailedForecast").ifEmpty { null },
+                    nightText = p.text("detailedForecast"),
                     nightWind = windRange(p),
-                    nightCondition = p.optString("shortForecast").ifEmpty { null },
+                    nightCondition = p.text("shortForecast"),
                     nightKind = kindOf(p.getString("shortForecast"), isDaytime = false, windMph = windRange(p)?.highMph),
                     nightChance = precipChance(p),
                 )
@@ -414,17 +429,17 @@ object NwsApi {
         return (0 until count).map { i ->
             val p = periods.getJSONObject(i)
             val start = p.getString("startTime")
-            val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"), windFromText(p.optString("windSpeed")))
+            val kind = kindOf(p.getString("shortForecast"), p.getBoolean("isDaytime"), windFromText((p.text("windSpeed") ?: "")))
             Hour(
                 time = localTime(start),
                 tempF = tempF(p),
                 precipChance = precipChance(p),
                 kind = if (lat == null || lon == null) kind else isSunUp(start, lat, lon, minutesIn = 30)?.let { kindAt(kind, it) } ?: kind,
-                windMph = windFromText(p.optString("windSpeed")),
-                windDirection = p.optString("windDirection").ifEmpty { null },
+                windMph = windFromText((p.text("windSpeed") ?: "")),
+                windDirection = p.text("windDirection"),
                 humidity = number(p, "relativeHumidity")?.let { Math.round(it).toInt() },
                 dewPointF = number(p, "dewpoint")?.let { celsiusToF(it) },
-                condition = p.optString("shortForecast").ifEmpty { null },
+                condition = p.text("shortForecast"),
             )
         }
     }
@@ -481,9 +496,9 @@ object NwsApi {
      * Null when the phrase has no number.
      */
     private fun windRange(p: JSONObject): WindRange? {
-        val speeds = Regex("""\d+""").findAll(p.optString("windSpeed")).map { it.value.toInt() }.toList()
+        val speeds = Regex("""\d+""").findAll((p.text("windSpeed") ?: "")).map { it.value.toInt() }.toList()
         if (speeds.isEmpty()) return null
-        return WindRange(p.optString("windDirection").ifEmpty { null }, speeds.min(), speeds.max())
+        return WindRange(p.text("windDirection"), speeds.min(), speeds.max())
     }
 
     /** The highest mph figure in a wind phrase such as "5 to 10 mph". */
@@ -500,7 +515,7 @@ object NwsApi {
         return if (obj.isNull("value")) null else obj.getDouble("value")
     }
 
-    /** Reads an NWS timestamp as the local time at the place, ignoring its offset. */
+    /** Reads a forecast's timestamp, which is in the place's own zone, as the local time there. Not for station readings, which are in UTC. */
     private fun localTime(stamp: String): LocalDateTime = LocalDateTime.parse(stamp.substring(0, 19))
 
     /** Coordinates as the NWS wants them: at most four decimal places. */

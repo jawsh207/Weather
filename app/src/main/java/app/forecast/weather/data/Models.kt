@@ -3,6 +3,8 @@ package app.forecast.weather.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * The plain data the screens show: one [Forecast] holds everything for one place, built from
@@ -142,7 +144,6 @@ data class Alert(
     val onset: Instant? = null,
 )
 
-/** Air quality from AirNow: the worst pollutant's index, its category and where it was measured. */
 /** Today's air quality for the area. [aqi] is null when AirNow gives only a category. */
 data class AirQuality(val aqi: Int?, val category: String, val pollutant: String?, val reportingArea: String?)
 
@@ -182,7 +183,41 @@ data class Forecast(
     val precipitation: Precipitation? = null,
     /** Station observations for the last 24 hours, oldest first. Empty when the station gave none. */
     val stationHistory: List<StationReading> = emptyList(),
+    /** The place's time zone. The hours and the station readings are in it. The phone's own in forecasts saved before it was kept. */
+    val zone: ZoneId = ZoneId.systemDefault(),
 )
+
+/** How many hours the forecast screen shows. More are saved, so an older forecast can still fill it. */
+private const val HOURS_SHOWN = 24
+
+/** The hours of this list that haven't ended by [now], for a place in [zone]. */
+fun List<Hour>.from(now: Instant, zone: ZoneId): List<Hour> {
+    val hour = LocalDateTime.ofInstant(now, zone).truncatedTo(ChronoUnit.HOURS)
+    return filterNot { it.time.isBefore(hour) }
+}
+
+/**
+ * This forecast without what's over by [now]: hours and days that have passed and alerts that have
+ * ended. A saved forecast can be hours old when it's drawn, and without this its first hour would
+ * be shown as now.
+ */
+fun Forecast.upcoming(now: Instant = Instant.now()): Forecast {
+    val today = now.atZone(zone).toLocalDate()
+    return copy(
+        hourly = hourly.from(now, zone).take(HOURS_SHOWN),
+        daily = daily.filterNot { it.date.isBefore(today) },
+        alerts = alerts.filter { it.ends == null || it.ends.isAfter(now) },
+    )
+}
+
+/**
+ * The highest chance of rain for the first day in the list, as a percentage. After midnight that day
+ * has two entries, the rest of the night and the day itself, and both count.
+ */
+fun Forecast.chanceToday(): Int? {
+    val today = daily.firstOrNull()?.date ?: return null
+    return daily.filter { it.date == today }.mapNotNull { it.precipChance }.maxOrNull()
+}
 
 /**
  * The days the daily list shows on [today]. Days that have ended are dropped: a night period that

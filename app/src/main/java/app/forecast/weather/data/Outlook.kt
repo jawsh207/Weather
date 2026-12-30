@@ -1,6 +1,7 @@
 package app.forecast.weather.data
 
 import java.time.Duration
+import java.time.LocalDateTime
 import kotlin.math.abs
 
 /**
@@ -96,4 +97,18 @@ fun rainTiming(hours: List<Hour>): String? {
 private fun hourOfDay(hour: Int): String {
     val twelve = if (hour % 12 == 0) 12 else hour % 12
     return "$twelve ${if (hour < 12) "AM" else "PM"}"
+}
+
+/**
+ * Where each of [times] falls between the first and the last, from 0 to 1, for placing points along a
+ * chart. Station readings come at uneven times, so spacing them evenly would stretch some hours and
+ * squeeze others. Evenly spaced when the times are all the same.
+ */
+fun timePositions(times: List<LocalDateTime>): List<Float> {
+    if (times.size < 2) return times.map { 0f }
+    val whole = Duration.between(times.first(), times.last()).toMinutes()
+    return times.mapIndexed { i, time ->
+        if (whole <= 0) i / (times.size - 1f)
+        else (Duration.between(times.first(), time).toMinutes().toFloat() / whole).coerceIn(0f, 1f)
+    }
 }

@@ -66,7 +66,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -113,6 +113,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import app.forecast.weather.data.backdropFor
+import app.forecast.weather.data.chanceToday
+import app.forecast.weather.data.upcoming
 import app.forecast.weather.data.dailyList
 import app.forecast.weather.data.isDaylight
 import app.forecast.weather.data.onSkyText
@@ -152,7 +154,7 @@ fun WeatherScreen(
         LocalContentColor provides MaterialTheme.colorScheme.onBackground,
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val forecast = (state as? UiState.Ready)?.forecast
+        val forecast = rememberUpcoming((state as? UiState.Ready)?.forecast)
         val skyShown = forecast != null && page == null
         // Worked out once here and handed down, so the sky, the text on it and the "Now" hour
         // always agree on whether it's day or night.
@@ -160,7 +162,8 @@ fun WeatherScreen(
         val sky = forecast?.let { backdropFor(it.current.kind, isDay) }
         val skyText = sky?.let { Color(onSkyText(it)) }
         if (skyShown && sky != null) {
-            WeatherBackdrop(sky, Modifier.fillMaxSize())
+            // The sheet covers most of the sky, so the sky rests while it's open.
+            WeatherBackdrop(sky, Modifier.fillMaxSize(), moving = detail == null)
         }
         // The status bar icons follow the sky: light icons on a dark sky, dark icons on a light one.
         // Without a sky they follow the phone's theme.
@@ -192,12 +195,12 @@ fun WeatherScreen(
                         onGrant,
                     )
                     is UiState.Failed -> Message(state.message, "Try again", onRefresh)
-                    is UiState.Ready -> {
+                    is UiState.Ready -> if (forecast != null) {
                         val open = page
                         if (open != null) {
-                            DetailPageView(open, state.forecast, units) { page = null }
+                            DetailPageView(open, forecast, units) { page = null }
                         } else {
-                            ForecastContent(state.forecast, isDay, units, refreshing, onRefresh, followingDevice, onUseLocation, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
+                            ForecastContent(forecast, isDay, units, refreshing, onRefresh, followingDevice, onUseLocation, listState, showNotes, onDetail = { detail = it }, onPage = { page = it })
                         }
                     }
                 }
@@ -261,7 +264,7 @@ private fun ForecastContent(
         items(forecast.alerts) { alert -> AlertCard(alert, onDetail) }
         item { HourlyCard(listOfNotNull(nowHour(forecast, isDay)) + forecast.hourly.drop(1), units, onDetail) }
         item { PrecipitationCard(forecast, units, onPage) }
-        item { DailyCard(forecast.daily, units, onDetail) }
+        item { DailyCard(forecast.daily, LocalDate.now(forecast.zone), units, onDetail) }
         item { DetailGrid(forecast, units, onDetail, onPage) }
         if (showNotes && forecast.notes.isNotEmpty()) {
             item { NotesCard(forecast.notes) }
@@ -318,7 +321,7 @@ private fun Header(
                 Icons.Rounded.Refresh,
                 contentDescription = if (refreshing) "Refreshing" else "Refresh",
                 tint = text,
-                modifier = Modifier.rotate(turn.value),
+                modifier = Modifier.graphicsLayer { rotationZ = turn.value },
             )
         }
     }
@@ -493,7 +496,7 @@ private fun HourItem(hour: Hour, units: Units, isNow: Boolean, onClick: () -> Un
 @Composable
 private fun PrecipitationCard(forecast: Forecast, units: Units, onPage: (DetailPageKind) -> Unit) {
     val p = forecast.precipitation
-    val todayChance = forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"
+    val todayChance = forecast.chanceToday()?.let { "$it%" } ?: "--"
     GroupedCard(onClick = { onPage(DetailPageKind.Precipitation) }) {
         SectionLabel("Precipitation")
         rainTiming(forecast.hourly.take(24))?.let {
@@ -521,13 +524,13 @@ private fun PrecipRow(label: String, value: String) {
 /**
  * The daily list: seven days, or six in the evening when the seventh night has no forecast yet
  * (see [dailyList]). Each day takes two lines, the day's sky and high above the night's sky and low,
- * each with its own wording and chance of rain.
+ * each with its own wording and chance of rain. [today] is the date at the place.
  */
 @Composable
-private fun DailyCard(days: List<Day>, units: Units, onDetail: (Detail) -> Unit) {
+private fun DailyCard(days: List<Day>, today: LocalDate, units: Units, onDetail: (Detail) -> Unit) {
     GroupedCard {
         SectionLabel("Daily forecast")
-        val shown = dailyList(days, LocalDate.now())
+        val shown = dailyList(days, today)
         shown.forEachIndexed { index, day ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val label = day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
@@ -669,7 +672,7 @@ private class Tile(
 private fun DetailGrid(forecast: Forecast, units: Units, onDetail: (Detail) -> Unit, onPage: (DetailPageKind) -> Unit) {
     val c = forecast.current
     val air = forecast.airQuality
-    val today = forecast.fetchedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now(forecast.zone)
     val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
     val moon = Astronomy.moon(forecast.fetchedAt)
     val uv = forecast.uvToday
@@ -860,8 +863,28 @@ private const val REFRESH_TURN_MS = 900
 /** How long the refresh arrow takes to finish its turn once the refresh is done. */
 private const val REFRESH_SETTLE_MS = 400
 
-/** How often the forecast screen checks whether the sun has risen or set while it's open. */
+/** How often the forecast screen checks whether an hour has passed or the sun has risen or set while it's open. */
 private const val DAYLIGHT_CHECK_MS = 60_000L
+
+/**
+ * [forecast] without what's over (see [upcoming]), kept current while the screen is showing: checked
+ * when the app comes back to the screen and once a minute, so the hourly list moves on with the
+ * clock. Only changes when something has passed, so the screen isn't redrawn every minute.
+ */
+@Composable
+private fun rememberUpcoming(forecast: Forecast?): Forecast? {
+    var current by remember(forecast) { mutableStateOf(forecast?.upcoming()) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val started = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    LaunchedEffect(forecast, started) {
+        if (forecast == null || !started) return@LaunchedEffect
+        while (true) {
+            current = forecast.upcoming()
+            delay(DAYLIGHT_CHECK_MS)
+        }
+    }
+    return current
+}
 
 /**
  * Whether the sun is up at the place of [forecast], kept current while the screen is showing.

@@ -44,6 +44,8 @@ import app.forecast.weather.data.ForecastStore
 import app.forecast.weather.data.Prefs
 import app.forecast.weather.data.currentKind
 import app.forecast.weather.data.WeatherKind
+import app.forecast.weather.data.chanceToday
+import app.forecast.weather.data.upcoming
 import app.forecast.weather.data.formatTemp
 import app.forecast.weather.ui.components.colourArtwork
 import app.forecast.weather.ui.components.monoArtwork
@@ -75,14 +77,14 @@ object WidgetData {
 }
 
 /**
- * The settings and the saved forecast for a widget. The forecast is read from storage again
- * whenever [WidgetData.changed] is called; the settings are read fresh on every redraw.
+ * The settings and the saved forecast for a widget, without the hours and days that have passed. The
+ * forecast is read again whenever [WidgetData.changed] is called; the settings are read fresh on every redraw.
  */
 @Composable
 private fun widgetData(context: Context): Pair<Prefs, Forecast?> {
     val version by WidgetData.version.collectAsState()
     val prefs = remember { Prefs(context) }
-    val forecast = remember(version) { ForecastStore(context).load() }
+    val forecast = remember(version) { ForecastStore(context).load()?.upcoming() }
     return prefs to forecast
 }
 
@@ -248,7 +250,7 @@ class CurrentWidget : GlanceAppWidget() {
  * to the current values when the list has none for today.
  */
 private fun fiveDays(forecast: Forecast): List<Day> {
-    val today = LocalDate.now(ZoneId.systemDefault())
+    val today = LocalDate.now(forecast.zone)
     return forecast.daily
         .filter { !it.date.isBefore(today) }
         .groupBy { it.date }
@@ -385,7 +387,7 @@ class RainAndUvWidget : GlanceAppWidget() {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
-                val rain = "Rain ${forecast.daily.firstOrNull()?.precipChance?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}"
+                val rain = "Rain ${forecast.chanceToday()?.let { "$it%" } ?: "--"} · UV ${forecast.uvToday ?: "--"}"
                 val air = "Air ${forecast.airQuality?.category?.let { shortAirCategory(it) } ?: "--"}"
                 val (rainSize, airSize) = fitText(
                     listOf(
@@ -415,7 +417,7 @@ class SunAndMoonWidget : GlanceAppWidget() {
             val size = LocalSize.current
             if (forecast == null) NoForecast(prefs.widgetTransparent)
             else Frame(prefs.widgetTransparent, inset = 4) {
-                val today = LocalDate.now(ZoneId.systemDefault())
+                val today = LocalDate.now(forecast.zone)
                 val sun = Astronomy.sun(today, forecast.place.lat, forecast.place.lon)
                 val moon = Astronomy.moon(Instant.now())
                 val sunrise = "Sunrise ${sun.sunrise?.let { clock(it) } ?: "--"}"

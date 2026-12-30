@@ -4,6 +4,12 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** A service answered with an error: [code] is its HTTP status, such as 404. */
+class HttpException(val code: Int, message: String) : IOException(message) {
+    /** Whether asking again could work. Most 4xx answers say the request itself is wrong, so it can't. */
+    val isTemporary: Boolean get() = code !in 400..499 || code == 408 || code == 429
+}
+
 /**
  * Plain HTTPS GET for the weather services. Every request carries this app's User-Agent: the
  * National Weather Service asks apps to name themselves and give a contact. A rate limit (429
@@ -16,7 +22,8 @@ object Http {
     const val USER_AGENT = "(Weather for Android, github.com/jawsh207/Weather)"
 
     /**
-     * Fetches [url] and returns the body as text. Throws [IOException] for any other failure.
+     * Fetches [url] and returns the body as text. Throws [HttpException] when the service answers with
+     * an error, and [IOException] for any other failure.
      * Blocking: call it from a background dispatcher only.
      */
     fun get(url: String, accept: String = "application/json"): String {
@@ -34,9 +41,9 @@ object Http {
                         Thread.sleep(minOf(waitSeconds, 30L) * 1000)
                         return@repeat
                     }
-                    throw IOException("${URL(url).host} is rate limiting requests (HTTP $code)")
+                    throw HttpException(code, "${URL(url).host} is rate limiting requests (HTTP $code)")
                 }
-                if (code !in 200..299) throw IOException("HTTP $code from ${URL(url).host}")
+                if (code !in 200..299) throw HttpException(code, "HTTP $code from ${URL(url).host}")
                 return conn.inputStream.bufferedReader().use { it.readText() }
             } finally {
                 conn.disconnect()
